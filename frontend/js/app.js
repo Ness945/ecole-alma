@@ -150,11 +150,12 @@ async function runSync(manual = false) {
   const started = state.modified || 0;
   try {
     const r = await syncOnce(state, config);
-    if (r.changed && (state.modified || 0) === started && !state.session) {
+    if (r.changed && (state.modified || 0) === started && !state.session && ["home", "parent"].includes(route)) {
       state = r.state;
       upgradeDiscovery(state);
       save(localStorage, state);
-      render();
+      // Garder les résultats dépliés et les champs en cours : le prochain
+      // changement de page affichera les données reçues.
     }
     config.last = Date.now();
     writeConfig(localStorage, config);
@@ -167,13 +168,13 @@ async function runSync(manual = false) {
       syncAgain = false;
       syncSoon(500);
     }
-    if (route === "parent") render();
+    document.querySelectorAll("[data-sync-status]").forEach(el => { el.textContent = syncStatus; });
   }
 }
 function syncPanel() {
   const c = readConfig(localStorage);
   const body = c
-    ? `<p>Synchronisation <strong>active</strong>. ${syncStatus || (c.last ? "Dernier échange réussi : " + new Date(c.last).toLocaleString("fr-FR") + "." : "")}</p><p class="sub">Code famille : <strong>${c.code}</strong> — à saisir sur l’autre appareil.</p><div class="actions">${button("Synchroniser maintenant", "sync-now", "ghost")}${button("Désactiver sur cet appareil", "sync-off", "ghost")}</div>`
+    ? `<p>Synchronisation <strong>active</strong>. <span data-sync-status role="status">${esc(syncStatus || (c.last ? "Dernier échange réussi : " + new Date(c.last).toLocaleString("fr-FR") + "." : ""))}</span></p><p class="sub">Code famille : <strong>${c.code}</strong> — à saisir sur l’autre appareil.</p><div class="actions">${button("Synchroniser maintenant", "sync-now", "ghost")}${button("Désactiver sur cet appareil", "sync-off", "ghost")}</div>`
     : `<p>Retrouvez la même progression sur tous les appareils. La sauvegarde est <strong>chiffrée sur l’appareil</strong> avant l’envoi : le serveur ne voit que du texte illisible. Facultatif, désactivé par défaut.</p><label>Adresse du service<input id="sync-url" type="url" placeholder="https://academie-sync.votre-compte.workers.dev" autocomplete="off"></label><label>Code famille<input id="sync-code" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"></label><p class="sub">Premier appareil : appuyez sur « Créer un code » et notez-le. Autres appareils : saisissez le même code.</p><div class="actions">${button("Créer un code", "sync-gen", "ghost")}${button("Activer", "sync-on")}</div>`;
   return `<section class="panel"><p class="eyebrow">Plusieurs appareils</p><h2>Synchronisation chiffrée</h2>${body}</section>`;
 }
@@ -1544,7 +1545,7 @@ app.addEventListener("click", (e) => {
   }
   if (a === "sync-now") {
     syncStatus = "Synchronisation en cours…";
-    render();
+    document.querySelectorAll("[data-sync-status]").forEach(el => { el.textContent = syncStatus; });
     runSync(true);
     return;
   }
