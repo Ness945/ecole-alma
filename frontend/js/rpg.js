@@ -688,6 +688,7 @@ export function validRpg(r) {
     !r ||
     !Number.isSafeInteger(r.coins) ||
     r.coins < 0 ||
+    (r.wish !== undefined && !shop.some((i) => i.id === r.wish)) ||
     !Array.isArray(r.owned) ||
     new Set(r.owned).size !== r.owned.length ||
     r.owned.some((id) => !shop.some((i) => i.id === id)) ||
@@ -735,6 +736,7 @@ export function purchase(state, id) {
     return false;
   state.rpg.coins -= i.price;
   state.rpg.owned.push(id);
+  if (state.rpg.wish === id) delete state.rpg.wish;
   return true;
 }
 export function equip(state, id) {

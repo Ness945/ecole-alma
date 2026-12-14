@@ -1,0 +1,169 @@
+@font-face{font-family:Baloo;src:url("../assets/fonts/baloo-2-latin-wght-normal.woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:Nunito;src:url("../assets/fonts/nunito-latin-wght-normal.woff2");font-weight:200 1000;font-display:swap}
+:root{--ink:#392958;--green:#7044b7;--serif:Baloo,Nunito,sans-serif;--muted:#6d6082;font-family:Nunito,sans-serif}
+body{background:radial-gradient(ellipse at 9% 0%,#ffe8ef,transparent 37%),radial-gradient(ellipse at 100% 12%,#e0ebff,transparent 43%),#f7f3ff}
+h1,h2,h3,.course-card h3,.story-strip h2{font-family:var(--serif);font-weight:750;line-height:1.13}
+button{font-weight:800}
+.primary{background:linear-gradient(#9461e2,#7742bf);border-color:#7144bc;box-shadow:0 5px #552d98,0 8px 14px #48248622}
+.primary:hover:not(:disabled){background:#7944ce}
+.shell{max-width:1390px;padding-inline:clamp(14px,3vw,42px)}
+.topbar{min-height:76px;height:auto;padding:10px 0;border-color:#5947861c;flex-wrap:wrap}
+.brand{font:800 24px/1 Baloo;gap:10px}
+.brand span{color:#754cb2}
+.brand img{width:53px;height:53px;box-shadow:none}
+.resources{font-weight:800;background:#fff;border:2px solid white;padding:9px 18px}
+.header-girl{background:#ffdfec}
+.realm-icon{display:block;width:48px;height:auto;flex:none}
+.rpg-welcome{padding:20px 0 15px}
+.rpg-welcome h1{font-size:clamp(28px,3.2vw,43px);margin:0;overflow-wrap:anywhere}
+.level-badge{background:#fff8df;border:1px solid #f1d29e;color:#814918;padding:9px 18px;border-radius:30px;font-weight:800}
+.level-badge span{color:#e99c14}
+.rpg-hero{grid-template-columns:minmax(0,1fr) clamp(315px,29%,375px);gap:20px}
+.rpg-world{isolation:isolate;min-height:clamp(430px,36vw,510px);border:4px solid white;box-shadow:0 6px 0 #cfc3e6,0 12px 25px #5a37851c;background:linear-gradient(#a6d7f2,#fff1d2)}
+.rpg-world .hero-girl{left:1%;right:auto;bottom:14%;height:66%;width:32%;z-index:2;filter:drop-shadow(0 6px 3px #55376738)}
+.hero-girl:before{content:"";position:absolute;bottom:5%;left:17%;width:66%;height:8%;border-radius:50%;background:#745e8840;filter:blur(4px);z-index:-1}
+.rpg-world .castle-art{cursor:pointer}
+.hunt-counter,.sky-switch,.stage-actions button{background:#fffef9f5;display:flex;align-items:center;gap:6px;border:2px solid white;border-radius:20px;padding:6px 15px;min-height:46px;box-shadow:0 4px #46355b30;font-size:16px}
+.hunt-counter,.sky-switch{position:absolute;top:15px;z-index:4}
+.hunt-counter{left:16px}
+.sky-switch{right:16px}
+.hunt-counter svg,.stage-actions svg{width:30px}
+.stage-actions{display:flex;gap:10px;justify-content:center;align-items:center;z-index:4}
+.rpg-world .stage-actions{position:absolute;bottom:17px;left:0;right:0}
+.dance-note{font-size:23px;color:#bf4083}
+.firefly,.firefly:hover:not(:disabled){background:radial-gradient(#fff9af 25%,#ffea69aa 40%,transparent 70%);border:none;position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:3;min-height:0;padding:7px;box-shadow:none;border-radius:50%}
+.firefly svg{width:clamp(40px,4vw,55px);filter:drop-shadow(0 2px 3px #ffcb16)}
+.firefly.hinted,.firefly:hover{outline:3px dashed #fff}
+.realm-rainbow{display:none;pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse at 54% 76%,transparent 49%,#b490ffd9 50%,#73d8ffdf 52%,#85f6afb0 54%,#fff08ae0 56%,#ff926bde 58%,#ff77a5df 60%,transparent 61%)}
+.realm-rainbow.visible{display:block}
+.castle3d.glowing{filter:brightness(1.13) saturate(1.35)}
+.sparkles,.sparkles i{position:absolute;pointer-events:none;z-index:5}
+.sparkles{inset:0;overflow:hidden}
+.sparkles i{color:#fff;font:32px/1 Georgia;text-shadow:0 0 4px #ffb514,0 0 14px gold}
+.royal-guide{display:flex;flex-direction:column;gap:15px;min-width:0}
+.guide-card,.wish-card,.place-link,.extra-card{border:3px solid #fff;box-shadow:0 5px #dcd1eb,0 9px 18px #522f7010}
+.guide-card{flex:1;background:linear-gradient(155deg,#fff1fd,#fff 66%);border-radius:28px;padding:16px 21px 20px;display:flex;flex-direction:column;justify-content:space-evenly;gap:12px}
+.luna-talk,.luna-talk:hover:not(:disabled){background:transparent;border:none;text-align:left;display:flex;align-items:center;gap:6px;padding:0;position:relative;flex:1}
+.luna-art{object-fit:contain}
+.luna-talk img{width:43%;height:auto;margin-left:-9px;filter:drop-shadow(0 5px 3px #a038751e)}
+.luna-talk svg{width:25px;position:absolute;top:-7px;right:-10px;color:#7848b9}
+.luna-talk strong,.wish-card strong{display:block;font:750 22px/1.1 Baloo}
+.luna-talk small,.wish-card small{display:block;font-size:15px;line-height:1.35;font-weight:650;margin-top:5px;color:#655476}
+.guide-actions{display:grid;gap:13px}
+.guide-actions button{margin:0;min-height:49px;font-size:17px;padding:10px}
+.guide-actions .mission-choice{min-height:57px;font-size:20px}
+.wish-card{display:flex;align-items:center;gap:12px;background:#fff4d7;text-align:left;padding:13px 15px;border-radius:24px;width:100%;min-height:100px}
+.wish-card strong{font-size:20px;color:#804120}
+.wish-card b{margin-left:auto;font-size:27px;color:#aa6828}
+.wish-picture svg{width:56px;height:56px;display:block}
+.wish-card progress{display:block;max-width:100%;height:12px;accent-color:#e4871b}
+.rpg-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));gap:15px;margin:26px 0 30px}
+.rpg-shortcuts .place-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:98px;text-align:center;padding:9px;border:3px solid #fff;box-shadow:0 5px #dcd1eb}
+.rpg-shortcuts .place-link:nth-child(1){background:#ffdfed}
+.rpg-shortcuts .place-link:nth-child(2){background:#e2d9ff}
+.rpg-shortcuts .place-link:nth-child(3){background:#d7f3f5}
+.rpg-shortcuts .place-link:nth-child(4){background:#ffebc5}
+.rpg-shortcuts .place-link:nth-child(5){background:#dae7ff}
+.rpg-shortcuts .realm-icon{width:clamp(54px,5.3vw,76px)}
+.rpg-shortcuts strong{font:750 clamp(17px,1.55vw,22px)/1.1 Baloo}
+.home-section-title{font-size:30px;margin:24px 0 14px}
+.home-extras .extra-card{background:white;border:2px solid #fff;min-height:92px}
+.extra-card small{font-size:13px;color:#645978}
+.home-extras{margin-bottom:26px}
+.wish-places{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
+.wish-places svg{margin:0 auto 10px;width:88px}
+.wish-shop>div{display:flex;gap:20px;align-items:center}
+.wish-button{display:block;background:#ffecf6;border:1px solid #e6a3bd;color:#9b315c;margin:12px 0}
+.wish-button[aria-pressed=true]{background:#962f65;color:white}
+.studio-actions{margin:10px auto 8px;flex-wrap:wrap}
+.studio-reaction{position:absolute;top:10%;width:85%;text-align:center;z-index:6;pointer-events:none;background:#fffdfaee;border-radius:16px;padding:10px;display:none}
+.studio-reaction.speaking{display:block}
+.dressing-stage{padding:50px 0 64px;background:radial-gradient(ellipse at center,#fff9e0 20%,#fce5f7 58%,#dccbff)}
+.dressing-stage>.girl-avatar{cursor:pointer}
+@media(min-width:901px){
+  .studio-stage{align-self:start;position:sticky;top:15px}
+}
+.castle-stage{padding:16px 0 66px;background:#f0eaff}
+.studio-caption,.studio-label{color:#5d506f;font-weight:750}
+.studio-label{font-size:13px}
+.time-picker{flex-wrap:wrap;margin:12px 0 0}
+.feedback .luna-art{width:55px;height:55px;float:left;margin:0 15px 6px 0}
+.feedback{display:flow-root}
+.exercise .panel,.ludic-lesson,.studio-controls{box-shadow:0 6px 0 #e7ddf1;background:#fff}
+.exercise h2{font-family:Nunito,sans-serif;font-weight:800;line-height:1.4}
+.exercise .choices button{background:#f8f3ff;box-shadow:0 4px #dfd4ef}
+.exercise .choices button:hover:not(:disabled){background:#eee1ff}
+@media(min-width:950px){
+  .rpg-world>.castle3d:not(.ready)>.castle-art{transform:translateX(6%);overflow:visible}
+}
+@media(max-width:1100px){
+  .rpg-shortcuts .place-link{flex-direction:column;gap:4px}
+  .rpg-hero{gap:15px}
+  .guide-card{padding:14px}
+}
+@media(max-width:900px){
+  .rpg-hero{grid-template-columns:1fr}
+  .royal-guide{display:grid;grid-template-columns:1.65fr 1fr}
+  .rpg-world{min-height:clamp(340px,59vw,490px)}
+  .guide-card{padding:15px 18px 20px}
+  .luna-talk img{width:82px}
+  .luna-talk{gap:10px}
+  .guide-actions{grid-template-columns:1fr 1fr}
+  .guide-actions button,.guide-actions .mission-choice{font-size:16px}
+  .wish-card{flex-direction:column;text-align:center;justify-content:center}
+  .wish-card b{display:none}
+  .brand{font-size:21px}
+}
+@media(max-width:690px){
+  .topbar{gap:6px;min-height:65px}
+  .brand{font-size:17px;gap:4px;line-height:1}
+  .brand span{display:block}
+  .brand img{width:38px;height:38px}
+  .top-actions{gap:6px}
+  .resources{font-size:13px;gap:6px;padding:7px}
+  .header-girl{display:none}
+  .rpg-welcome{padding:14px 0}
+  .rpg-welcome h1{font-size:26px}
+  .level-badge{display:none}
+  .royal-guide{grid-template-columns:1fr;gap:12px}
+  .rpg-world{min-height:clamp(312px,76vw,410px);border-radius:23px}
+  .rpg-world .hero-girl{width:36%;height:51%;bottom:16%;left:-1%}
+  .hunt-counter,.sky-switch,.stage-actions button{min-height:43px;padding:6px 9px;font-size:14px;gap:3px;border-radius:15px}
+  .hunt-counter{left:9px;top:9px}
+  .sky-switch{right:9px;top:9px}
+  .stage-actions{gap:6px}
+  .stage-actions svg,.hunt-counter svg{width:23px}
+  .rpg-world .stage-actions{bottom:11px}
+  .wish-card{flex-direction:row;min-height:75px;padding:6px 12px;text-align:left}
+  .wish-card b{display:block}
+  .wish-picture svg{width:45px;height:45px}
+  .luna-talk small,.wish-card small{font-size:14px}
+  .luna-talk img{width:74px}
+  .guide-actions{gap:8px}
+  .guide-actions button,.guide-actions .mission-choice{padding:5px 2px;font-size:14px;min-height:47px}
+  .rpg-shortcuts{gap:9px;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0}
+  .rpg-shortcuts .place-link{padding:6px 2px}
+  .rpg-shortcuts strong{font-size:16px}
+  .wish-shop>div,.wish-places{display:block}
+  .wish-places button{display:flex;align-items:center;width:100%;gap:16px;margin:10px 0}
+  .wish-places svg{width:55px;margin:0}
+  .time-picker button{font-size:12px;padding:5px 8px}
+  .studio-actions{gap:4px}
+  .studio-actions button{font-size:13px;padding:6px}
+  .extra-card .realm-icon{width:42px}
+}
+@media(max-width:380px){
+  .guide-actions{grid-template-columns:1fr}
+  .stage-actions button{font-size:13px;padding:5px}
+  .rpg-world .stage-actions{gap:3px}
+  .luna-talk svg{width:19px}
+}
+@keyframes flutter{0%,100%{transform:translateY(-3px) rotate(-6deg)}50%{transform:translateY(4px) rotate(6deg)}}
+@keyframes shimmer{0%,100%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:translateY(-20px) rotate(65deg) scale(1.25)}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.no-motion) .firefly svg{animation:flutter 3s var(--delay) ease-in-out infinite}
+  body:not(.no-motion) .sparkles i{animation:shimmer 1.4s ease-in-out both}
+  body:not(.no-motion) :is(.place-link,.extra-card,.wish-card,.stage-actions button,.luna-talk img){transition:transform .2s}
+  body:not(.no-motion) :is(.place-link,.extra-card,.wish-card,.stage-actions button):hover{transform:translateY(-4px)}
+  body:not(.no-motion) .luna-talk:hover img{transform:rotate(-5deg)}
+}

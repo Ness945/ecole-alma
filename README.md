@@ -12,6 +12,12 @@ Aucune installation npm, aucun compte et aucune clé API nécessaires. Alternati
 
 ## Première visite
 
+Depuis l’accueil, **Bilan général** propose jusqu’à 20 défis de maths et de français. L’enfant peut faire une pause et reprendre à la même question. Les notions déclarées « Pas encore abordé » dans l’espace parent sont écartées. À la fin, **Ma mission personnalisée** propose six défis adaptés aux résultats. **Laisser Luna choisir** reprend aussi ces priorités en gardant des révisions.
+
+Les additions, soustractions et problèmes commencent avec les dizaines. Les cinq paliers vont des unités aux centaines, d’abord sans puis avec retenue ou échange. La difficulté évolue séparément pour chaque notion. Trois réussites consécutives sans aide permettent de monter, avec au moins une réponse écrite aux niveaux qui le permettent. Deux erreurs successives font redescendre d’un palier.
+
+**Je conjugue au présent** propose huit défis sur les verbes en -er, être et avoir. Chaque groupe de quatre fait travailler je ou j’, tu, il ou elle, ils ou elles. L’espace parent présente les résultats du dernier bilan par personne et le niveau actuel des exercices par notion.
+
 Choisir **Choisir ma mission**, une matière puis une notion. Luna présente la notion avant les premiers essais. Ou ouvrir **Espace parent** (réponse à la protection anti-clic : 56) et indiquer les notions déjà travaillées en classe. Toutes les notions commencent à « À vérifier » : aucune faiblesse n’est supposée.
 
 Une mission terminée apporte des étoiles de participation, deux graines, dix pièces et un objet inédit tant que des objets restent à découvrir. Dans **Mon jardin**, choisir une plante puis une parcelle. Dans **Mon aventurière**, essayer, acheter et équiper les accessoires avec les pièces gagnées. Dans **Mon château**, personnaliser les toits et les décorations. Une pause ne retire rien.
@@ -67,7 +73,7 @@ Le test navigateur facultatif nécessite Playwright et Microsoft Edge : démarre
 
 ## Périmètre de cette version
 
-C’est un MVP fonctionnel, **pas encore la totalité du programme CE1**. Les nombres restent petits ; les fractions, mesures, conjugaisons, dictées, vraie production libre, boss, difficulté fine et variantes de contenu restent à développer. Les chambres et les chapitres offrent une première progression, pas encore huit campagnes distinctes. L’avatar et le château disposent de couches graphiques personnalisables ; la collection continuera à s’enrichir.
+Le catalogue couvre une partie du programme de CE1. Le bilan général échantillonne huit notions en mathématiques et en français. Les bilans par matière restent disponibles pour les autres notions. Les résultats servent à choisir les exercices suivants et restent à confronter au travail en classe.
 
 Le moteur conserve une définition prudente de la maîtrise. Une compétence dont le contenu ne couvre pas encore toutes les dimensions ne reçoit pas artificiellement le statut « maîtrisée ». Les dates de rappel guident l’ordre des séances, sans obligation de revenir à une date donnée. Aucun diagnostic médical ou psychologique.
 

@@ -5,32 +5,11 @@ import { skills } from "./content.js";
 import { DAY } from "./core.js";
 import { trendOf, recurringErrors, tipFor } from "./followup.js";
 import { chapters } from "./story-data.js";
+export { tierFor, TIERED, TIER_LABELS } from "./progression.js";
 
 const solo = (e) => e.correct && !e.assisted && !e.skip;
 export const skillName = (id) => skills.find((s) => s.id === id)?.name ?? id;
 export const skillOf = (id) => skills.find((s) => s.id === id);
-
-// ───────── Échelle de difficulté (palier 0 facile · 1 normal · 2 plus difficile) ─────────
-export const TIERED = new Set(["addition", "subtract", "multiplication", "number", "count_step", "neighbors", "order", "evenodd", "mental10", "add_carry", "sub_borrow", "tables", "sharing", "problem2"]);
-// On monte après 3 réussites autonomes de suite, on redescend après 2 échecs de suite.
-export function tierFor(state, id) {
-  if (!TIERED.has(id)) return 1;
-  let tier = 1,
-    ok = 0,
-    ko = 0;
-  for (const e of state.history) {
-    if (e.skill !== id || e.ease) continue;
-    if (solo(e)) {
-      ko = 0;
-      if (++ok >= 3) (tier = Math.min(2, tier + 1)), (ok = 0);
-    } else if (!e.correct) {
-      ok = 0;
-      if (++ko >= 2) (tier = Math.max(0, tier - 1)), (ko = 0);
-    }
-  }
-  return tier;
-}
-export const TIER_LABELS = ["Pas à pas", "Normal", "Défi"];
 
 // ───────── Rapidité (mesurée sans jamais afficher de chrono à l'enfant) ─────────
 const AUTOMATISMS = new Set(["complements", "doubles", "halves", "tables", "mental10", "addition", "subtract", "count_step", "neighbors", "evenodd", "english_numbers", "alphabet", "syllables", "number"]);
@@ -70,7 +49,7 @@ export function recordAssessment(state, skill, runId, result) {
 export const outcomeOf = (correct, assisted, skip) => (skip ? "wrong" : correct ? (assisted ? "helped" : "auto") : "wrong");
 export function mapStatus(state, id) {
   const a = state.assessment?.[id];
-  const later = state.history.filter((e) => e.skill === id && solo(e) && (!a || e.at > a.at)).length;
+  const later = state.history.filter((e) => e.skill === id && !e.probe && solo(e) && (!a || e.at > a.at)).length;
   if (!a) return later >= 2 ? "good" : "none";
   if (a.result === "auto") return "good";
   if (later >= 2) return "good";

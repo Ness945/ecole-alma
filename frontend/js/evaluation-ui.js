@@ -12,14 +12,84 @@ import {
   FLUENCY_LABELS,
   tierFor,
   TIERED,
-  TIER_LABELS,
   weeklyReport,
   skillName,
 } from "./evaluation.js";
+import { generalQueue, personalizedQueue, conjugationQueue, tierLabel, PERSONS, PRESENT } from "./progression.js";
 
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const btn = (label, action, cls = "", extra = "") => `<button data-action="${action}" class="${cls}" ${extra}>${label}</button>`;
 const pct = (x) => `${Math.round(x * 100)} %`;
+
+export function conjugationTeaser(state) {
+  if (state.session || !conjugationQueue(state).length) return "";
+  return `<section class="bilan-teaser"><div><p class="eyebrow">Le présent · 8 défis</p>
+    <h3>Je, tu, il ou elle, ils ou elles</h3><p>Choisis la bonne forme, puis écris le verbe dans une phrase.</p></div>
+    ${btn("Je conjugue au présent →", "conjugation-start", "primary")}</section>`;
+}
+
+function nextPractice(state) {
+  const ids = [...new Set(personalizedQueue(state))];
+  if (!ids.length) return "";
+  return `<div class="next-practice"><h3>Ta prochaine mission</h3>
+    <ul>${ids.map((id) => `<li><strong>${esc(skillName(id))}</strong> · ${tierLabel(id, tierFor(state, id))}</li>`).join("")}</ul>
+    ${btn("Ma mission personnalisée →", "personal-start", "primary")} <small>6 défis</small></div>`;
+}
+
+function placementReport(state) {
+  const { at, results } = state.placement;
+  const ids = [...new Set(results.map((r) => r.skill))];
+  const solo = (rows) => rows.filter((r) => r.result === "auto").length;
+  const row = (id) => {
+    const attempts = results.filter((r) => r.skill === id);
+    const active = state.skills[id].status === "seen";
+    return `<li><div><strong>${esc(skillName(id))}</strong><small>${active ? tierLabel(id, tierFor(state, id)) : "Hors des missions automatiques"}</small></div>
+      <span>${solo(attempts)}/${attempts.length}</span></li>`;
+  };
+  const group = (name, keys) => keys.length ? `<div><h3>${name}</h3><ul>${keys.map(row).join("")}</ul></div>` : "";
+  const french = (id) => PRESENT.includes(id) || id === "reading";
+  const persons = PERSONS.map((label, person) => {
+    const rows = results.filter((r) => r.person === person);
+    return rows.length ? `<span class="bilan-chip"><strong>${label}</strong> · ${solo(rows)}/${rows.length}</span>` : "";
+  }).join("");
+  return `<div class="placement-report"><p>Bilan du ${new Date(at).toLocaleDateString("fr-FR")} · ${results.length} défis</p>
+    <p>Les nombres indiquent les réponses justes sans aide pendant le bilan. Sous chaque notion figure le niveau des prochains exercices. Il évolue au fil des missions.</p>
+    <div class="placement-columns">${group("Mathématiques", ids.filter((id) => !french(id)))}${group("Français", ids.filter(french))}</div>
+    ${persons ? `<h3>Le présent par personne</h3><div class="bilan-chips">${persons}</div>` : ""}
+    <p class="sub">Luna repart du dernier niveau réussi sans aide pour chaque notion. Si aucune réponse n’a été trouvée seule, elle propose une étape plus simple. Ces quelques essais donnent un point de départ à confirmer en s’entraînant.</p></div>`;
+}
+
+function generalPanel(state, parent = false) {
+  const queue = generalQueue(state);
+  const active = state.session;
+  const last = state.placement;
+  const action = active
+    ? btn(active.mode === "general" ? "Reprendre le bilan →" : "Reprendre ma mission →", "resume", "secondary")
+    : queue.length ? btn(last ? "Refaire le bilan général" : "Commencer le bilan général →", "general-start", last ? "secondary" : "primary")
+    : "<p>Les notions du bilan sont toutes indiquées comme non abordées dans l’espace parent.</p>";
+  return `<section class="panel general-panel">
+    <p class="eyebrow">CE1 · Maths et français</p>
+    <h2>${parent ? "Bilan général" : "Mon bilan général"}</h2>
+    ${last ? (parent ? placementReport(state) : `<details><summary>Voir mes résultats et mes niveaux</summary>${placementReport(state)}</details>`)
+      : `<p>Les questions changent selon tes réponses. À la fin, Luna choisit les prochains exercices pour toi.</p>
+        <div class="placement-path">${[["🔢", "Nombres et calculs", ["addition", "subtract", "neighbors"]], ["✍️", "Conjugaison", PRESENT], ["🌱", "Problèmes", ["problem"]], ["📖", "Lecture", ["reading"]]]
+          .filter(([, , keys]) => keys.some((id) => queue.includes(id)))
+          .map(([icon, label]) => `<span><b aria-hidden="true">${icon}</b>${label}</span>`).join("")}</div>`}
+    ${!active && last && !parent ? nextPractice(state) : ""}
+    <div class="row">${action}
+      ${active ? `<small>${active.mode === "general" ? `Défi ${Math.min(active.index + 1, active.queue.length)} sur ${active.queue.length}` : "Une mission est en cours. Termine-la ou range-la avant de commencer le bilan."}</small>`
+        : queue.length ? `<small>${queue.length} défis · Tu peux faire une pause et reprendre plus tard.</small>` : ""}</div>
+    ${parent ? '<p class="sub">Les notions marquées « Pas encore abordé » sont écartées. Le bilan ne modifie ni les dates de révision ni les preuves de maîtrise.</p>' : ""}
+  </section>`;
+}
+
+export function generalFinish(state) {
+  return `<section class="panel general-panel"><p class="eyebrow">Bravo, tu as terminé !</p>
+    <h2>Tes exercices sont prêts</h2><p>Luna a choisi la difficulté de chaque exercice d’après tes réponses.</p>
+    ${nextPractice(state)}
+    <p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>
+    <div class="row">${btn("Voir mon bilan", "bilan-back", "secondary")}${btn("Retour au menu principal", "finish-home", "quiet")}</div></section>`;
+}
 
 // Page enfant : le bilan par séries + la mission « points faibles ».
 export function bilanView(state) {
@@ -37,7 +107,7 @@ export function bilanView(state) {
         .join("")}</div>${state.session ? btn("Reprendre ma mission", "resume", "secondary") : btn(done === b.skills.length ? "Refaire ce bilan" : "Commencer →", "bilan-start", "secondary", `data-batch="${b.id}"`)}</article>`;
     })
     .join("");
-  return `<section class="panel bilan-intro"><p class="eyebrow">🦄 Le bilan de Luna</p><h2>Où en es-tu vraiment ?</h2><p>Une petite question pour chaque pouvoir, par séries de 8 environ. Tu peux en faire une aujourd’hui, une autre demain. « Je ne sais pas » est une bonne réponse : ça aide Luna à te proposer les bons défis.</p><p class="sub">${prog.done} pouvoirs explorés sur ${prog.total}.</p><div class="legend">${Object.entries(MAP_LABELS)
+  return generalPanel(state) + `<section class="panel bilan-intro"><p class="eyebrow">🦄 Les bilans par matière</p><h2>Où en es-tu vraiment ?</h2><p>Une petite question pour chaque pouvoir, par séries de 8 environ. Tu peux en faire une aujourd’hui, une autre demain. « Je ne sais pas » est une bonne réponse : ça aide Luna à te proposer les bons défis.</p><p class="sub">${prog.done} pouvoirs explorés sur ${prog.total}.</p><div class="legend">${Object.entries(MAP_LABELS)
     .map(([k, [ic, label]]) => `<span class="bilan-chip map-${k}">${ic} ${label}</span>`)
     .join("")}</div>${weak ? `<div class="notice weak-note">${btn("🎯 Ma mission « points à renforcer »", "weak-start", "primary")}<small>6 défis sur ce qui demande encore un peu d’entraînement.</small></div>` : ""}</section><div class="course-grid">${sets}</div>${btn("← Toutes les missions", "missions", "quiet")}`;
 }
@@ -57,7 +127,7 @@ export function bilanFinish(state, session) {
 export function bilanTeaser(state) {
   const prog = assessmentProgress(state),
     weak = weakQueue(state).length;
-  return `<section class="bilan-teaser"><div><p class="eyebrow">🦄 Luna t’aide à choisir</p><h3>${prog.done ? `Ma carte des pouvoirs · ${prog.done}/${prog.total}` : "Faire le bilan des pouvoirs"}</h3><p>${weak ? "Luna a repéré quelques pouvoirs à renforcer." : "Une petite question par pouvoir pour savoir par où commencer."}</p></div><div>${btn(prog.done ? "Ouvrir ma carte →" : "Faire le bilan →", "bilan", "secondary")} ${weak && !state.session ? btn("🎯 Points à renforcer", "weak-start", "primary") : ""}</div></section>`;
+  return `<section class="bilan-teaser"><div><p class="eyebrow">🦄 Luna t’aide à choisir</p><h3>Bilan général et bilans par matière</h3><p>${prog.done ? `${prog.done} pouvoirs explorés sur ${prog.total}.` : "Découvre les exercices qui te conviennent."}</p></div><div>${btn(prog.done ? "Ouvrir ma carte →" : "Faire le bilan →", "bilan", "secondary")} ${weak && !state.session ? btn("🎯 Points à renforcer", "weak-start", "primary") : ""}</div></section>`;
 }
 
 // ───────── Espace parent ─────────
@@ -79,7 +149,7 @@ export function weeklyReportView(state, now = Date.now()) {
 export function mapParentView(state) {
   const prog = assessmentProgress(state);
   const subjects = [...new Set(skills.map((s) => s.subject))];
-  return `<section class="panel map-report"><p class="eyebrow">Carte des petits pouvoirs</p><h2>${prog.done ? `${prog.done} pouvoirs explorés au bilan sur ${prog.total}` : "Le bilan n’a pas encore été fait"}</h2><p>🌷 acquis · 🌿 à consolider · 🌱 à découvrir ou revoir · ◻︎ pas encore vu. « À découvrir » ne veut pas dire « raté » : la notion n’est simplement pas encore acquise.</p>${subjects
+  return `<section class="panel map-report"><p class="eyebrow">Carte des petits pouvoirs</p><h2>${prog.done ? `${prog.done} pouvoirs explorés au bilan sur ${prog.total}` : "Les bilans par matière restent à faire"}</h2><p>🌷 acquis · 🌿 à consolider · 🌱 à découvrir ou revoir · ◻︎ pas encore vu. « À découvrir » ne veut pas dire « raté » : la notion n’est simplement pas encore acquise.</p>${subjects
     .map(
       (sub) =>
         `<h3>${esc(sub)}</h3><div class="bilan-chips">${skills
@@ -98,14 +168,14 @@ export function fluencyView(state) {
     .map((s) => ({ s, f: fluency(state, s.id), tier: TIERED.has(s.id) ? tierFor(state, s.id) : null }))
     .filter((x) => x.f || (x.tier !== null && state.history.some((e) => e.skill === x.s.id)));
   if (!rows.length) return "";
-  return `<section class="panel fluency-report"><p class="eyebrow">Rapidité et difficulté</p><h2>Ce qui devient automatique</h2><p class="sub">Le temps est mesuré sans que l’enfant voie de chrono. Une réponse juste mais lente signale une notion pas encore automatique, pas une erreur. Le palier de difficulté monte après 3 réussites seule et redescend après 2 échecs.</p><div class="follow-table">${rows
+  return `<section class="panel fluency-report"><p class="eyebrow">Rapidité et difficulté</p><h2>Ce qui devient automatique</h2><p class="sub">Le temps est mesuré sans que l’enfant voie de chrono. Une réponse juste mais lente signale une notion pas encore automatique, pas une erreur. En entraînement, la difficulté monte après 3 réussites consécutives sans aide et diminue après 2 erreurs de suite.</p><div class="follow-table">${rows
     .map(({ s, f, tier }) => {
       const [ic, label] = f ? FLUENCY_LABELS[f.level] : ["…", "Peu de données"];
-      return `<div class="follow-row"><span class="follow-name">${esc(s.name)}</span><span class="chip ${f?.level === "slow" ? "warn" : f?.level === "auto" ? "good" : "mid"}">${ic} ${label}</span><small>${f ? `${f.median.toFixed(1).replace(".", ",")} s en médiane` : ""}${tier !== null ? `${f ? " · " : ""}palier ${TIER_LABELS[tier]}` : ""}</small></div>`;
+      return `<div class="follow-row"><span class="follow-name">${esc(s.name)}</span><span class="chip ${f?.level === "slow" ? "warn" : f?.level === "auto" ? "good" : "mid"}">${ic} ${label}</span><small>${f ? `${f.median.toFixed(1).replace(".", ",")} s en médiane` : ""}${tier !== null ? `${f ? " · " : ""}palier ${tierLabel(s.id, tier)}` : ""}</small></div>`;
     })
     .join("")}</div></section>`;
 }
 export function evaluationParentView(state, now = Date.now()) {
-  return weeklyReportView(state, now) + mapParentView(state) + fluencyView(state);
+  return generalPanel(state, true) + weeklyReportView(state, now) + mapParentView(state) + fluencyView(state);
 }
 export { weakScores };

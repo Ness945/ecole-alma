@@ -18,8 +18,8 @@ const solo = (e) => e.correct && !e.assisted && !e.skip;
 // ───────── Idées d'activités hors écran (5 minutes) ─────────
 const TIPS = {
   number: "Avec des pailles ou des cure-dents : faites des fagots de 10 et des unités, puis dites le nombre (ex. 3 fagots et 4 pailles = 34).",
-  addition: "Jeu de dés : lancez deux dés, additionnez, puis vérifiez en comptant sur les doigts.",
-  subtract: "Avec 10 objets (raisins, pâtes) : retirez-en quelques-uns et dites ce qu'il reste, puis écrivez la soustraction.",
+  addition: "Lancez les dés pour former deux nombres. Alignez leurs chiffres sur du papier quadrillé et additionnez en commençant par les unités.",
+  subtract: "Dessinez des dizaines avec des barres et des unités avec des points. Échangez une barre contre dix points si nécessaire.",
   multiplication: "Dans l'assiette ou sur la table : faites 3 groupes de 4 objets et comptez de 4 en 4.",
   problem: "Inventez ensemble un petit problème avec ses jouets, puis dessinez-le avant de calculer.",
   hundreds: "Comptez de 10 en 10 puis de 100 en 100 en marchant dans la maison.",
@@ -38,9 +38,9 @@ const TIPS = {
   reading: "Lisez ensemble une histoire courte, puis demandez : qui ? où ? que se passe-t-il ?",
   verb: "Dans une phrase du quotidien, trouvez le mot qui dit ce que quelqu'un fait.",
   subject: "Posez « Qui est-ce qui… ? » devant une phrase pour trouver le sujet.",
-  present_er: "Mimez des actions (je chante, tu danses, il saute) et dites la phrase avec la bonne terminaison.",
-  etre: "Jeu « je suis, tu es, il est… » : chacun dit où il est ou comment il se sent.",
-  avoir: "Jeu « j'ai, tu as, il a… » avec des objets que l'on tient dans la main.",
+  present_er: "Faites écrire « je chante, tu chantes, elle chante, elles chantent ». Entourez les terminaisons que l’on n’entend pas.",
+  etre: "Choisissez un lieu et changez de sujet en gardant le même lieu. Par exemple, « je suis, tu es, il est, ils sont à la maison ».",
+  avoir: "Avec un objet, faites varier le sujet. Par exemple, « j’ai, tu as, elle a, elles ont un crayon ».",
   living: "Promenade : classer ce que l'on voit en vivant (mange, grandit) et non-vivant.",
   seasons: "Dessinez ensemble la roue des quatre saisons et récitez-la en tournant. Les petites fautes d’orthographe sont acceptées ; la bonne écriture est montrée à chaque fois.",
   calendar: "Au calendrier : réciter les jours puis les mois comme une chanson, dans les deux sens (avant / après). Les petites fautes d’orthographe sont acceptées.",

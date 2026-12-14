@@ -1,5 +1,6 @@
 import { slipOf } from "./slips.js";
 import { extraExercise, stories, sentences } from "./expansion.js";
+import { between } from "./curriculum-core.js";
 const nouns = [
   ["renard", "renards", "m"],
   ["livre", "livres", "m"],
@@ -48,23 +49,74 @@ export const normalize = (s) =>
     .toLocaleLowerCase("fr")
     .replace(/[.!?]+$/, "")
     .replace(/\s+/g, " ");
+
+// Construire a + b colonne par colonne permet de maîtriser les retenues.
+// La soustraction inverse (a + b) − b demande exactement les mêmes échanges.
+function calculationPair(r, tier, focused) {
+  const places = tier === 0 ? 1 : tier <= 2 ? 2 : 3;
+  const carryUnits = focused || tier === 2 || (tier === 4 && r() < 2 / 3);
+  const carryTens = tier === 4 && (focused || !carryUnits || r() < 0.5);
+  let a = 0, b = 0, incoming = 0;
+  for (let i = 0; i < places; i++) {
+    const carry = i === 0 ? carryUnits : i === 1 && carryTens;
+    const min = tier === 0 ? 2 : i === places - 1 ? 1 : 0;
+    const max = tier === 1 && i === 1 ? 7 : 9;
+    const sum = carry ? between(r, 10 - incoming, 18) : between(r, 2 * min, max - incoming);
+    const digit = between(r, Math.max(min, sum - 9), Math.min(9, sum - min));
+    a += digit * 10 ** i;
+    b += (sum - digit) * 10 ** i;
+    incoming = carry ? 1 : 0;
+  }
+  return [a, b];
+}
+
+function calculationSteps(x, y, subtract) {
+  const units = (n) => n % 10, tens = (n) => Math.floor(n / 10) % 10, hundreds = (n) => Math.floor(n / 100);
+  const steps = [];
+  if (subtract) {
+    const borrowTen = units(x) < units(y), borrowHundred = x % 100 < y % 100;
+    if (borrowHundred) steps.push("J’échange une centaine contre 10 dizaines.");
+    if (borrowTen) steps.push("J’échange une dizaine contre 10 unités.");
+    const u = units(x) + (borrowTen ? 10 : 0);
+    const t = tens(x) + (borrowHundred ? 10 : 0) - (borrowTen ? 1 : 0);
+    const h = hundreds(x) - (borrowHundred ? 1 : 0);
+    steps.push(`Aux unités, ${u} − ${units(y)} = ${u - units(y)}.`, `Aux dizaines, ${t} − ${tens(y)} = ${t - tens(y)}.`);
+    if (x >= 100) steps.push(`Aux centaines, ${h} − ${hundreds(y)} = ${h - hundreds(y)}.`);
+  } else {
+    let carry = 0;
+    for (const [digit, place, next] of [[units, "unités", "dizaine"], [tens, "dizaines", "centaine"], [hundreds, "centaines"]]) {
+      if (digit === hundreds && x + y < 100) break;
+      const sum = digit(x) + digit(y) + carry;
+      steps.push(`Aux ${place}, ${digit(x)} + ${digit(y)}${carry ? " + 1" : ""} = ${sum}.`);
+      carry = sum >= 10 ? 1 : 0;
+      if (carry) steps.push(`J’écris ${units(sum)} et je retiens 1 ${next}.`);
+    }
+  }
+  return steps.join(" ");
+}
+
 // ease = true : l'enfant vient d'échouer deux fois sur cette notion. Nombres plus petits, matériel visible
 // (niveau 1) et, pour les autres notions, un petit coup de pouce affiché d'emblée (q.support).
-export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1) {
-  const r = rng(seed),
-    a = ease ? 1 + Math.floor(r() * 4) : 2 + Math.floor(r() * 8),
-    b = ease ? 1 + Math.floor(r() * 3) : 1 + Math.floor(r() * 8),
-    g = group(seed);
+export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, options = {}) {
+  const r = rng(seed), g = group(seed);
+  let a = ease ? 1 + Math.floor(r() * 4) : 2 + Math.floor(r() * 8),
+    b = ease ? 1 + Math.floor(r() * 3) : 1 + Math.floor(r() * 8);
   if (ease) level = 1;
-  // Échelle de difficulté : palier 0 (facile), 1 (normal), 2 (plus difficile) — voir evaluation.js.
-  const easy = ease || tier === 0,
-    r2 = rng(seed * 7 + 3);
-  let a2 = a,
-    b2 = b;
-  if (!ease && tier === 0 && (id === "addition" || id === "subtract")) (a2 = 1 + Math.floor(r2() * 5)), (b2 = 1 + Math.floor(r2() * 4));
-  if (!ease && tier === 2 && id === "addition") (a2 = 10 + Math.floor(r2() * 20)), (b2 = 5 + Math.floor(r2() * 15));
-  if (!ease && tier === 2 && id === "subtract") (a2 = 3 + Math.floor(r2() * 15)), (b2 = 5 + Math.floor(r2() * 15));
-  const choice = turn % 3 === 0;
+  const easy = ease || tier === 0;
+  const focused = id === "add_carry" || id === "sub_borrow";
+  const calculation = id === "addition" || id === "subtract" || id === "problem" || focused;
+  if (options.legacy) {
+    // Reprendre à l’identique la question déjà affichée par la version précédente.
+    const r2 = rng(seed * 7 + 3);
+    if (!ease && tier === 0 && (id === "addition" || id === "subtract")) [a, b] = [between(r2, 1, 5), between(r2, 1, 4)];
+    if (!ease && tier === 2 && id === "addition") [a, b] = [between(r2, 10, 29), between(r2, 5, 19)];
+    if (!ease && tier === 2 && id === "subtract") [a, b] = [between(r2, 3, 17), between(r2, 5, 19)];
+  } else if (calculation && (!focused || tier >= 3)) {
+    if (!ease || tier >= 2 || id === "problem") [a, b] = calculationPair(r, ease && tier <= 1 ? 0 : tier, focused);
+  }
+  const choice = calculation && !options.legacy
+    ? !options.written && turn % (tier >= 2 ? 6 : 3) === 0
+    : turn % 3 === 0;
   const q = {
     skill: id,
     dimension: choice ? "recognition" : "production",
@@ -113,73 +165,55 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1) 
       }
       break;
     }
+    case "add_carry":
+    case "sub_borrow":
     case "addition":
-      q.prompt = `Combien font ${a2} + ${b2} ?`;
-      q.answer = String(a2 + b2);
-      q.hint = `Pars de ${a2}, puis avance de ${b2}.`;
-      q.visual = level < 3 && a2 + b2 <= 20 ? "🍎".repeat(a2) + " + " + "🍎".repeat(b2) : "";
+    case "subtract": {
+      if (focused && (tier <= 2 || options.legacy)) {
+        extraExercise(q, id, seed, turn, tier, options);
+        break;
+      }
+      const minus = id === "subtract" || id === "sub_borrow";
+      q.prompt = minus ? `Combien font ${a + b} − ${b} ?` : `Combien font ${a} + ${b} ?`;
+      q.answer = String(minus ? a : a + b);
+      q.hint = minus ? `Dessine ${a + b} points et barre ${b} points.` : `Pars de ${a}, puis avance de ${b}.`;
+      if (!minus && level < 3 && a + b <= 20) q.visual = "🍎".repeat(a) + " + " + "🍎".repeat(b);
       break;
-    case "subtract":
-      q.prompt = `Combien font ${a2 + b2} − ${b2} ?`;
-      q.answer = String(a2);
-      q.hint = `Dessine ${a2 + b2} points et barre ${b2} points.`;
-      break;
+    }
     case "problem": {
       q.type = "input";
       q.dimension = "transfer";
       const kind = seed % 6;
+      const large = !options.legacy && a + b >= 10;
       const variants = [
         [
-          "Luna a " +
-            a +
-            " graines. Le castor lui en offre " +
-            b +
-            ". Combien en a-t-elle maintenant ?",
+          `Luna a ${a} graines. Le castor lui en offre ${b}. Combien en a-t-elle maintenant ?`,
           a + b,
           "Réunis les deux groupes de graines.",
         ],
         [
-          "Le dragon a " +
-            (a + b) +
-            " fruits. Il en donne " +
-            b +
-            ". Combien lui en reste-t-il ?",
+          `Le dragon a ${a + b} fruits. Il en donne ${b}. Combien lui en reste-t-il ?`,
           a,
-          "Dessine les fruits puis barre ceux qui sont donnés.",
+          large ? "Le dragon donne des fruits, il lui en reste moins." : "Dessine les fruits puis barre ceux qui sont donnés.",
         ],
         [
-          "Il y a " +
-            (a + b) +
-            " livres sur deux étagères. La première porte " +
-            b +
-            " livres. Combien sont sur la seconde ?",
+          large ? `Deux écoles ont ${a + b} livres en tout. La première en a ${b}. Combien en a la seconde ?`
+                : `Il y a ${a + b} livres sur deux étagères. La première porte ${b} livres. Combien sont sur la seconde ?`,
           a,
           "Le total est partagé en deux groupes. Cherche le groupe manquant.",
         ],
         [
-          "Nora a " +
-            (a + b) +
-            " billes et Milo en a " +
-            b +
-            ". Combien Nora a-t-elle de billes de plus que Milo ?",
+          `Nora a ${a + b} billes et Milo en a ${b}. Combien Nora a-t-elle de billes de plus que Milo ?`,
           a,
-          "Associe leurs billes une à une. Compte celles qui restent à Nora.",
+          large ? "Cherche la différence entre les deux collections." : "Associe leurs billes une à une. Compte celles qui restent à Nora.",
         ],
         [
-          "Le jardin contient " +
-            b +
-            " fleurs rouges et " +
-            a +
-            " fleurs jaunes. Combien de fleurs y a-t-il en tout ?",
+          `Le jardin contient ${b} fleurs rouges et ${a} fleurs jaunes. Combien de fleurs y a-t-il en tout ?`,
           a + b,
           "Réunis les fleurs rouges et les fleurs jaunes.",
         ],
         [
-          "Luna veut " +
-            (a + b) +
-            " planches pour un abri. Elle en a déjà " +
-            b +
-            ". Combien de planches lui manque-t-il ?",
+          `Luna veut ${a + b} planches pour un abri. Elle en a déjà ${b}. Combien de planches lui manque-t-il ?`,
           a,
           "Cherche ce qu’il faut ajouter à la quantité déjà trouvée.",
         ],
@@ -228,6 +262,11 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1) 
     }
     case "reading": {
       const v = stories[seed % stories.length];
+      if (!options.legacy && tier !== 1) {
+        const guided = tier === 0 || (turn % 6 === 0 && !options.written);
+        q.type = guided ? "choice" : "input";
+        q.dimension = guided ? "recognition" : "production";
+      }
       q.passage = v[0];
       q.prompt = v[1];
       q.answer = v[2];
@@ -313,8 +352,29 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1) 
       q.hint = `Le mot entendu signifie « ${q.answer} ». Réécoute-le, puis essaie avec un autre mot.`;
       break;
     }
-    default:
-      if (!extraExercise(q, id, seed, turn, tier)) throw Error("Compétence inconnue");
+    default: {
+      const guided = ease && !options.legacy && ["present_er", "etre", "avoir"].includes(id);
+      if (!extraExercise(q, id, seed, turn, guided ? 0 : tier, options)) throw Error("Compétence inconnue");
+    }
+  }
+  if (calculation && !options.legacy) {
+    q.numeric = true;
+    if (q.type === "choice" && !q.options.length) {
+      const n = Number(q.answer);
+      const offsets = tier >= 3 ? [1, 10, 100] : n >= 10 ? [1, 10] : [1, 2];
+      q.options = [q.answer, ...offsets.map((d) => String(n < d || (n + d <= 999 && r() < 0.5) ? n + d : n - d))];
+    }
+    if (focused || a + b >= 10) {
+      const minus = id === "subtract" || id === "sub_borrow" || (id === "problem" && ![0, 4].includes(q.problemKind));
+      const regroup = focused || tier === 2 || tier === 4;
+      const first = id === "problem" ? q.hint : "Aligne les unités sous les unités et les dizaines sous les dizaines.";
+      q.firstHint = `${first} Touche « Encore un indice » pour continuer.`;
+      if (!regroup) q.hint = "Commence par les unités, puis passe à la colonne de gauche.";
+      else if (!minus) q.hint = "Dès que tu as un groupe de 10, ajoute une retenue dans la colonne de gauche.";
+      else q.hint = tier < 3 ? "Échange une dizaine contre 10 unités." : "Tu peux échanger une dizaine contre 10 unités ou une centaine contre 10 dizaines.";
+      if (id === "problem") q.hint = `${first} ${q.hint}`;
+      if (ease) q.support = true;
+    }
   }
   if (q.type === "choice" && !q.options.length)
     q.options = [
@@ -373,17 +433,21 @@ function explainRaw(q, value) {
     n = Number(q.answer);
   const out = (why, slip = "") => ({ why, slip });
   const near = num !== null && Number.isFinite(n) && Math.abs(num - n) === 1
-    ? "Tu étais tout proche : il manque ou il y a un de trop. Recompte tranquillement, par exemple avec tes doigts ou des petits traits."
+    ? q.firstHint ? "Tu étais tout proche. Vérifie le chiffre des unités." : "Tu étais tout proche : il manque ou il y a un de trop. Recompte tranquillement, par exemple avec tes doigts ou des petits traits."
     : "";
   switch (q.skill) {
+    case "add_carry":
     case "addition": {
       const [x, y] = nums;
-      return out(`Additionner, c’est réunir : on part de ${x} et on avance de ${y}. ${x} + ${y} = ${ans}.`,
+      const steps = x >= 10 ? calculationSteps(x, y, false) : `On part de ${x} et on avance de ${y}.`;
+      return out(`Additionner, c’est réunir. ${steps} ${x} + ${y} = ${ans}.`,
         num === x - y || num === y - x ? "Tu as retiré au lieu d’ajouter : le signe + veut dire qu’on réunit." : near);
     }
+    case "sub_borrow":
     case "subtract": {
       const [x, y] = nums;
-      return out(`Soustraire, c’est enlever : on part de ${x} et on recule de ${y}. ${x} − ${y} = ${ans}. Pour vérifier : ${ans} + ${y} = ${x}.`,
+      const steps = x >= 10 ? calculationSteps(x, y, true) : `On part de ${x} et on recule de ${y}.`;
+      return out(`Soustraire, c’est enlever. ${steps} ${x} − ${y} = ${ans}. Vérifie en calculant ${ans} + ${y} = ${x}.`,
         num === x + y ? "Tu as ajouté au lieu de retirer : le signe − veut dire qu’on enlève." : near);
     }
     case "multiplication": {
@@ -423,8 +487,12 @@ function explainRaw(q, value) {
         ? out(`${nums[0]} pièces de 2 euros valent ${nums[0] * 2} euros (2 + 2 …). On ajoute ensuite ${nums[1]} euro${nums[1] > 1 ? "s" : ""} : ${nums[0] * 2} + ${nums[1]} = ${ans}.`,
             num === nums[0] + nums[1] ? "Tu as compté chaque pièce pour 1 euro. Une pièce de 2 euros vaut 2 euros." : near)
         : out(`On rend la différence entre ce qu’on donne et le prix : ${nums[1]} − ${nums[0]} = ${ans} euros.`, num === nums[1] ? "Tu as écrit la somme donnée. On rend seulement ce qui dépasse le prix." : near);
-    case "problem":
-      return out(`${q.hint} La réponse est ${ans}.`, near);
+    case "problem": {
+      const [x, y] = nums;
+      if (x < 10 || q.problemKind === undefined) return out(`${q.hint} La réponse est ${ans}.`, near);
+      const minus = ![0, 4].includes(q.problemKind);
+      return out(`${q.hint} ${calculationSteps(x, y, minus)} ${x} ${minus ? "−" : "+"} ${y} = ${ans}.`, near);
+    }
     case "clock":
       return out("La petite aiguille donne l’heure ; la grande donne les minutes (sur 12 : heure pile, sur 6 : et demie). Ici, c’est " + ans + ".");
     case "shapes":
@@ -489,7 +557,7 @@ export function diagnostic(q, value) {
   };
 }
 
-export function selectExercise(id, seed, level, turn, history = [], ease = false, tier = 1) {
+export function selectExercise(id, seed, level, turn, history = [], ease = false, tier = 1, options = {}) {
   const recent = new Set(
     history
       .filter((e) => e.skill === id)
@@ -499,8 +567,8 @@ export function selectExercise(id, seed, level, turn, history = [], ease = false
   let q;
   for (let i = 0; i < 100; i++) {
     const selectedSeed = (seed + i * 104729) >>> 0;
-    q = exercise(id, selectedSeed, level, turn, ease, tier);
+    q = exercise(id, selectedSeed, level, turn, ease, tier, options);
     if (!recent.has(q.fingerprint)) return { q, seed: selectedSeed };
   }
-  return { q: exercise(id, seed, level, turn, ease, tier), seed };
+  return { q: exercise(id, seed, level, turn, ease, tier, options), seed };
 }

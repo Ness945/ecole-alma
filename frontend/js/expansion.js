@@ -86,7 +86,7 @@ export const extraSkills = [
     "Français",
     "Les verbes en -er au présent",
     ["subject"],
-    "Pour chanter au présent : je chante, tu chantes, il chante, nous chantons, vous chantez, elles chantent. Le sujet aide à choisir la terminaison.",
+    "Je chante, tu chantes, elle chante, ils chantent. On entend le même son. Regarde le sujet pour choisir entre -e, -es et -ent. On dit aussi « nous chantons » et « vous chantez ».",
     "🎵",
   ],
   [
@@ -94,7 +94,7 @@ export const extraSkills = [
     "Français",
     "Être au présent",
     ["subject"],
-    "Je suis, tu es, elle est, nous sommes, vous êtes, ils sont. Ces formes se mémorisent. « Vous êtes dans le jardin. »",
+    "Je suis, tu es, il est, elles sont. Écoute bien « tu es » et « il est ». Seul « il est » prend un t. On dit aussi « nous sommes » et « vous êtes ».",
     "✨",
   ],
   [
@@ -102,7 +102,7 @@ export const extraSkills = [
     "Français",
     "Avoir au présent",
     ["subject"],
-    "J’ai, tu as, il a, nous avons, vous avez, elles ont. « Nous avons un livre. » Le verbe change avec son sujet.",
+    "J’ai, tu as, elle a, ils ont. Avec « tu », pense au s de « tu as ». Avec « il » ou « elle », un a suffit. On dit aussi « nous avons » et « vous avez ».",
     "🎒",
   ],
   [
@@ -331,7 +331,71 @@ export function clockSvg(hour, half = false) {
     "",
   )}<path d="M100 100L${x} ${y}" stroke="#765788" stroke-width="8" stroke-linecap="round"/><path d="M100 100V${half ? 160 : 40}" stroke="#438c8b" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#454058"/></svg>`;
 }
-export function extraExercise(q, id, seed, turn, tier = 1) {
+// Les compléments restent valables quand l’enfant change le sujet de la phrase.
+const presentVerbs = [
+  ["chanter", "une chanson"], ["jouer", "au ballon"], ["danser", "sur la scène"],
+  ["regarder", "les nuages"], ["parler", "à Luna"], ["dessiner", "un dragon"],
+  ["écouter", "la pluie"], ["chercher", "une clé"], ["porter", "un sac bleu"],
+  ["marcher", "dans la neige"], ["aider", "le jardinier"], ["sauter", "à la corde"],
+];
+const presentAux = {
+  etre: {
+    inf: "être",
+    forms: ["suis", "es", "est", "sont"],
+    endings: ["dans le jardin", "à la maison", "sous un arbre", "en classe", "au marché", "près du pont", "en retard", "à la ferme"],
+    hints: ["Le mot commence et finit par un s.", "Deux lettres suffisent, la dernière est un s.", "Il y a un t muet à la fin.", "Le mot commence par un s et finit par -ont."],
+  },
+  avoir: {
+    inf: "avoir",
+    forms: ["ai", "as", "a", "ont"],
+    endings: ["une bonne idée", "faim", "trois billes", "envie de lire", "soif", "un vélo rouge", "besoin d’aide", "un peu peur"],
+    hints: ["Après l’apostrophe, écris un a puis un i.", "Pense au s après le a.", "Une seule lettre suffit.", "Le mot commence par un o et finit par un t muet."],
+  },
+};
+const singularSubjects = [["Léo", "il"], ["Lina", "elle"], ["Le petit garçon", "il"], ["La maîtresse", "elle"], ["Mon ami", "il"], ["Ma sœur", "elle"]];
+const pluralSubjects = [["Les enfants", "ils"], ["Les deux filles", "elles"], ["Lina et Léo", "ils"], ["Léa et Zoé", "elles"], ["Mes amis", "ils"], ["Les voisines", "elles"]];
+
+function presentExercise(q, id, seed, turn, tier, options) {
+  const person = [0, 1, 2, 3].includes(options.person) ? options.person : seed % 4;
+  const variant = Math.floor(seed / 4);
+  const aux = presentAux[id];
+  const [inf, tail] = aux
+    ? [aux.inf, aux.endings[variant % aux.endings.length]]
+    : presentVerbs[variant % presentVerbs.length];
+  const endings = ["e", "es", "e", "ent"];
+  const forms = aux ? aux.forms : endings.map((e) => inf.slice(0, -2) + e);
+  const subjects = person === 2 ? singularSubjects : pluralSubjects;
+  const [name, pronoun] = subjects[Math.floor(variant / (aux ? aux.endings.length : presentVerbs.length)) % subjects.length];
+  const who = person === 0 ? "je" : person === 1 ? "tu" : pronoun;
+  const choice = tier === 0 || (!options.written && turn % (tier === 1 ? 3 : 6) === 0);
+  const transfer = tier >= 2 && (turn % 3 !== 1 || options.written);
+  const named = transfer && person >= 2;
+  const elide = person === 0 && /^[aé]/.test(forms[0]);
+  const subject = named ? name : elide ? "J’" : who[0].toUpperCase() + who.slice(1);
+  const prefix = subject + (elide ? "" : " ");
+  const instruction = transfer && person < 2
+    ? `${name} ${forms[3]} ${tail}. Change le sujet et garde le présent.`
+    : choice ? `Choisis la bonne forme de « ${inf} » au présent.` : `Complète avec le verbe « ${inf} » au présent.`;
+  q.person = person;
+  q.type = choice ? "choice" : "input";
+  q.dimension = choice ? "recognition" : transfer ? "transfer" : "production";
+  q.prompt = `${instruction} ${prefix}… ${tail}.`;
+  q.answer = forms[person];
+  if (choice) {
+    const others = [...new Set(forms)].filter((form) => form !== q.answer);
+    q.options = tier === 0 ? [q.answer, others[variant % others.length]] : [q.answer, ...others];
+  } else {
+    // Accepter aussi le sujet recopié, sans tolérer un changement de terminaison.
+    q.accepted = [prefix + q.answer];
+    if (elide) q.accepted.push("j'" + q.answer);
+    if (named) q.accepted.push(who + " " + q.answer);
+  }
+  const cue = named ? `Tu peux remplacer « ${name} » par « ${who} ».`
+    : elide ? "Devant une voyelle, « je » devient « j’ »." : `Le sujet est « ${who} ».`;
+  q.hint = cue + " " + (aux ? aux.hints[person] : `Dans « ${inf} », remplace -er par -${endings[person]}.`);
+}
+
+export function extraExercise(q, id, seed, turn, tier = 1, options = {}) {
   const a = 2 + (seed % 9),
     b = 2 + (Math.floor(seed / 9) % 8),
     mode = turn % 3;
@@ -438,6 +502,11 @@ export function extraExercise(q, id, seed, turn, tier = 1) {
     case "present_er":
     case "etre":
     case "avoir": {
+      if (!options.legacy) {
+        presentExercise(q, id, seed, turn, tier, options);
+        break;
+      }
+      // Reconstitue à l’identique une ancienne question déjà affichée.
       const i = seed % 6,
         pronouns = ["je", "tu", "elle", "nous", "vous", "ils"];
       let forms, inf;
@@ -600,18 +669,18 @@ export const extraDemos = {
   ],
   present_er: [
     "🎵",
-    "Nous … (chanter)",
-    "Nous chantons. Avec nous, la terminaison est -ons.",
+    "Les filles … (chanter)",
+    "Les filles chantent. On peut dire « elles chantent ». Avec « elles », on écrit -ent.",
   ],
   etre: [
     "✨",
-    "Vous … dans le jardin.",
-    "Vous êtes dans le jardin. Êtes est la forme du verbe être avec vous.",
+    "Tu … dans le jardin.",
+    "Tu es dans le jardin. Avec « tu », on écrit « es ». Avec « elle », on écrit « est ».",
   ],
   avoir: [
     "🎒",
-    "Nous … des livres.",
-    "Nous avons des livres. Avons est la forme du verbe avoir avec nous.",
+    "J’… un livre.",
+    "J’ai un livre. Devant le a de « ai », le e de « je » laisse place à une apostrophe.",
   ],
   calendar: [
     "📅 lun · mar · mer · jeu · ven · sam · dim",

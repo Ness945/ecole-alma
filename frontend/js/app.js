@@ -64,6 +64,7 @@ import {
   styles,
 } from "./rpg.js";
 import { homeView, pickerView, customizationView } from "./rpg-ui.js";
+import { realmAction, castleTouched, toggleWish, wishShop, currentWish, crownSrc, luna } from "./realm.js";
 import {
   reviewQueue,
   dailyQueue,
@@ -76,10 +77,11 @@ import {
 } from "./extras.js";
 import { plantIcon } from "./plant-art.js";
 import { followupView } from "./followup.js";
-import { bilanView, bilanFinish, bilanTeaser, evaluationParentView } from "./evaluation-ui.js";
+import { bilanView, bilanFinish, bilanTeaser, evaluationParentView, generalFinish, conjugationTeaser } from "./evaluation-ui.js";
 import { tierFor, batchById, recordAssessment, outcomeOf, weakQueue, mixQueue } from "./evaluation.js";
+import { generalQueue, conjugationQueue, personalizedQueue, probeTier, personFor, completePlacement, tierLabel, TIERED } from "./progression.js";
 import { syncOnce, readConfig, writeConfig, newCode, codeValid, normalizeCode } from "./sync.js";
-import { subjects, lessonActivity } from "./lessons.js";
+import { subjects, lessonActivity, lessonIntro } from "./lessons.js";
 import {
   stages,
   stageDone,
@@ -224,7 +226,7 @@ function speak(text, lang = "fr-FR") {
   speechSynthesis.speak(u);
 }
 function header() {
-  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="./assets/icon.svg" alt=""><div><small>APPRENDRE DEVIENT UNE AVENTURE</small>L’Académie des Aventuriers</div></button><div class="top-actions"><div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div><button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
+  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions"><div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div><button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
 }
 function footer() {
   return `<footer class="footer"><span>À petits pas, de grandes découvertes.<br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Synchronisation chiffrée active.") : "Progression enregistrée sur cet appareil."}</span><div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div></footer>`;
@@ -238,6 +240,9 @@ function home() {
     wordTeaser() + discoveryTeaser(state) + marketTeaser(state) + "</main>",
   );
 }
+function questionOptions(s) {
+  return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general" };
+}
 function current() {
   const s = state.session;
   if (s.adventure !== undefined) return adventureExercise(s);
@@ -246,10 +251,11 @@ function current() {
   if (s.contentRevision !== 2)
     return legacyExercise(id, seed, state.skills[id].level, s.index);
   if (s.questionSeed === undefined) {
-    // Adaptation : après deux échecs de suite sur la notion, exemple plus simple avec soutien (figé pour la question).
-    s.questionEase = easeFor(state, id);
-    // Palier de difficulté figé pour la question (le bilan reste toujours au palier normal).
-    s.questionTier = s.mode === "bilan" ? 1 : tierFor(state, id);
+    // On ne change de génération qu’à la question suivante, même pour une ancienne sauvegarde.
+    s.progressive = true;
+    s.questionEase = s.mode !== "general" && s.mode !== "bilan" && easeFor(state, id);
+    s.questionTier = s.mode === "general" ? probeTier(state, id, s.id) : s.mode === "bilan" ? 1 : tierFor(state, id);
+    s.questionPerson = personFor(state, s, id);
     s.questionSeed = selectExercise(
       id,
       seed,
@@ -258,11 +264,12 @@ function current() {
       state.history,
       s.questionEase,
       s.questionTier,
+      questionOptions(s),
     ).seed;
     s.qStart = Date.now();
     persist();
   }
-  return exercise(id, s.questionSeed, state.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
+  return exercise(id, s.questionSeed, state.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, questionOptions(s));
 }
 function bridgeTeaser() {
   const n = bridgeCount(state);
@@ -311,6 +318,7 @@ function start(mode = "normal", id = null, count = 5, forced = null) {
   }
   state.session = {
     contentRevision: 2,
+    progressive: true,
     id: crypto.randomUUID(),
     queue,
     index: 0,
@@ -325,8 +333,7 @@ function start(mode = "normal", id = null, count = 5, forced = null) {
     order: [],
   };
   persist();
-  route = "mission";
-  render();
+  go("mission");
 }
 let albumNew = [];
 let castleTime = "auto";
@@ -343,20 +350,21 @@ function album() {
   );
 }
 function discover() {
-  return page("Choisir ma mission", (selectedSubject === "Français" ? wordTeaser() : "") + bilanTeaser(state) + pickerView(state, selectedSubject));
+  return page("Choisir ma mission", (selectedSubject === "Français" ? conjugationTeaser(state) + wordTeaser() : "") + bilanTeaser(state) + pickerView(state, selectedSubject));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
 }
 function lesson() {
   const skill = skills.find((s) => s.id === lessonId);
+  const tier = tierFor(state, lessonId);
   const blocked =
     state.skills[lessonId].status === "seen" ? [] : missing(state, lessonId);
   const first = blocked.length ? skills.find((s) => s.id === blocked[0]) : null;
   const seen = state.skills[lessonId].status === "seen";
   return page(
     skill.name,
-    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
+    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
   );
 }
 function bookPage() {
@@ -374,6 +382,11 @@ function mission() {
   const q = current(),
     skill = skills.find((x) => x.id === q.skill),
     pct = (s.index / s.queue.length) * 100;
+  const ribbon = s.mode === "general" ? "Bilan général · CE1"
+    : s.mode === "conjugation" ? "Je conjugue au présent"
+    : s.mode === "personal" ? "Ma mission personnalisée" : "";
+  const levelLabel = s.progressive && TIERED.has(q.skill) && s.mode !== "general" && !q.eased
+    ? ` · ${tierLabel(q.skill, s.questionTier)}` : "";
   let input = "";
   if (q.type === "exchange") {
     const exchanged = s.draft === "1,3";
@@ -407,7 +420,7 @@ function mission() {
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     Date.now() - s.started > 20 * 60000;
-  return `<main class="exercise">${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel"><p class="eyebrow">${skill.icon} ${skill.name}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}${input}${
+  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}${input}${
     !s.answered
       ? `<fieldset class="confidence"><legend>Si tu veux, dis à Luna comment tu te sens.</legend>${[
           ["unsure", "🤔 Pas sûre"],
@@ -426,7 +439,7 @@ function mission() {
             "",
           )}</fieldset><div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">🦄 ${esc(s.feedback).replace(/\n/g, "<br>")}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? "Terminer ma mission →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${esc(s.feedback).replace(/\n/g, "<br>")}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
 }
 // Après une erreur : dire clairement que ce n'est pas ça, pourquoi, et ce qu'il fallait répondre.
 function wrongFeedback(q, value, skip, d) {
@@ -473,6 +486,9 @@ function answer(value, skip = false) {
       ...(s.qStart && Date.now() - s.qStart <= 180000 ? { ms: Date.now() - s.qStart } : {}),
       hints: s.hints || 0,
       ease: Boolean(q.eased),
+      ...(s.progressive ? { tier: s.questionTier } : {}),
+      ...(q.person !== undefined ? { person: q.person } : {}),
+      ...(s.mode === "general" ? { probe: true } : {}),
       mission: String(s.id).slice(0, 60),
       pos: s.index,
     },
@@ -483,16 +499,17 @@ function answer(value, skip = false) {
   s.feedback = near
     ? `Bien vu, tu as la bonne idée ! Ça s’écrit : ${q.displayAnswer || q.answer}. Regarde les lettres et on le réécrira ensemble.`
     : correct
-    ? s.assisted || q.guided
+    ? s.assisted || q.guided || q.support
       ? "Tu as utilisé l’aide pour avancer. Nous réessaierons avec un nouvel exemple."
       : s.adventure !== undefined
         ? stages[s.adventure].strategy
-        : "Tu as trouvé ! Garde cette stratégie pour le prochain défi."
+        : ["Tu as trouvé ! Garde cette stratégie pour le prochain défi.", "Bravo, tu as réussi toute seule !", "Bien joué ! Prête pour la suite ?"][s.index % 3]
     : wrongFeedback(q, value, skip, d);
   if (s.mode === "bilan") recordAssessment(state, q.skill, s.id, outcomeOf(correct, s.assisted || skip || Boolean(q.guided) || Boolean(q.support), skip));
-  if (!correct && s.queue.length < 16 && s.mode !== "bilan") s.queue.push(q.skill);
+  const fixedLength = ["bilan", "general", "conjugation", "personal"].includes(s.mode);
+  if (!correct && s.queue.length < 16 && !fixedLength) s.queue.push(q.skill);
   // Trois échecs de suite : on revoit d'abord une notion de base déjà abordée, puis on reprend.
-  const pre = !correct && s.adventure === undefined && s.mode !== "bilan" ? recallFor(state, q.skill) : null;
+  const pre = !correct && s.adventure === undefined && s.chapter === undefined && !fixedLength ? recallFor(state, q.skill) : null;
   if (pre && !(s.recalled || []).includes(pre) && s.queue.length < 16) {
     s.queue.splice(s.index + 1, 0, pre);
     s.recalled = [...(s.recalled || []), pre];
@@ -509,6 +526,7 @@ function next() {
   delete s.questionSeed;
   delete s.questionEase;
   delete s.questionTier;
+  delete s.questionPerson;
   delete s.qStart;
   Object.assign(s, {
     hints: 0,
@@ -520,13 +538,16 @@ function next() {
     order: [],
   });
   const done = s.index === s.queue.length;
+  if (done && s.mode === "general") completePlacement(state, s);
   if (done) reward(state, s);
   persist();
   // Fin d'une mission : envoi immédiat (pas d'attente) pour retrouver la progression ailleurs.
   if (done) syncSoon(300);
   render();
+  scrollTo({ top: 0, behavior: "instant" });
 }
 function finish() {
+  if (state.session.mode === "general") return page("Bilan général terminé !", generalFinish(state));
   if (state.session.mode === "bilan") return page("Série terminée !", bilanFinish(state, state.session));
   if (state.session.chapter !== undefined)
     return page("Chapitre terminé !", chapterFinish(state, state.session));
@@ -621,7 +642,7 @@ function room() {
 }
 function avatar() {
   return page(
-    "Mon aventurière",
+    "Ma princesse",
     customizationView(state, "avatar", previewItem) +
       `<p>${button("Mes compagnons et cadeaux de mission", "legacy-outfits", "secondary")}</p>`,
   );
@@ -724,7 +745,7 @@ function parent() {
       })
       .join(
         "",
-      )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}30 notions disponibles. Couverture CE1 partielle ; la progression proposée doit être mise en regard du travail en classe. Aucune donnée envoyée à une IA.</p>`,
+      )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`,
   );
 }
 function render() {
@@ -740,6 +761,7 @@ function render() {
     body =
       {
         home,
+        "wish-shop": () => page("Mon souhait", wishShop(state)),
         market: () => marketView(state),
         words: () => wordMenu(state),
         'word-game': () => wordView(state),
@@ -829,10 +851,35 @@ function download(text, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+app.addEventListener("castle-touched", () => castleTouched(state));
 app.addEventListener("click", (e) => {
+  if (e.target.closest(".castle3d:not(.ready) .castle-art")) {
+    castleTouched(state);
+    return;
+  }
+  if (e.target.closest(".dressing-stage > .girl-avatar")) {
+    app.querySelector('[data-action="realm-wave"]')?.click();
+    return;
+  }
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
+  if (a.startsWith("realm-")) return realmAction(b, state, render, speak);
+  if (a === "wish-shop") return go("wish-shop");
+  if (a === "wish-preview") {
+    const wish = currentWish(state);
+    if (!wish) return go("wish-shop");
+    previewItem = wish.id;
+    return go(wish.kind);
+  }
+  if (a === "wish-toggle") {
+    toggleWish(state, b.dataset.id);
+    persist();
+    render();
+    app.querySelector(".wish-button")?.focus({ preventScroll: true });
+    toast(currentWish(state) ? "Ton souhait t’attend sur la page du royaume !" : "Tu peux choisir un autre souhait.");
+    return;
+  }
   if(a.startsWith('words-')){
     if(a==='words-open'){go('words');return;}
     if(a==='words-resume'){go('word-game');return;}
@@ -1165,6 +1212,7 @@ app.addEventListener("click", (e) => {
       "bilan",
     ].includes(a)
   ) {
+    if (["avatar", "castle", "room"].includes(a)) previewItem = null;
     go(a);
     return;
   }
@@ -1177,9 +1225,11 @@ app.addEventListener("click", (e) => {
     return;
   }
   if (a === "bilan-back") {
+    const showReport = state.session?.mode === "general";
     state.session = null;
     persist();
     go("bilan");
+    if (showReport) document.querySelector(".general-panel details")?.setAttribute("open", "");
     return;
   }
   if (a === "bilan-start") {
@@ -1187,6 +1237,16 @@ app.addEventListener("click", (e) => {
     if (!batch || state.session) return go(state.session ? "mission" : "bilan");
     for (const id of batch.skills) if (state.skills[id].status !== "seen") state.skills[id].status = "seen";
     start("bilan", null, 5, [...batch.skills]);
+    return;
+  }
+  if (a === "general-start" || a === "conjugation-start" || a === "personal-start") {
+    if (state.session && state.session.index < state.session.queue.length) return go("mission");
+    const mode = a.split("-")[0];
+    const queue = mode === "general" ? generalQueue(state) : mode === "conjugation" ? conjugationQueue(state) : personalizedQueue(state);
+    if (!queue.length) return go("bilan");
+    state.session = null;
+    if (mode === "conjugation") for (const id of queue) state.skills[id].status = "seen";
+    start(mode, null, queue.length, queue);
     return;
   }
   if (a === "weak-start") {
@@ -1239,7 +1299,7 @@ app.addEventListener("click", (e) => {
     return;
   }
   if (a === "lesson-audio") {
-    speak(skills.find((x) => x.id === lessonId).lesson);
+    speak(lessonIntro(lessonId, tierFor(state, lessonId)) || skills.find((x) => x.id === lessonId).lesson);
     return;
   }
   if (a === "lesson-start") {
@@ -1284,9 +1344,9 @@ app.addEventListener("click", (e) => {
     // Indice en deux temps : d'abord un coup de pouce, puis l'aide complète.
     sh.feedback =
       sh.hints === 1 && hq.hint && !hq.audio && hq.type !== "blocks"
-        ? ["number", "addition", "subtract", "multiplication", "problem"].includes(hq.skill)
-          ? "Prends ton temps : fais-toi une image dans ta tête, ou compte sur tes doigts. Touche encore « Encore un indice » si tu veux plus d’aide."
-          : "Relis lentement la consigne et cherche le mot important. Touche encore « Encore un indice » si tu veux plus d’aide."
+        ? hq.firstHint || (["number", "addition", "subtract", "multiplication", "problem"].includes(hq.skill)
+          ? "Fais-toi une image dans ta tête ou compte sur tes doigts."
+          : "Relis lentement la consigne et cherche le mot important.") + " Touche « Encore un indice » si tu veux plus d’aide."
         : hq.hint;
     persist();
     render();

@@ -9,6 +9,7 @@ Application statique en modules ES natifs, sans framework ni build. Node fournit
 | `frontend/js/content.js` | Compétences, prérequis, leçons, chapitres, catalogue d’objets |
 | `frontend/js/exercises.js` | Génération déterministe, métadonnées grammaticales, correction et premiers diagnostics |
 | `frontend/js/core.js` | État initial, preuves, planification, prérequis, récompenses, jardin, validation/persistance |
+| `frontend/js/progression.js` | Paliers, bilan général, sélection des personnes et missions personnalisées |
 | `frontend/js/rpg.js`, `rpg-ui.js`, `lessons.js` | Transactions, dessins composables, écrans RPG, catalogue et activités de leçon |
 | `frontend/js/app.js` | Navigation et écrans, événements tactiles/clavier, lecture vocale, import/export |
 | `frontend/assets/` | Illustration originale SVG et icône, sans dépendance distante |
@@ -19,6 +20,10 @@ Application statique en modules ES natifs, sans framework ni build. Node fournit
 Les modules de domaine sont importables dans Node sans DOM : la correction et la sauvegarde se testent indépendamment de l’interface. À mesure que les écrans s’étoffent, extraire les vues et contrôleurs de `app.js` en modules distincts ; éviter une abstraction prématurée.
 
 ## Progression
+
+Le bilan général couvre huit notions en maths et français et écarte les notions `not_seen`. Chaque nouvelle question de la même notion monte d’un palier après une réussite autonome ou descend d’un palier dans les autres cas. La personne, le palier et la graine sont figés jusqu’à la question suivante. Une question déjà ouverte avant la mise à jour conserve son ancien énoncé.
+
+Les réponses marquées `probe` restent dans l’historique sans ajouter de preuve ni avancer les rappels. Seul un bilan terminé remplace `state.placement` et rend les notions testées disponibles pour les missions. La synchronisation garde le bilan terminé le plus récent. La difficulté reprend au dernier palier réussi sans aide ou, en l’absence de réussite autonome, au palier inférieur au dernier essai. Les réponses d’entraînement postérieures font ensuite évoluer la difficulté. Les missions personnalisées privilégient jusqu’à trois notions selon les cinq derniers essais disponibles par notion, avec une place pour chaque matière si possible.
 
 `status` vaut `unknown`, `not_seen` ou `seen`. Les séances de consolidation ne prennent que `seen`. Une découverte est un choix explicite ; elle vérifie les prérequis et propose le premier prérequis manquant. Le mini-bilan parent est volontaire et marque la notion « déjà travaillée » afin d’observer les résultats. Il ne certifie pas une maîtrise.
 

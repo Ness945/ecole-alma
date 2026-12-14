@@ -41,6 +41,7 @@ try {
         0,
         false,
         s.session.questionTier ?? 1,
+        { person: s.session.questionPerson },
       );
     });
     if (q.type === "input") {

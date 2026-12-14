@@ -59,7 +59,7 @@ test("Conjugaisons, horloges et calendrier aux limites", () => {
     ["avoir", ["ai", "as", "a", "avons", "avez", "ont"]],
   ])
     for (let i = 0; i < 6; i++)
-      assert.equal(exercise(id, i, 1, 0).answer, forms[i]);
+      assert.equal(exercise(id, i, 1, 0, false, 1, { legacy: true }).answer, forms[i]);
   for (const [v, inf] of [
     "chanter",
     "jouer",
@@ -70,7 +70,7 @@ test("Conjugaisons, horloges et calendrier aux limites", () => {
   ].entries())
     for (const [i, end] of ["e", "es", "e", "ons", "ez", "ent"].entries())
       assert.equal(
-        exercise("present_er", v * 6 + i, 1, 0).answer,
+        exercise("present_er", v * 6 + i, 1, 0, false, 1, { legacy: true }).answer,
         inf.slice(0, -2) + end,
       );
   assert.equal(exercise("calendar", 6, 1, 0).answer, "lundi");

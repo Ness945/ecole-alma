@@ -1,9 +1,16 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}content-v26`;
+const CACHE = `${CACHE_PREFIX}content-v28`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
   "/index.html",
+  "/css/realm.css",
+  "/css/princess.css",
+  "/js/realm-icons.js",
+  "/js/realm.js",
+  "/assets/luna.png",
+  "/assets/fonts/baloo-2-latin-wght-normal.woff2",
+  "/assets/fonts/nunito-latin-wght-normal.woff2",
   "/js/word-workshop.js",
   "/js/arrow-generator.js",
   "/css/words.css",
@@ -15,6 +22,7 @@ const FILES = [
   "/js/market.js",
   "/js/slips.js",
   "/js/evaluation.js",
+  "/js/progression.js",
   "/js/evaluation-ui.js",
   "/js/curriculum-core.js",
   "/js/curriculum-maths.js",

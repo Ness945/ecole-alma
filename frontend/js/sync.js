@@ -81,6 +81,8 @@ export function mergeStates(local, remote) {
     if (!seen.has(k)) (seen.add(k), hist.push(e));
   }
   out.history = hist.sort((x, y) => x.at - y.at).slice(-1000);
+  if (older.placement && (!newer.placement || older.placement.at > newer.placement.at))
+    out.placement = structuredClone(older.placement);
   if (newer.assessment || older.assessment) {
     out.assessment = { ...(older.assessment || {}) };
     for (const [id, v] of Object.entries(newer.assessment || {})) if (!out.assessment[id] || v.at >= out.assessment[id].at) out.assessment[id] = v;

@@ -1,0 +1,125 @@
+/* Les pivots suivent le repère du SVG (260 × 340). Le bras opposé est un miroir. */
+.girl-avatar .princess-figure { transform-origin: 130px 310px; }
+.girl-avatar .princess-torso { transform-origin: 130px 252px; }
+.girl-avatar .princess-head { transform-origin: 130px 152px; }
+.girl-avatar .princess-arm { transform-origin: 96px 171px; }
+.girl-avatar .princess-forearm { transform-origin: 79px 197px; }
+.girl-avatar .princess-prop { transform-origin: 70px 226px; }
+.girl-avatar .princess-sparks { transform-origin: 39px 173px; }
+
+/* La pose fixe donne aussi une réponse avec les animations désactivées. */
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-wave .princess-greeting {
+  transform: rotate(55deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-wave .princess-greeting .princess-forearm {
+  transform: rotate(96deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-dance .princess-torso {
+  transform: translateY(8px) rotate(4deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-dance .princess-head {
+  transform: rotate(-9deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-dance .princess-arm:not(.princess-carry) {
+  transform: rotate(20deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-magic .princess-arm {
+  transform: rotate(38deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-magic .princess-forearm {
+  transform: rotate(34deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-magic .princess-prop {
+  transform: rotate(-72deg);
+}
+:is(.hero-girl, .avatar-preview, .dressing-stage).princess-magic .princess-spell {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-motion) :is(.hero-girl, .avatar-preview, .dressing-stage) {
+    & .princess-torso { animation: princess-breathe 4s ease-in-out infinite; }
+    & .princess-eyelid { animation: princess-blink 5.65s ease-in-out infinite; }
+    & .princess-lash { animation: princess-lid 5.65s ease-in-out infinite; }
+    &.princess-wave .princess-greeting { animation: princess-raise 2s ease-in-out both; }
+    &.princess-wave .princess-greeting .princess-forearm { animation: princess-wave 2s ease-in-out both; }
+    &.princess-wave .princess-head { animation: princess-nod 2s ease-in-out both; }
+    &.princess-dance .princess-torso { animation: princess-bow 2.8s ease-in-out both; }
+    &.princess-dance .princess-head { animation: princess-tilt 2.8s ease-in-out both; }
+    &.princess-dance .princess-arm:not(.princess-carry) { animation: princess-sway 2.8s ease-in-out both; }
+    &.princess-dance .princess-figure { animation: princess-step 2.8s ease-in-out both; }
+    &.princess-magic {
+      /* Même rythme et angles opposés pour conserver la verticale des objets tenus. */
+      & .princess-arm { --pose: 38deg; }
+      & .princess-forearm { --pose: 34deg; }
+      & .princess-prop { --pose: -72deg; }
+      & :is(.princess-arm, .princess-forearm, .princess-prop) { animation: princess-cast 2.4s ease-in-out both; }
+      & .princess-spell { animation: princess-shine 2.4s ease-in-out both; }
+      & .princess-sparks { animation: princess-stardust 2.4s ease-in-out both; }
+    }
+  }
+}
+
+@keyframes princess-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes princess-blink {
+  0%, 21%, 25%, 86%, 90%, 100% { transform: scaleY(1); }
+  23%, 88% { transform: scaleY(0); }
+}
+@keyframes princess-lid {
+  0%, 22%, 24%, 87%, 89%, 100% { opacity: 0; }
+  23%, 88% { opacity: 1; }
+}
+@keyframes princess-raise {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 77% { transform: rotate(55deg); }
+}
+@keyframes princess-wave {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 43%, 66% { transform: rotate(100deg); }
+  31%, 54%, 78% { transform: rotate(70deg); }
+}
+@keyframes princess-nod {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 75% { transform: rotate(7deg); }
+  43% { transform: rotate(2deg); }
+}
+@keyframes princess-step {
+  0%, 55%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-7px, -7px) rotate(-3deg); }
+  27% { transform: translate(0, 0) rotate(0deg); }
+  42% { transform: translate(7px, -7px) rotate(3deg); }
+}
+@keyframes princess-bow {
+  0%, 55%, 100% { transform: translateY(0) rotate(0deg); }
+  71%, 80% { transform: translateY(10px) rotate(4deg); }
+}
+@keyframes princess-tilt {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  16% { transform: rotate(6deg); }
+  41% { transform: rotate(-6deg); }
+  73%, 81% { transform: rotate(-9deg); }
+}
+@keyframes princess-sway {
+  0%, 100% { transform: rotate(0deg); }
+  16%, 42% { transform: rotate(33deg); }
+  28%, 55% { transform: rotate(10deg); }
+  71%, 80% { transform: rotate(20deg); }
+}
+@keyframes princess-cast {
+  0%, 100% { transform: rotate(0deg); }
+  11% { transform: rotate(calc(var(--pose) * -0.15)); }
+  32%, 76% { transform: rotate(var(--pose)); }
+}
+@keyframes princess-shine {
+  0%, 23%, 88%, 100% { opacity: 0; }
+  33%, 65% { opacity: 1; }
+}
+@keyframes princess-stardust {
+  0%, 23% { transform: translateY(15px) scale(.25); }
+  38% { transform: translateY(0) scale(1.1); }
+  53% { transform: translateY(-6px) scale(.95); }
+  88%, 100% { transform: translateY(-56px) scale(1.15); }
+}

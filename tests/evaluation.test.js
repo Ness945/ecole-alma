@@ -23,7 +23,7 @@ function add(s, id, n, ok, t, extra = {}) {
 }
 
 test("échelle de difficulté : monte après 3 réussites seule, descend après 2 échecs", () => {
-  const s = seen(["addition", "reading"]);
+  const s = seen(["addition", "noun"]);
   assert.equal(tierFor(s, "addition"), 1);
   add(s, "addition", 3, true, NOW);
   assert.equal(tierFor(s, "addition"), 2);
@@ -31,8 +31,8 @@ test("échelle de difficulté : monte après 3 réussites seule, descend après 
   assert.equal(tierFor(s, "addition"), 1);
   add(s, "addition", 2, false, NOW + 2e5);
   assert.equal(tierFor(s, "addition"), 0);
-  add(s, "reading", 6, true, NOW);
-  assert.equal(tierFor(s, "reading"), 1, "notion sans échelle : palier normal");
+  add(s, "noun", 6, true, NOW);
+  assert.equal(tierFor(s, "noun"), 1, "notion sans échelle : palier normal");
 });
 test("les trois paliers produisent des exercices valides et de plus en plus difficiles", () => {
   for (const id of TIERED)

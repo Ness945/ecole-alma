@@ -46,7 +46,7 @@ const line = (c) => shade(c, -0.28);
 
 // ───────────────────────── Tenues ─────────────────────────
 const DRESSES = {
-  default: { base: "#4c9b91", trim: "#e2b866", collar: "#fff3da", deco: "" },
+  default: { base: "#37aaa7", trim: "#f8c46b", collar: "#fff7e2", deco: "sparkles" },
   "dress-lilac": { base: "#9685cb", trim: "#e2b866", collar: "#fff3da", deco: "stars" },
   "dress-rose": { base: "#df8b9d", trim: "#f3d27c", collar: "#fff3da", deco: "flowers" },
   "dress-sun": { base: "#f0bf55", trim: "#e98b4a", collar: "#fff6dc", deco: "rays" },
@@ -75,6 +75,9 @@ const flower = (x, y, r, petal, heart = "#f6d36e") =>
   `<g>${[0, 72, 144, 216, 288]
     .map((a) => `<circle cx="${(x + Math.cos((a * Math.PI) / 180) * r).toFixed(1)}" cy="${(y + Math.sin((a * Math.PI) / 180) * r).toFixed(1)}" r="${(r * 0.8).toFixed(1)}" fill="${petal}"/>`)
     .join("")}<circle cx="${x}" cy="${y}" r="${(r * 0.7).toFixed(1)}" fill="${heart}"/></g>`;
+
+const glint = (x, y, size, color = "#fff8d5") =>
+  `<path transform="translate(${x} ${y}) scale(${size / 10})" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="${color}"/>`;
 
 // ───────────────────────── Fragments d'objets (coordonnées du personnage, viewBox 260×340) ─────────────────────────
 const ART = {};
@@ -124,7 +127,28 @@ function dressArt(id) {
         : d.deco === "rays"
           ? `<g stroke="${d.trim}" stroke-width="3" stroke-linecap="round" opacity=".9"><path d="M130 222v14M112 218l-6 12M148 218l6 12M96 226l-8 8M164 226l8 8"/></g>`
           : "";
-  return `<path d="M95 160Q130 148 165 160L186 248q-14 12-28 5-14 11-28 5-14 6-28-5-14 7-28-5Z" fill="${d.base}" stroke="${line(d.base)}" stroke-width="3" stroke-linejoin="round"/><path d="M95 160Q130 148 165 160L170 190Q130 200 90 190Z" fill="${shade(d.base, 0.14)}"/>${deco}<path d="M92 204Q130 214 168 204" fill="none" stroke="${d.trim}" stroke-width="9" stroke-linecap="round"/><rect x="121" y="198" width="18" height="16" rx="4" fill="#fff0bd" stroke="${line(d.trim)}" stroke-width="2"/><path d="M104 162l26 26 26-26" fill="${d.collar}" stroke="${line(d.collar)}" stroke-width="2" stroke-linejoin="round"/>`;
+  const c = d.base, edge = shade(c, -0.37), light = shade(c, 0.32);
+  const embroidery = deco || `${glint(119, 234, 5)}${glint(144, 221, 3.8)}${glint(155, 247, 5.2)}${glint(102, 248, 4)}${glint(135, 250, 2.8)}`;
+  return `<g stroke-linejoin="round">
+    <path d="M98 191Q130 194 162 191Q187 210 198 256C195 265 181 267 173 267Q166 277 151 273Q130 283 109 273Q94 277 87 267C79 267 65 265 62 256Q73 210 98 191Z" fill="${d.collar}" stroke="${edge}" stroke-width="2.4"/>
+    <path d="M98 188H162Q189 207 201 251Q183 268 159 263Q130 275 101 263Q77 268 59 251Q71 207 98 188" fill="${c}" stroke="${edge}" stroke-width="2.8"/>
+    ${mirror(`<path d="M108 196Q87 227 88 261Q80 258 72 255Q86 215 108 196M123 200Q108 246 113 266L101 262Q104 226 123 200" fill="${edge}" opacity=".43"/>
+      <path d="M127 201Q113 237 119 265L125 266Z" fill="${light}" opacity=".74"/>`)}
+    <path d="M65 248Q79 258 101 257Q130 267 159 257Q181 258 195 248" fill="none" stroke="${d.trim}" stroke-width="3.7"/>
+    ${embroidery}
+    ${mirror(`<path d="M100 188Q75 206 60 248Q103 244 124 196Z" fill="${light}" stroke="${edge}" stroke-width="1.8"/>
+      <path d="M104 199Q83 215 72 240Q94 234 110 203Z" fill="${c}"/>
+      <path d="M119 196Q102 233 63 244" fill="none" stroke="${d.trim}" stroke-width="3.3"/>
+      ${glint(93, 220, 4.6)}`)}
+    <path d="M95 162Q130 144 165 162L158 195Q130 205 102 195Z" fill="${shade(c, -0.07)}" stroke="${edge}" stroke-width="2.7"/>
+    <path d="M108 162L119 196H141L152 162" fill="${shade(c, 0.18)}" stroke="${d.trim}" stroke-width="2"/>
+    ${mirror(`<path d="M102 159L112 154L130 169Q121 187 102 159" fill="${d.collar}" stroke="${line(d.collar)}" stroke-width="1.6"/>`)}
+    <path d="M100 189Q130 196 160 189L162 198Q130 208 98 198Z" fill="${d.trim}" stroke="${shade(d.trim, -0.25)}" stroke-width="1.8"/>
+    <path d="M103 192Q130 198 157 192" fill="none" stroke="#fff4b7" stroke-width="2"/>
+    <path d="M130 186L141 198L130 210L119 198Z" fill="#fff6d5" stroke="${line(d.trim)}" stroke-width="2.2"/>
+    <path d="M130 190L137 198L130 206L123 198Z" fill="${shade(c, -0.26)}"/>
+    <path d="M130 190L137 198L130 197L123 198Z" fill="${light}"/>
+  </g>`;
 }
 ART["dress-lilac"] = () => dressArt("dress-lilac");
 ART["dress-rose"] = () => dressArt("dress-rose");
@@ -142,7 +166,6 @@ ART["lantern-glow"] = () =>
   `<circle cx="196" cy="256" r="24" fill="#ffe9a0" opacity=".35"/><circle cx="196" cy="256" r="15" fill="#ffe9a0" opacity=".35"/><path d="M196 230q-12-16 0-24 12 8 0 24" fill="none" stroke="#8f7a55" stroke-width="3.5" stroke-linecap="round"/><path d="M186 234h20l4 8h-28Z" fill="#a98f5e" stroke="#7c6840" stroke-width="2" stroke-linejoin="round"/><rect x="184" y="242" width="24" height="26" rx="5" fill="#ffe08a" stroke="#a98f5e" stroke-width="3"/><path d="M196 248q5 6 0 14-5-8 0-14Z" fill="#f4a43a"/><path d="M182 270h28l-3 6h-22Z" fill="#a98f5e" stroke="#7c6840" stroke-width="2" stroke-linejoin="round"/>`;
 
 // Chaussures : les jambes sont à x = 112 et 148, symétriques autour de x = 130 ; le pied droit est le miroir du gauche.
-const SHOE_BROWN = "#805b47";
 const pair = (left) => `${left}<g transform="translate(260 0) scale(-1 1)">${left}</g>`;
 const shoes = (c, extra = "") =>
   pair(`<path d="M100 288H124V312H90Q80 312 82 303Q85 294 100 288Z" fill="${c}" stroke="${line(c)}" stroke-width="3" stroke-linejoin="round"/>${extra}`);
@@ -150,7 +173,11 @@ ART["boots-trail"] = () =>
   pair(`<path d="M101 266H123V296Q124 306 130 312H90Q80 312 82 303Q86 295 101 292Z" fill="#a8654b" stroke="#6f3f2d" stroke-width="3" stroke-linejoin="round"/><path d="M101 274H123" stroke="#e6c79a" stroke-width="6" stroke-linecap="round"/><path d="M84 307H128" stroke="#6f3f2d" stroke-width="4" stroke-linecap="round"/>`);
 ART["shoes-star"] = () =>
   shoes("#8f78c4", `<path d="M103 296H123" stroke="#d9cdf3" stroke-width="4" stroke-linecap="round"/>${star(96, 302, 5.5, "#ffe7a6")}`);
-ART["feet-default"] = () => shoes(SHOE_BROWN);
+ART["feet-default"] = () =>
+  pair(`<path d="M100 289Q111 298 123 287L126 307Q122 315 98 314Q79 314 82 304Q83 296 100 289Z" fill="#9c574c" stroke="#61384a" stroke-width="2.6"/>
+  <path d="M85 307Q101 312 123 307M101 286Q112 289 122 285" stroke="#ffc874" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M88 302Q91 299 96 298" stroke="#f8b789" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${glint(105, 296, 5)}`);
 // ───────────────────────── Nouveaux accessoires ─────────────────────────
 const mirror = (g) => `${g}<g transform="translate(260 0) scale(-1 1)">${g}</g>`;
 // Sur la tête
@@ -230,9 +257,9 @@ const VIEW = {
   "head-flowers": [78, 40, 114, 66],
   "cape-forest": [50, 150, 160, 176],
   "cape-night": [50, 150, 160, 176],
-  "dress-lilac": [72, 140, 120, 130],
-  "dress-rose": [72, 140, 120, 130],
-  "dress-sun": [72, 140, 120, 130],
+  "dress-lilac": [54, 145, 152, 140],
+  "dress-rose": [54, 145, 152, 140],
+  "dress-sun": [54, 145, 152, 140],
   "wand-star": [176, 86, 94, 160],
   "bag-adventure": [96, 156, 120, 100],
   "lantern-glow": [164, 196, 66, 90],
@@ -258,10 +285,10 @@ const VIEW = {
   "back-dragon": [2, 80, 256, 130],
   "cape-royal": [50, 150, 160, 176],
   "cape-rain": [50, 150, 160, 176],
-  "dress-ocean": [72, 140, 120, 130],
-  "dress-night": [72, 140, 120, 130],
-  "dress-berry": [72, 140, 120, 130],
-  "dress-meadow": [72, 140, 120, 130],
+  "dress-ocean": [54, 145, 152, 140],
+  "dress-night": [54, 145, 152, 140],
+  "dress-berry": [54, 145, 152, 140],
+  "dress-meadow": [54, 145, 152, 140],
   "boots-rain": [72, 258, 116, 60],
   "shoes-sneakers": [72, 280, 116, 40],
   "shoes-ballet": [72, 280, 116, 40],
@@ -321,14 +348,24 @@ function hairBack(style, c) {
       .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${o}" stroke-width="3"/>`)
       .join("");
   if (style === 8) return `<path d="M82 108C74 58 100 38 130 38c32 0 56 20 48 70Z" fill="${c}"/>`;
-  if (style === 9)
-    return `<path d="M78 112C54 150 58 202 76 224c24 10 84 10 108 0 18-22 22-74-2-112C170 40 90 40 78 112Z" fill="${c}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/><path d="M70 160q-8 18 0 40M190 160q8 18 0 40" fill="none" stroke="${shade(c, -0.12)}" stroke-width="5" stroke-linecap="round"/>`;
-  return `<path d="M78 112C54 150 58 202 76 224c24 10 84 10 108 0 18-22 22-74-2-112C170 40 90 40 78 112Z" fill="${c}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>`;
+  // Les grandes mèches s'enroulent derrière les épaules et suivent le mouvement de tête.
+  return `<path d="M80 80Q130 12 180 80Q189 144 178 208Q130 248 82 208Q71 144 80 80Z" fill="${shade(c, -0.36)}"/>
+    ${mirror(`<path d="M133 39C95 32 68 64 69 102C72 144 38 151 49 184Q55 203 44 200Q54 214 66 204Q67 225 96 223Q70 200 93 163L122 129" fill="${c}" stroke="${o}" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M83 96C94 138 43 159 61 197C53 157 105 145 83 96" fill="${shade(c, .18)}"/>
+      <path d="M90 105C97 142 47 179 78 216Q60 193 108 145Z" fill="${shade(c, -.18)}"/>
+      <path d="M63 150Q50 166 57 184M55 191L56 194" fill="none" stroke="${shade(c, .3)}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`)}`;
 }
 function hairFront(style, c) {
   const o = line(c),
     hi = shade(c, 0.28);
-  const bangs = `<path d="M80 110C72 62 100 38 132 38c34 0 52 30 48 72-10-16-22-30-30-44-12 22-40 38-70 44Z" fill="${c}" stroke="${o}" stroke-width="3" stroke-linejoin="round"/><path d="M96 60Q118 44 142 48" fill="none" stroke="${hi}" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M84 106q-8 14-6 34m96-34q10 14 8 32" fill="none" stroke="${c}" stroke-width="12" stroke-linecap="round"/>`;
+  const bangs = `<path d="M82 112Q94 94 109 96Q130 93 148 76Q162 101 179 112L166 65L113 59Z" fill="#6c2834" opacity=".14"/>
+    <path d="M82 122C56 85 81 30 131 36Q188 36 183 111Q164 101 149 73Q128 93 106 88Q114 84 119 79Q98 95 86 98Q89 111 82 122Z" fill="${c}" stroke="${o}" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M78 101Q70 43 123 40C104 50 89 68 78 101M80 99Q90 87 109 82Q84 106 80 99M152 61Q161 82 178 88Q169 59 152 61" fill="${shade(c, .12)}"/>
+    <path d="M124 44Q98 51 84 79Q98 61 133 59Z" fill="${hi}" opacity=".72"/>
+    <path d="M85 70Q93 61 103 58M116 71Q108 78 99 81M158 55Q168 61 172 72" fill="none" stroke="${hi}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M79 104Q92 86 117 85Q132 83 149 63Q150 68 149 73Q128 93 106 88L119 79Q98 95 86 98Q89 111 82 122M153 75Q169 93 180 95L183 111Z" fill="${o}" opacity=".64"/>
+    ${mirror(`<path d="M80 95Q93 104 85 127Q80 139 92 147Q77 145 76 130Z" fill="${c}"/>
+      <path d="M82 104Q85 115 79 125" fill="none" stroke="${hi}" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>`)}`;
   const tie = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#dc94af" stroke="#b9708c" stroke-width="2"/>`;
   if (style === 4) return bangs;
   if (style === 5) return `${bangs}${tie(86, 100)}${tie(174, 100)}`;
@@ -354,17 +391,134 @@ function braids(c) {
 }
 
 // ───────────────────────── Personnage ─────────────────────────
+// La pierre de départ reste discrète pour laisser la place aux grandes couronnes de la boutique.
+function coronet() {
+  return `<g stroke-linejoin="round">
+    <path d="M92 48Q106 56 105 36Q118 55 130 23Q142 55 155 36Q154 56 168 48L164 63Q130 53 96 63Z" fill="#eaba54" stroke="#98532f" stroke-width="2.8"/>
+    <path d="M95 51L101 58L114 54L106 41L105 53M165 51L159 58L146 54L154 41L155 53M114 53L130 27L146 53" fill="#fff2a1"/>
+    <path d="M98 60Q130 50 162 60" fill="none" stroke="#fff9cd" stroke-width="2.6" stroke-linecap="round"/>
+    ${mirror(`<circle cx="105" cy="36" r="3.5" fill="#fff3ab" stroke="#a16935" stroke-width="1.5"/><circle cx="105" cy="53" r="2.8" fill="#aafbde" stroke="#b17433" stroke-width="1.2"/>`)}
+    <path d="M130 29L141 46L130 58L119 46Z" fill="#e36392" stroke="#a25a52" stroke-width="2"/>
+    <path d="M130 31L130 44L121 46Z" fill="#ffc9d4"/>
+    <path d="M130 44L139 46L130 56Z" fill="#b84d76"/>
+    <path d="M130 31L139 46L130 44Z" fill="#f496a5"/>
+    <circle cx="130" cy="23" r="4.3" fill="#ffd46a" stroke="#a4692d" stroke-width="1.6"/>
+    ${glint(128, 40, 4.5)}${glint(158, 51, 5)}
+  </g>`;
+}
+
+// Les reflets restent du même côté pour les deux yeux, le contour des cils est symétrique.
+function eye(x) {
+  const turn = x < 130 ? 1 : -1;
+  return `<g transform="translate(${x} 112)">
+    <g class="princess-eyelid">
+      <path d="M-11 0C-11-14 8-17 11-2Q13 11 1 12Q-10 12-11 0" fill="#fffcf6"/>
+      <ellipse cx="0" cy=".2" rx="8.6" ry="10.6" fill="#442641"/>
+      <ellipse cx="0" cy="2.2" rx="7.5" ry="7.8" fill="#975040"/>
+      <path d="M-6 4Q0 10 6 4Q0 14-6 4" fill="#f4b65d"/>
+      <ellipse cx="0" cy="-.7" rx="5.6" ry="7.4" fill="#321d33"/>
+      <g transform="scale(${turn} 1)" fill="#38203a">
+        <path d="M-12 2C-15-16 10-17 11 0Q7-10-2-9Q-9-8-12 2"/>
+        <path d="M-10-7Q-13-7-15-10Q-15-4-10-3L-7-6M-8-9Q-10-10-11-13Q-12-9-9-7Z"/>
+      </g>
+      <circle cx="-3.2" cy="-4" r="3.1" fill="#fff"/>
+      <circle cx="3.3" cy="3.8" r="1.5" fill="#fff5e0"/>
+      <circle cx="3.1" cy="-5.5" r="1.1" fill="#fff"/>
+    </g>
+    <path class="princess-lash" d="M-9 3Q0-6 9 3" fill="none" stroke="#482137" stroke-width="3.2" stroke-linecap="round" opacity="0"/>
+  </g>`;
+}
+
+function face(skin, hair) {
+  const edge = shade(skin, -.32);
+  return `${mirror(`<ellipse cx="83" cy="118" rx="10" ry="11" fill="${skin}" stroke="${edge}" stroke-width="2.4"/>
+    <path d="M77 117Q79 110 86 119" stroke="${edge}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <circle cx="81" cy="128" r="3.8" stroke="#b48136" stroke-width="1.6" fill="#fff2af"/>`)}
+    <path d="M82 106C82 68 105 53 130 53S178 68 178 106C178 140 157 158 130 159C103 158 82 140 82 106Z" fill="${skin}" stroke="${edge}" stroke-width="2.5"/>
+    <path d="M87 102Q99 86 120 90Q154 87 166 100C171 140 150 154 126 154Q91 151 87 119Z" fill="${shade(skin, .09)}"/>
+    <path d="M85 114Q90 148 127 155Q166 154 176 115Q171 155 130 158Q92 156 85 114Z" fill="#b65351" opacity=".16"/>
+    ${mirror(`<ellipse cx="100" cy="131" rx="10.8" ry="6.5" fill="#ef7689" opacity=".42"/>
+      <ellipse cx="100" cy="131" rx="8" ry="4" fill="#f46a89" opacity=".25"/>
+      <path d="M96 130L98 128M101 131L103 129" stroke="#ffe2c9" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".77"/>
+      <path d="M99 97Q110 88 119 95Q108 92 99 97" fill="${shade(hair, -.35)}" stroke="${shade(hair, -.35)}" stroke-width="1.4" stroke-linecap="round"/>`)}
+    ${eye(111)}${eye(149)}
+    <path d="M127 125Q130 128 133 125" fill="none" stroke="${edge}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M118 135Q130 140 142 135Q139 147 130 147Q121 147 118 135Z" fill="#813748" stroke="#713043" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M123 143Q130 138 137 143Q130 150 123 143" fill="#ff959e"/>
+    <path d="M120 136Q130 139 140 136Q139 140 130 140Q121 140 120 136" fill="#fff8ec"/>`;
+}
+
+// Le bras droit à l'écran reprend le même squelette en miroir.
+// Une seconde symétrie sur l'objet conserve son dessin et son orientation d'origine.
+function arm(skin, dress, right, hand) {
+  const book = hand === "hand-book";
+  const held = (right !== book && hand !== "bag-adventure" && ART[hand]) ? ART[hand]() : "";
+  const edges = shade(skin, -.28);
+  const c = dress.base;
+  const sleeve = `<path d="M96 160Q80 159 75 174Q68 190 82 196Q98 196 104 178Q109 166 96 160Z" fill="${shade(c, .12)}" stroke="${line(c)}" stroke-width="2.6"/>
+    <path d="M96 162Q82 161 78 177Q84 174 96 162" fill="${shade(c, .5)}"/>
+    <path d="M95 163Q107 177 84 190Q104 192 104 169Z" fill="${shade(c, -.14)}"/>
+    <path d="M74 186L91 195" stroke="${line(c)}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M74 185L91 194" stroke="${dress.trim}" stroke-width="5" stroke-linecap="round"/>`;
+  return `<g${right ? ' transform="translate(260 0) scale(-1 1)"' : ""}>
+    <g class="princess-arm${right === book ? " princess-greeting" : ""}${held ? " princess-carry" : ""}">
+      <path d="M92 174L79 197" stroke="${edges}" stroke-width="19" stroke-linecap="round"/>
+      <path d="M92 174L79 197" stroke="${skin}" stroke-width="15" stroke-linecap="round"/>
+      <g class="princess-forearm">
+        <path d="M71 194Q65 208 64 218C54 231 68 241 76 231Q82 229 77 218L86 200" fill="${skin}" stroke="${edges}" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M72 196Q68 210 66 217Q71 214 76 196Z" fill="${shade(skin, .28)}"/>
+        <path d="M63 214L78 218" stroke="#c48442" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M63 213L78 217" stroke="#ffe48e" stroke-width="3" stroke-linecap="round"/>
+        ${held ? `<g class="princess-prop"><g${right ? ' transform="translate(260 0) scale(-1 1)"' : ""}>${held}</g></g>` : ""}
+        <path d="M75 220Q82 219 80 226Q79 230 75 229" fill="${skin}" stroke="${edges}" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      ${sleeve}
+    </g>
+  </g>`;
+}
+
+function magic() {
+  return `<g class="princess-spell" opacity="0">${mirror(`
+    <g class="princess-sparks">
+      <circle cx="39" cy="173" r="19" fill="#ffda71" opacity=".26"/>
+      <circle cx="39" cy="173" r="11" fill="#ffefa6" opacity=".46"/>
+      ${glint(39, 173, 15, "#fff")} ${glint(23, 137, 8, "#ffdd71")}
+      ${glint(38, 108, 6, "#fff")} ${glint(23, 196, 5, "#fff2af")}
+      <circle cx="49" cy="149" r="3.5" fill="#fff5a8"/>
+    </g>
+  `)}</g>`;
+}
+
 export function avatarSvg(rpg, label = "Ton aventurière", opts = {}) {
   const skin = skins[rpg.look.skin] ?? skins[0],
     hair = hairs[rpg.look.hair] ?? hairs[0],
     style = rpg.look.style ?? 0,
-    e = rpg.equipped,
-    skinO = line(skin);
+    e = rpg.equipped;
   const dressId = e.dress && DRESSES[e.dress] ? e.dress : "default";
-  const feet = e.feet && ART[e.feet] ? ART[e.feet]() : ART["feet-default"]();
-  const arm = (x1, y1, x2, y2, sleeve) =>
-    `<path d="M${x1} ${y1}Q${(x1 + x2) / 2 + (x1 < 130 ? -6 : 6)} ${(y1 + y2) / 2 - 6} ${x2} ${y2}" fill="none" stroke="${skin}" stroke-width="17" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="9.5" fill="${skin}"/><path d="M${x1} ${y1}Q${(x1 + x2) / 2 + (x1 < 130 ? -4 : 4)} ${(y1 + y2) / 2 - 8} ${x1 + (x2 - x1) * 0.45} ${y1 + (y2 - y1) * 0.45}" fill="none" stroke="${sleeve}" stroke-width="19" stroke-linecap="round"/>`;
-  const sleeve = DRESSES[dressId].base;
-  const pet = opts.pet && petArt(opts.pet) ? `<g transform="translate(196 250) scale(.78)">${petArt(opts.pet)}</g>` : "";
-  return `<svg class="girl-avatar" viewBox="0 0 260 340" role="img" aria-label="${label}"><ellipse cx="130" cy="320" rx="68" ry="11" fill="#4f3b6420"/>${e.back && ART[e.back] ? ART[e.back]() : ""}${e.cape && ART[e.cape] ? ART[e.cape]() : ""}${hairBack(style, hair)}<path d="M112 238v52m36-52v52" stroke="${skin}" stroke-width="19" stroke-linecap="round"/>${feet}${dressArt(dressId)}${style === 2 ? braids(hair) : ""}${arm(97, 172, 70, 226, sleeve)}${arm(163, 172, 190, 226, sleeve)}<path d="M118 142v22q12 10 24 0v-22" fill="${skin}" stroke="${skinO}" stroke-width="2"/><ellipse cx="83" cy="116" rx="7" ry="10" fill="${skin}" stroke="${skinO}" stroke-width="2"/><ellipse cx="177" cy="116" rx="7" ry="10" fill="${skin}" stroke="${skinO}" stroke-width="2"/><path d="M84 106C84 70 106 54 130 54s46 16 46 52c0 32-20 54-46 54s-46-22-46-54Z" fill="${skin}" stroke="${skinO}" stroke-width="2.5"/><g fill="#fff"><ellipse cx="111" cy="112" rx="8" ry="10"/><ellipse cx="149" cy="112" rx="8" ry="10"/></g><g fill="#5a3b2e"><ellipse cx="111" cy="113" rx="6" ry="8"/><ellipse cx="149" cy="113" rx="6" ry="8"/></g><g fill="#2f2428"><ellipse cx="111" cy="114" rx="3.4" ry="5"/><ellipse cx="149" cy="114" rx="3.4" ry="5"/></g><g fill="#fff"><circle cx="113.5" cy="109.5" r="2.2"/><circle cx="151.5" cy="109.5" r="2.2"/><circle cx="108.5" cy="117.5" r="1.1"/><circle cx="146.5" cy="117.5" r="1.1"/></g><path d="M100 98q11-8 22-1m16 1q11-7 22 1" fill="none" stroke="${shade(hair, -0.1)}" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="100" cy="132" rx="9.5" ry="5.5" fill="#e98f8c" opacity=".42"/><ellipse cx="160" cy="132" rx="9.5" ry="5.5" fill="#e98f8c" opacity=".42"/><path d="M127 126q3 3 6 0" fill="none" stroke="${shade(skin, -0.25)}" stroke-width="2.2" stroke-linecap="round"/><path d="M120 137q10 9 20 0" fill="none" stroke="#a15853" stroke-width="3.2" stroke-linecap="round"/>${hairFront(style, hair)}${e.face && ART[e.face] ? ART[e.face]() : ""}${e.cape ? clasp : ""}${e.neck && ART[e.neck] ? ART[e.neck]() : ""}${e.head && ART[e.head] ? ART[e.head]() : ""}${e.hand && ART[e.hand] ? ART[e.hand]() : ""}${pet}</svg>`;
+  const dress = DRESSES[dressId];
+  const worn = (slot) => ART[e[slot]] ? ART[e[slot]]() : "";
+  const pet = opts.pet && petArt(opts.pet);
+  const hat = worn("head") || (style !== 9 ? coronet() : "");
+  return `<svg class="girl-avatar" viewBox="0 0 260 340" role="img" aria-label="${label}">
+    <ellipse cx="130" cy="318" rx="67" ry="10" fill="#4a3054" opacity=".15"/>
+    <ellipse cx="130" cy="315" rx="47" ry="5.5" fill="#4a3054" opacity=".14"/>
+    <g class="princess-figure">
+      ${worn("back")}${worn("cape")}
+      <g class="princess-head">${hairBack(style, hair)}</g>
+      <path d="M112 238V292M148 238V292" stroke="${line(skin)}" stroke-width="21" stroke-linecap="round"/>
+      <path d="M112 238V292M148 238V292" stroke="${skin}" stroke-width="17" stroke-linecap="round"/>
+      ${worn("feet") || ART["feet-default"]()}
+      <g class="princess-torso">
+        ${dressArt(dressId)}
+        ${style === 2 ? braids(hair) : ""}
+        ${arm(skin, dress, false, e.hand)}${arm(skin, dress, true, e.hand)}
+        <path d="M118 142V162Q130 174 142 162V142" fill="${skin}" stroke="${line(skin)}" stroke-width="2"/>
+        <g class="princess-head">${face(skin, hair)}${hairFront(style, hair)}${worn("face")}${hat}</g>
+        ${e.cape ? clasp : ""}${worn("neck")}
+        ${e.hand === "bag-adventure" ? worn("hand") : ""}
+        ${magic()}
+      </g>
+    </g>
+    ${pet ? `<g transform="translate(196 250) scale(.78)">${pet}</g>` : ""}
+  </svg>`;
 }

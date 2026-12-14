@@ -49,7 +49,8 @@ const seed = (extra = "") =>
 try {
   await page.goto("http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
-  assert.equal(await page.locator(".extra-card").count(), 1, "profil neuf : seulement l'album");
+  assert.deepEqual(await page.locator(".extra-card").evaluateAll((buttons) => buttons.map((b) => b.dataset.action)),
+    ["bilan", "conjugation-start", "album"], "Un profil neuf offre le bilan, le présent et l’album");
   await seed();
   await page.reload();
   assert.equal(await page.locator('[data-action="daily"]').count(), 1);

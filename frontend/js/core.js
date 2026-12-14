@@ -5,6 +5,7 @@ import { validMarket } from "./market.js";
 import { validWordGame } from './word-workshop.js';
 import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
+import { maxTier, personalizedQueue, validPlacement, generalQueue } from "./progression.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
 export const SESSION_LENGTHS = [5, 8, 12];
@@ -53,17 +54,21 @@ export function fresh() {
   };
 }
 // Détails conservés par réponse pour le suivi parent (tous facultatifs : anciennes sauvegardes valides).
-export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos"];
+export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos", "tier", "person", "probe"];
+function lastPractice(state, id) {
+  const since = state.placement?.results.some((r) => r.skill === id) ? state.placement.at : -1;
+  return state.history.filter((e) => e.skill === id && !e.probe && e.at > since).slice(-3);
+}
 // Adaptation : deux échecs de suite (ou « Je ne sais pas ») sur une notion → exercice plus simple, avec soutien.
 export function easeFor(state, id) {
-  const h = state.history.filter((e) => e.skill === id).slice(-3);
+  const h = lastPractice(state, id);
   let n = 0;
   for (let i = h.length - 1; i >= 0 && !h[i].correct; i--) n++;
   return n >= 2;
 }
 // Trois échecs de suite : on revoit d'abord un prérequis déjà abordé (le premier non solide).
 export function recallFor(state, id) {
-  const h = state.history.filter((e) => e.skill === id).slice(-3);
+  const h = lastPractice(state, id);
   if (h.length < 3 || h.some((e) => e.correct)) return null;
   return missing(state, id).find((p) => state.skills[p].status === "seen") || null;
 }
@@ -114,6 +119,16 @@ export function plan(state, count = 5, now = Date.now()) {
   let pool = eligible(state).sort(
     (a, b) => (state.skills[a.id].due || 0) - (state.skills[b.id].due || 0),
   );
+  const focus = personalizedQueue(state, count);
+  if (focus.length) {
+    // Deux défis adaptés puis un rappel ou une autre notion déjà travaillée.
+    const others = pool.filter((s) => !focus.includes(s.id));
+    if (others.length) {
+      let next = 0, review = 0;
+      return focus.map((_, i) => i % 3 === 2 ? others[review++ % others.length].id : focus[next++]);
+    }
+    return focus;
+  }
   const discovering = pool.find((s) => state.skills[s.id].level < 2);
   if (discovering) pool = [discovering];
   if (!pool.length) return [];
@@ -121,6 +136,12 @@ export function plan(state, count = 5, now = Date.now()) {
 }
 export function record(state, id, result, now = Date.now()) {
   const s = state.skills[id];
+  // Le bilan observe sans accorder de maîtrise ni déplacer les rappels.
+  if (result.probe && s && s.status !== "not_seen") {
+    state.history.push({ skill: id, ...result, at: now });
+    state.history = state.history.slice(-1000);
+    return;
+  }
   if (s.status !== "seen") throw Error("Notion non abordée");
   const prior = s.evidence.filter((e) => e.correct && !e.assisted && !e.skip);
   const memory =
@@ -304,6 +325,7 @@ export function validate(raw) {
   if (!validMarket(raw.market)) fail();
   if (!validWordGame(raw.wordGame)) fail();
   if (!validDiscovery(raw.discovery)) fail();
+  if (!validPlacement(raw.placement)) fail();
   if (
     raw.marketDecor !== undefined &&
     !["rose", "sage", "gold"].includes(raw.marketDecor)
@@ -332,6 +354,9 @@ export function validate(raw) {
       else if ("ms" in e) e.ms = Math.min(e.ms, 600000);
       for (const k of ["hints", "pos"]) if (k in e && !(Number.isInteger(e[k]) && e[k] >= 0 && e[k] < 100)) delete e[k];
       if ("ease" in e && typeof e.ease !== "boolean") delete e.ease;
+      if ("tier" in e && (!integer(e.tier) || e.tier > maxTier(e.skill))) delete e.tier;
+      if ("person" in e && (!integer(e.person) || e.person > 3)) delete e.person;
+      if ("probe" in e && (typeof e.probe !== "boolean" || e.tier === undefined)) delete e.probe;
     }
   if (
     typeof raw.name !== "string" ||
@@ -434,6 +459,9 @@ export function validate(raw) {
   if (raw.session !== null) {
     const s = raw.session;
     if (s?.contentRevision !== undefined && s.contentRevision !== 2) fail();
+    if (s?.questionPerson !== undefined && (!integer(s.questionPerson) || s.questionPerson > 3)) fail();
+    if (s?.questionTier !== undefined && (!integer(s.questionTier) || s.questionTier > maxTier(s.queue?.[s.index]))) fail();
+    if (s?.progressive !== undefined && typeof s.progressive !== "boolean") fail();
     if (
       s?.questionSeed !== undefined &&
       (!integer(s.questionSeed) || s.questionSeed > 4294967295)
@@ -456,14 +484,14 @@ export function validate(raw) {
       !Array.isArray(s.queue) ||
       s.queue.length < 1 ||
       s.queue.length > 30 ||
-      s.queue.some(
-        (id) => !base.skills[id] || raw.skills[id].status !== "seen",
-      ) ||
+      (s.mode === "general"
+        ? !s.progressive || JSON.stringify(s.queue) !== JSON.stringify(generalQueue(raw))
+        : s.queue.some((id) => !base.skills[id] || raw.skills[id].status !== "seen")) ||
       !integer(s.index) ||
       s.index > s.queue.length ||
       !integer(s.seed) ||
       !integer(s.started) ||
-      !["normal", "discovery", "mini", "daily", "review", "bilan", "weak", "mix"].includes(s.mode) ||
+      !["normal", "discovery", "mini", "daily", "review", "bilan", "weak", "mix", "general", "conjugation", "personal"].includes(s.mode) ||
       typeof s.draft !== "string" ||
       s.draft.length > 500 ||
       typeof s.assisted !== "boolean" ||

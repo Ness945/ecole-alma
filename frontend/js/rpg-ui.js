@@ -14,9 +14,12 @@ import {
   styles,
 } from "./rpg.js";
 import { subjects } from "./lessons.js";
-import { weakQueue, assessmentProgress } from "./evaluation.js";
+import { weakQueue } from "./evaluation.js";
+import { conjugationQueue, personalizedQueue } from "./progression.js";
 import { reviewQueue, dailyAvailable, newStickers, exportDue } from "./extras.js";
 import { storyTeaser } from "./story-ui.js";
+import { realmIcon } from "./realm-icons.js";
+import { realmControls, realmTime, lunaGuide, wishCard, wishButton, stageActions } from "./realm.js";
 const esc = (x) =>
   String(x).replace(
     /[&<>"']/g,
@@ -33,6 +36,17 @@ function homeExtras(state) {
     daily = !state.session && dailyAvailable(state),
     fresh = newStickers(state).length,
     cards = [];
+  if (!state.session) {
+    cards.push(btn(`<span>${realmIcon("bilan")}</span><strong>Bilan général</strong><small>${state.placement ? "Mes résultats et mes niveaux" : "Des exercices à mon niveau"}</small>`, "bilan", "extra-card general-link"));
+    if (personalizedQueue(state).length)
+      cards.push(btn(`<span>${realmIcon("missions")}</span><strong>Ma mission personnalisée</strong><small>6 défis selon mes résultats</small>`, "personal-start", "extra-card"));
+    if (conjugationQueue(state).length)
+      cards.push(btn(`<span>${realmIcon("conjugation-start")}</span><strong>Je conjugue au présent</strong><small>Je, tu, il/elle, ils/elles</small>`, "conjugation-start", "extra-card"));
+  } else if (state.session.mode === "general") {
+    cards.push(btn(`<span>${realmIcon("bilan")}</span><strong>Reprendre le bilan général</strong><small>Continuer là où je me suis arrêtée</small>`, "resume", "extra-card general-link"));
+  } else {
+    cards.push(btn(`<span>${realmIcon("bilan")}</span><strong>Bilan général</strong><small>Mes niveaux et mes bilans</small>`, "bilan", "extra-card general-link"));
+  }
   if (daily)
     cards.push(
       btn("<span>☀️</span><strong>Le défi du jour</strong><small>3 petits défis, une fois par jour</small>", "daily", "extra-card"),
@@ -42,14 +56,11 @@ function homeExtras(state) {
       btn(`<span>🦄</span><strong>Luna te repose une question</strong><small>${due} notion${due > 1 ? "s" : ""} à retrouver</small>`, "review", "extra-card"),
     );
   if (!state.session) {
-    const prog = assessmentProgress(state);
     if (weakQueue(state).length)
       cards.push(btn("<span>🎯</span><strong>Points à renforcer</strong><small>6 défis choisis par Luna</small>", "weak-start", "extra-card"));
-    else if (!prog.done && state.completed.length >= 1)
-      cards.push(btn("<span>🗺️</span><strong>Le bilan de Luna</strong><small>Découvre où tu en es</small>", "bilan", "extra-card"));
   }
   cards.push(
-    btn(`<span>⭐</span><strong>Mon album</strong><small>${fresh ? `${fresh} nouveau${fresh > 1 ? "x" : ""} !` : "Mes autocollants"}</small>`, "album", `extra-card ${fresh ? "has-new" : ""}`),
+    btn(`<span>${realmIcon("album")}</span><strong>Mon album</strong><small>${fresh ? `${fresh} nouveau${fresh > 1 ? "x" : ""} !` : "Mes autocollants"}</small>`, "album", `extra-card ${fresh ? "has-new" : ""}`),
   );
   const backup = exportDue(state)
     ? `<div class="backup-note" role="note"><span>💾 Pense à garder une copie de la progression (un adulte peut le faire).</span>${btn("Exporter", "export", "small secondary")}${btn("Plus tard", "export-later", "small quiet")}</div>`
@@ -63,22 +74,46 @@ function castleView(rpg, id, opts = {}) {
 }
 
 export function homeView(state) {
-  return `<main class="rpg-home"><div class="rpg-welcome"><div><p class="eyebrow">TON HISTOIRE COMMENCE ICI</p><h1>Bienvenue dans ton royaume,<br><em>${esc(state.name)}.</em></h1><p>Un petit défi. Un nouveau pouvoir. Un monde à toi.</p></div><span class="level-badge">✦ ${state.completed.length} aventure${state.completed.length > 1 ? "s" : ""}<small>À ton rythme, toujours.</small></span></div><div class="rpg-hero"><section class="rpg-world" aria-label="Ton royaume personnalisable">${castleView(state.rpg, "home")}<div class="island-label">✦ LE DOMAINE DES LUCIOLES</div>${btn("🏰 Décorer mon château", "castle", "island-link castle-link")}${btn("🌱 Mon jardin", "garden", "island-link garden-link")}<button class="hero-girl" data-action="avatar" aria-label="Habiller mon aventurière">${avatarSvg(state.rpg, "Ton aventurière", { pet: state.pet })}</button><div class="world-caption">Ton royaume grandit avec tes découvertes.</div></section><aside class="quest-aside"><div class="quest-luna">🦄 <span>LUNA<small>Ta compagne d’aventure</small></span></div><h2>Où partons-nous <br>aujourd’hui ?</h2><p>Des nombres à explorer, des mots à apprivoiser… Choisis ton prochain petit pouvoir.</p>${btn("Choisir ma mission →", "missions", "primary mission-choice")}${state.session ? btn("Reprendre ma mission →", "resume", "secondary") : btn("Laisser Luna choisir", "start", "quiet")}<div class="daily-reward"><span>🪙</span><div><strong>10 pièces par mission</strong><small>Pour choisir tes trésors à la boutique.</small></div></div></aside></div>${homeExtras(state)}<nav class="rpg-shortcuts" aria-label="Les lieux de ton royaume">${[
-    ["🗺️", "Mes missions", "Une matière, un petit pouvoir", "missions"],
-    ["🎀", "Mon aventurière", "Tenues, coiffure et accessoires", "avatar"],
-    ["🏰", "Mon château", "Des détails qui changent tout", "castle"],
-    ["🛏️", "Ma chambre", "Un coin à moi, plein d’objets", "room"],
-    ["🎁", "Mes trésors", "Les souvenirs de mes voyages", "collection"],
-  ]
-    .map(([icon, title, text, action]) =>
-      btn(
-        `<span class="shortcut-icon">${icon}</span><span><strong>${title}</strong><small>${text}</small></span><span class="shortcut-arrow">↗</span>`,
-        action,
-      ),
-    )
-    .join(
-      "",
-    )}</nav>${storyTeaser(state)}</main>`;
+  const name = state.name.trim();
+  const places = [
+    ["avatar", "Ma princesse"],
+    ["castle", "Mon château"],
+    ["room", "Ma chambre"],
+    ["collection", "Mes trésors"],
+    ["book", "Mon livre"],
+  ];
+  return `<main class="rpg-home">
+    <div class="rpg-welcome">
+      <h1>Bienvenue dans ton royaume${name && name !== "Aventurière" ? `, <em>${esc(name)}</em>` : ""} !</h1>
+      <span class="level-badge"><span aria-hidden="true">✦</span> ${state.completed.length} aventure${state.completed.length > 1 ? "s" : ""}</span>
+    </div>
+    <div class="rpg-hero">
+      <section class="rpg-world" aria-label="Ton royaume personnalisable">
+        ${castleView(state.rpg, "home", { time: realmTime() })}
+        <button class="hero-girl" data-action="realm-wave" aria-label="Dire coucou à ma princesse">
+          ${avatarSvg(state.rpg, "Ta princesse", { pet: state.pet })}
+        </button>
+        ${realmControls()}
+      </section>
+      <aside class="royal-guide">
+        <div class="guide-card">
+          ${lunaGuide()}
+          <div class="guide-actions">
+            ${btn("Choisir ma mission →", "missions", "primary mission-choice")}
+            ${state.session ? btn("Reprendre ma mission →", "resume", "secondary") : btn("Laisser Luna choisir", "start", "secondary")}
+          </div>
+        </div>
+        ${wishCard(state)}
+      </aside>
+    </div>
+    <nav class="rpg-shortcuts" aria-label="Les lieux de ton royaume">${places.map(([action, label]) =>
+      btn(`${realmIcon(action)}<strong>${label}</strong>`, action, "place-link")
+    ).join("")}</nav>
+    <h2 class="home-section-title">Mes défis</h2>
+    ${homeExtras(state)}
+    <h2 class="home-section-title">Mes aventures</h2>
+    ${storyTeaser(state)}
+  </main>`;
 }
 export function pickerView(state, subject) {
   const info = subjects.find((s) => s.name === subject) || subjects[0];
@@ -169,7 +204,7 @@ export function customizationView(state, kind, selected, opts = {}) {
       kind === "avatar" ? items.find((i) => i.id === selected && i.kind === "pet") : null,
     chosen = shop.find((i) => i.id === selected && i.kind === kind),
     r = chosen ? preview(state.rpg, chosen.id) : state.rpg;
-  return `<div class="studio"><section class="studio-stage ${kind === "avatar" ? "dressing-stage" : kind === "room" ? "room-stage" : "castle-stage"}"><div class="studio-label">${chosenPet ? "APERÇU · " + chosenPet.name : chosen ? "APERÇU · " + chosen.name : kind === "avatar" ? "TON AVENTURIÈRE, TON UNIVERS" : kind === "room" ? "TA CHAMBRE, TON COIN À TOI" : "TON CHÂTEAU, TON UNIVERS"}</div>${kind === "avatar" ? avatarSvg(r, "Ton aventurière", { pet: chosenPet ? chosenPet.id : state.pet }) : kind === "room" ? roomSvg(r, "Ta chambre", { pet: state.pet, night: nightNow() }) : castleView(r, "studio", { time: opts.time === "auto" ? undefined : opts.time, pet: state.pet })}${kind === "castle" ? timePicker(opts.time || "auto") : ""}<div class="studio-caption">${chosen ? "Essaie librement. Tes pièces ne sont dépensées que si tu achètes." : (kind === "room" ? "Ta chambre est gardée d’une visite à l’autre." : "Les objets équipés apparaissent aussi dans ton royaume.")}</div></section><section class="studio-controls"><div class="wallet"><span>🪙 ${state.rpg.coins} pièces</span><small>Gagnées dans tes missions · aucun achat réel</small></div>${chosenPet ? petCard(state, chosenPet) : chosen ? `<div class="purchase-card"><h2>${chosen.name}</h2><p>${state.rpg.owned.includes(chosen.id) ? ((state.rpg[groupOf(kind)] || {})[chosen.slot] === chosen.id ? "Tu le portes en ce moment." : "Cet objet est à toi.") : `${chosen.price} pièces pour l’ajouter à ta collection.`}</p>${state.rpg.owned.includes(chosen.id) ? ((state.rpg[groupOf(kind)] || {})[chosen.slot] === chosen.id ? btn("Retirer cet objet", "rpg-unequip", "secondary", `data-id="${chosen.id}"`) : btn("✓ Équiper", "rpg-equip", "primary", `data-id="${chosen.id}"`)) : btn(state.rpg.coins >= chosen.price ? `Acheter · ${chosen.price} 🪙` : `Il manque ${chosen.price - state.rpg.coins} pièces`, "rpg-buy", "primary", `data-id="${chosen.id}" ${state.rpg.coins < chosen.price ? "disabled" : ""}`)} ${btn("Fermer l’aperçu", "preview-clear", "quiet small")}</div>` : `<h2>${kind === "avatar" ? "Le dressing de l’aventurière" : kind === "room" ? "Ma chambre" : "L’atelier du château"}</h2><p>Touche un objet pour le voir sur ${kind === "avatar" ? "ton personnage" : kind === "room" ? "dans ta chambre" : "ton château"}.</p>`}${kind === "avatar" ? `<div class="appearance"><h3>Mon apparence</h3><p class="appearance-label" id="lbl-skin">Teint</p><div class="swatches" role="group" aria-labelledby="lbl-skin">${skins.map((c, i) => btn(`<span style="background:${c}"></span>`, "look", state.rpg.look.skin === i ? "selected" : "", `data-part="skin" data-index="${i}" aria-label="Teint ${i + 1}" aria-pressed="${state.rpg.look.skin === i}"`)).join("")}</div><p class="appearance-label" id="lbl-hair">Couleur des cheveux</p><div class="swatches" role="group" aria-labelledby="lbl-hair">${hairs.map((c, i) => btn(`<span style="background:${c}"></span>`, "look", state.rpg.look.hair === i ? "selected" : "", `data-part="hair" data-index="${i}" aria-label="Cheveux ${i + 1}" aria-pressed="${state.rpg.look.hair === i}"`)).join("")}</div><p class="appearance-label" id="lbl-style">Coiffure</p><div class="styles" role="group" aria-labelledby="lbl-style">${styles.map((st) => btn(st.name, "look", `style-choice ${(state.rpg.look.style ?? 0) === st.id ? "selected" : ""}`, `data-part="style" data-index="${st.id}" aria-pressed="${(state.rpg.look.style ?? 0) === st.id}"`)).join("")}</div></div>` : ""}${btn(kind === "avatar" ? "Remettre ma tenue de départ" : kind === "room" ? "Vider ma chambre" : "Revenir au château de départ", "rpg-reset", "quiet small", `data-kind="${kind}"`)}<p class="sub">Tous tes objets restent dans ta collection.</p></section></div><h2 class="shop-heading">${kind === "avatar" ? "La boutique des accessoires" : kind === "room" ? "Les objets de la chambre" : "Les décorations du royaume"}</h2>${SLOT_GROUPS[kind]
+  return `<div class="studio"><section class="studio-stage ${kind === "avatar" ? "dressing-stage" : kind === "room" ? "room-stage" : "castle-stage"}"><div class="studio-label">${chosenPet ? "APERÇU · " + chosenPet.name : chosen ? "APERÇU · " + chosen.name : kind === "avatar" ? "LE MIROIR DE LA PRINCESSE" : kind === "room" ? "TA CHAMBRE, TON COIN À TOI" : "FAIS TOURNER TON CHÂTEAU"}</div>${kind === "avatar" ? avatarSvg(r, "Ton aventurière", { pet: chosenPet ? chosenPet.id : state.pet }) : kind === "room" ? roomSvg(r, "Ta chambre", { pet: state.pet, night: nightNow() }) : castleView(r, "studio", { time: opts.time === "auto" ? undefined : opts.time, pet: state.pet })}${kind === "castle" ? timePicker(opts.time || "auto") : ""}${stageActions(kind)}<div class="studio-caption">${chosen ? "Essaie librement. Tes pièces ne sont dépensées que si tu achètes." : (kind === "room" ? "Ta chambre est gardée d’une visite à l’autre." : "Les objets équipés apparaissent aussi dans ton royaume.")}</div></section><section class="studio-controls"><div class="wallet"><span>🪙 ${state.rpg.coins} pièces</span><small>Gagnées dans tes missions · aucun achat réel</small></div>${chosenPet ? petCard(state, chosenPet) : chosen ? `<div class="purchase-card"><h2>${chosen.name}</h2><p>${state.rpg.owned.includes(chosen.id) ? ((state.rpg[groupOf(kind)] || {})[chosen.slot] === chosen.id ? "Tu le portes en ce moment." : "Cet objet est à toi.") : `${chosen.price} pièces pour l’ajouter à ta collection.`}</p>${state.rpg.owned.includes(chosen.id) ? ((state.rpg[groupOf(kind)] || {})[chosen.slot] === chosen.id ? btn("Retirer cet objet", "rpg-unequip", "secondary", `data-id="${chosen.id}"`) : btn("✓ Équiper", "rpg-equip", "primary", `data-id="${chosen.id}"`)) : btn(state.rpg.coins >= chosen.price ? `Acheter · ${chosen.price} 🪙` : `Il manque ${chosen.price - state.rpg.coins} pièces`, "rpg-buy", "primary", `data-id="${chosen.id}" ${state.rpg.coins < chosen.price ? "disabled" : ""}`)} ${wishButton(state, chosen)} ${btn("Fermer l’aperçu", "preview-clear", "quiet small")}</div>` : `<h2>${kind === "avatar" ? "Le dressing de l’aventurière" : kind === "room" ? "Ma chambre" : "L’atelier du château"}</h2><p>Touche un objet pour voir le résultat ${kind === "avatar" ? "sur ta princesse" : kind === "room" ? "dans ta chambre" : "sur ton château"}. Un coup de cœur ? Fais-en ton souhait !</p>`}${kind === "avatar" ? `<div class="appearance"><h3>Mon apparence</h3><p class="appearance-label" id="lbl-skin">Teint</p><div class="swatches" role="group" aria-labelledby="lbl-skin">${skins.map((c, i) => btn(`<span style="background:${c}"></span>`, "look", state.rpg.look.skin === i ? "selected" : "", `data-part="skin" data-index="${i}" aria-label="Teint ${i + 1}" aria-pressed="${state.rpg.look.skin === i}"`)).join("")}</div><p class="appearance-label" id="lbl-hair">Couleur des cheveux</p><div class="swatches" role="group" aria-labelledby="lbl-hair">${hairs.map((c, i) => btn(`<span style="background:${c}"></span>`, "look", state.rpg.look.hair === i ? "selected" : "", `data-part="hair" data-index="${i}" aria-label="Cheveux ${i + 1}" aria-pressed="${state.rpg.look.hair === i}"`)).join("")}</div><p class="appearance-label" id="lbl-style">Coiffure</p><div class="styles" role="group" aria-labelledby="lbl-style">${styles.map((st) => btn(st.name, "look", `style-choice ${(state.rpg.look.style ?? 0) === st.id ? "selected" : ""}`, `data-part="style" data-index="${st.id}" aria-pressed="${(state.rpg.look.style ?? 0) === st.id}"`)).join("")}</div></div>` : ""}${btn(kind === "avatar" ? "Remettre ma tenue de départ" : kind === "room" ? "Vider ma chambre" : "Revenir au château de départ", "rpg-reset", "quiet small", `data-kind="${kind}"`)}<p class="sub">Tous tes objets restent dans ta collection.</p></section></div><h2 class="shop-heading">${kind === "avatar" ? "La boutique des accessoires" : kind === "room" ? "Les objets de la chambre" : "Les décorations du royaume"}</h2>${SLOT_GROUPS[kind]
     .map(([slot, title]) => {
       const list = shop.filter((i) => i.kind === kind && i.slot === slot);
       return `<section class="shop-group" aria-label="${title}"><h3>${title}</h3><div class="shop-grid">${list
@@ -177,7 +212,7 @@ export function customizationView(state, kind, selected, opts = {}) {
           const owned = state.rpg.owned.includes(i.id),
             equipped = (state.rpg[groupOf(kind)] || {})[i.slot] === i.id;
           return btn(
-            `<span class="shop-item-art">${itemArt(i.id)}</span><strong>${i.name}</strong><small>${equipped ? "✓ Équipé" : owned ? "Dans ta collection" : i.price + " 🪙"}</small>`,
+            `<span class="shop-item-art">${itemArt(i.id)}</span><strong>${i.name}</strong><small>${equipped ? "✓ Équipé" : owned ? "Dans ta collection" : (state.rpg.wish === i.id ? "♥ Mon souhait · " : "") + i.price + " 🪙"}</small>`,
             "rpg-preview",
             `shop-tile ${selected === i.id ? "selected" : ""}`,
             `data-id="${i.id}"`,
