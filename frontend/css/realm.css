@@ -167,3 +167,70 @@ button{font-weight:800}
   body:not(.no-motion) :is(.place-link,.extra-card,.wish-card,.stage-actions button):hover{transform:translateY(-4px)}
   body:not(.no-motion) .luna-talk:hover img{transform:rotate(-5deg)}
 }
+
+/* Commandes tactiles et récompenses */
+.screen-mode {display:flex;align-items:center;justify-content:center;gap:8px;min-width:48px;min-height:48px;padding:8px 12px;color:#643ca6;background:#fff;border:2px solid #e6d9fc;border-radius:18px}
+@media(max-width:1100px){.screen-mode span{display:none}}
+@media(max-width:650px){.screen-mode{padding:4px;min-width:42px;min-height:42px}.top-actions{gap:4px}}
+.number-pad {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px auto;max-width:560px}
+.number-pad button {min-height:56px;padding:5px;font:800 26px Baloo;color:#533488;border:2px solid #e2d3ff;box-shadow:0 4px #d5c2f4;background:#faf7ff;touch-action:manipulation}
+.number-pad button:active {transform:translateY(3px);background:#eadbff;box-shadow:none}
+.number-pad [data-key=erase] {grid-column:1/-1;font:800 18px Nunito;min-height:48px;background:#fff5e0;color:#824014;border-color:#ffe1a3;box-shadow:0 3px #f4d492}
+.star-burst {position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:200}
+.star-burst i {position:absolute;bottom:0;font:normal clamp(23px,3vw,42px)/1 sans-serif;animation:star-jump 1.45s both}
+@keyframes star-jump {
+  0% {transform:translateY(100%) scale(.3);animation-timing-function:ease-out}
+  48% {transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(150deg);animation-timing-function:ease-in}
+  100% {transform:translate(var(--dx),15vh) rotate(350deg);opacity:0}
+}
+@media (pointer:coarse) {
+  button:not(.hero-girl,.firefly,.quiet.brand) {touch-action:manipulation}
+  .challenge button,.exercise>.row button {min-height:48px;min-width:48px}
+  .challenge .answer input {min-height:54px;padding:8px 14px}
+  .challenge .answer {margin:10px 0}
+  .challenge .confidence {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .challenge .confidence button {margin:0}
+  .challenge .blocks output {overflow-wrap:anywhere}
+  .challenge .blocks {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (pointer:coarse) and (min-width:700px) {
+  .rpg-world .hero-girl {width:37%;height:74%;bottom:13%;left:0}
+  .rpg-world .stage-actions button,.guide-actions button,.hunt-counter,.sky-switch {min-height:50px}
+  .exercise {margin:8px auto}
+  .exercise .progress {margin:8px 0 12px}
+  .exercise .challenge {padding:18px 22px}
+  .challenge h2 {margin:10px 0;line-height:1.26}
+  .challenge .eyebrow {margin:0}
+  .challenge .choices {grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+  .challenge .choices button {min-height:68px;overflow-wrap:anywhere}
+}
+@media (pointer:coarse) and (min-width:700px) and (max-width:959px) {
+  .brand {font-size:20px}
+  .brand span {display:block}
+  .topbar {gap:8px}
+  .top-actions {gap:8px}
+}
+@media (pointer:coarse) and (min-width:960px) and (orientation:landscape) {
+  html {zoom:1.06}
+  .shell {padding-inline:2vw}
+  .topbar {min-height:62px;padding:4px 0}
+  .rpg-welcome {padding:9px 0}
+  .rpg-welcome h1 {font-size:32px}
+  .rpg-hero {grid-template-columns:minmax(0,1fr) 32%;gap:16px}
+  .royal-guide {display:flex;gap:12px}
+  .guide-card {padding:12px 16px;gap:10px}
+  .rpg-world {min-height:clamp(470px,74vh,570px)}
+  .rpg-world .stage-actions {bottom:12px}
+  .rpg-world .stage-actions button {padding:6px 12px}
+  .exercise {max-width:1150px}
+  .exercise .challenge {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:10px 26px}
+  .challenge .task-controls,.challenge .task-prompt {min-width:0;overflow-wrap:anywhere}
+  .challenge .task-controls {grid-column:2;grid-row:1}
+  .challenge .visual,.challenge .blocks,.challenge .choices,.challenge .feedback,.challenge .confidence {margin:6px 0}
+  .challenge .blocks>div {padding:10px}
+  .challenge .blocks output {margin:6px;font-size:23px}
+  .challenge .blocks .row {justify-content:center}
+  .challenge .feedback,.challenge>.notice {grid-column:1/-1;padding:12px 18px}
+  .challenge .confidence button {padding:8px}
+  .challenge>.row {justify-content:center}
+}

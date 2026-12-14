@@ -888,9 +888,11 @@ function layout() {
     asp = w / ht;
   sh.renderer.setSize(w, ht, false);
   sh.camera.aspect = asp;
-  if (w > 620 && h.closest(".rpg-world")) sh.camera.setViewOffset(w, ht, -w * 0.08, 0, w, ht);
+  const tablet = h.closest(".rpg-world") && matchMedia("(pointer: coarse) and (min-width: 700px)").matches;
+  if ((w > 620 || tablet) && h.closest(".rpg-world")) sh.camera.setViewOffset(w, ht, -w * (tablet ? 0.11 : 0.08), 0, w, ht);
   else sh.camera.clearViewOffset();
   sh.dist = Math.max(32, (sh.anim.height - 2.7) * 3.65, 34 / asp);
+  if (tablet) sh.dist *= 0.94;
 }
 function update(t, dt) {
   const sh = shared,

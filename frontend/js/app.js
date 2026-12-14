@@ -226,7 +226,7 @@ function speak(text, lang = "fr-FR") {
   speechSynthesis.speak(u);
 }
 function header() {
-  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions"><div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div><button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
+  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}<div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div><button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
 }
 function footer() {
   return `<footer class="footer"><span>À petits pas, de grandes découvertes.<br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Synchronisation chiffrée active.") : "Progression enregistrée sur cet appareil."}</span><div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div></footer>`;
@@ -396,8 +396,12 @@ function mission() {
     input = `<div class="word-bank sorting">${q.words.map((w, i) => button(esc(w), "sort-select", s.order[0] === i ? "selected" : "", `data-index="${i}" aria-pressed="${s.order[0] === i}" ${s.answered ? "disabled" : ""}`)).join("")}</div>${button(`${q.destination}<br><small>${s.order.length ? `Déposer « ${esc(q.words[s.order[0]])} »` : "Choisis d’abord un mot"}</small>`, "sort-place", "word-house", !s.order.length || s.answered ? "disabled" : "")}`;
   if (q.type === "choice")
     input = `<div class="choices">${q.options.map((v) => button(esc(v), "answer", "", `data-value="${esc(v)}" ${s.answered ? "disabled" : ""}`)).join("")}</div>`;
-  if (q.type === "input")
-    input = `<form class="answer" id="answer-form"><label class="sr-only" for="answer-input">Ta réponse</label><input id="answer-input" autocomplete="off" maxlength="150" inputmode="${q.numeric || ["number", "addition", "subtract", "problem", "multiplication"].includes(q.skill) ? "numeric" : "text"}" value="${esc(s.draft)}" ${s.answered ? "disabled" : ""}><button class="primary" ${s.answered ? "disabled" : ""}>Valider</button></form>`;
+  if (q.type === "input") {
+    const numeric = /^\d+$/.test(q.answer) && (q.numeric || ["number", "addition", "subtract", "problem", "multiplication", "add_carry", "sub_borrow"].includes(q.skill));
+    const pad = numeric && !s.answered && navigator.maxTouchPoints > 0;
+    input = `<form class="answer" id="answer-form"><label class="sr-only" for="answer-input">Ta réponse</label><input id="answer-input" autocomplete="off" maxlength="150" inputmode="${pad ? "none" : numeric ? "numeric" : "text"}" value="${esc(s.draft)}" ${s.answered ? "disabled" : ""}><button class="primary" ${s.answered ? "disabled" : ""}>Valider</button></form>`;
+    if (pad) input += `<div class="number-pad" role="group" aria-label="Clavier numérique">${[1,2,3,4,5,6,7,8,9,0].map(n => button(n, "digit", "", `data-key="${n}"`)).join("")}${button("⌫ Effacer", "digit", "", 'data-key="erase"')}</div>`;
+  }
   if (q.type === "blocks") {
     const v = s.draft.split(",").map(Number),
       t = v[0] || 0,
@@ -420,7 +424,7 @@ function mission() {
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     Date.now() - s.started > 20 * 60000;
-  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}${input}${
+  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
       ? `<fieldset class="confidence"><legend>Si tu veux, dis à Luna comment tu te sens.</legend>${[
           ["unsure", "🤔 Pas sûre"],
@@ -518,6 +522,8 @@ function answer(value, skip = false) {
   }
   persist();
   render();
+  app.querySelector(".challenge .feedback")?.scrollIntoView({ block: "nearest" });
+  if (correct && !skip) celebrate(false);
 }
 function next() {
   const s = state.session;
@@ -544,6 +550,7 @@ function next() {
   // Fin d'une mission : envoi immédiat (pas d'attente) pour retrouver la progression ailleurs.
   if (done) syncSoon(300);
   render();
+  if (done) celebrate(true);
   scrollTo({ top: 0, behavior: "instant" });
 }
 function finish() {
@@ -851,6 +858,35 @@ function download(text, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function screenButton() {
+  if (!document.fullscreenEnabled) return "";
+  const full = Boolean(document.fullscreenElement);
+  const title = full ? "Quitter le plein écran" : "Plein écran";
+  return `<button class="screen-mode" data-action="fullscreen" aria-label="${title}" title="${title}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${full ? "M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5" : "M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"}"/></svg><span>${title}</span></button>`;
+}
+document.addEventListener("fullscreenchange", () => {
+  const b = app.querySelector(".screen-mode");
+  if (b) b.outerHTML = screenButton();
+});
+
+function celebrate(final) {
+  if (!state.settings.motion || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const burst = document.createElement("div");
+  burst.className = "star-burst";
+  burst.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < (final ? 36 : 14); i++) {
+    const star = document.createElement("i");
+    star.textContent = ["⭐", "✨", "💜", "🌸"][i % 4];
+    star.style.left = (i % 2 ? 92 : 8) + "%";
+    star.style.setProperty("--dx", (i % 2 ? -1 : 1) * (Math.random() * 38 - 6) + "vw");
+    star.style.setProperty("--dy", -(25 + Math.random() * (final ? 65 : 42)) + "vh");
+    star.style.animationDelay = i * 18 + "ms";
+    burst.append(star);
+  }
+  app.append(burst);
+  setTimeout(() => burst.remove(), 2400);
+}
+
 app.addEventListener("castle-touched", () => castleTouched(state));
 app.addEventListener("click", (e) => {
   if (e.target.closest(".castle3d:not(.ready) .castle-art")) {
@@ -864,6 +900,22 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
+  if (a === "fullscreen") {
+    const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    request.catch(() => toast("Le plein écran est indisponible dans ce navigateur."));
+    return;
+  }
+  if (a === "digit") {
+    const field = app.querySelector("#answer-input");
+    if (!field || field.disabled) return;
+    const key = b.dataset.key;
+    const start = field.selectionStart, end = field.selectionEnd;
+    const from = key === "erase" && start === end ? Math.max(0, start - 1) : start;
+    if (key !== "erase" && field.value.length - (end - start) >= field.maxLength) return;
+    field.setRangeText(key === "erase" ? "" : key, from, end, "end");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
   if (a.startsWith("realm-")) return realmAction(b, state, render, speak);
   if (a === "wish-shop") return go("wish-shop");
   if (a === "wish-preview") {

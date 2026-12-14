@@ -3,6 +3,7 @@
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
+import { exercise } from "../frontend/js/exercises.js";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -25,10 +26,43 @@ try {
         assert.ok(Math.max(...hs) < 200, `cartes de matières trop hautes : ${hs}`);
       }
     }
+    // Garder de la place pour les barres du navigateur Android.
+    await page.setViewportSize({ width: w, height: h - 120 });
+    const tap = (action) => page.locator(`[data-action="${action}"]`).first().tap();
+    await tap("home");
+    const visible = async (selector) => {
+      const box = await page.locator(selector).first().boundingBox();
+      assert.ok(box && box.y >= 0 && box.y + box.height <= h - 120, `${w} : ${selector} hors écran ${JSON.stringify(box)}`);
+    };
+    await visible(".guide-actions");
+    await visible(".stage-actions");
+    if (await page.evaluate(() => document.fullscreenEnabled)) {
+      await tap("fullscreen");
+      await page.waitForFunction(() => !!document.fullscreenElement);
+      await tap("fullscreen");
+      await page.waitForFunction(() => !document.fullscreenElement);
+    }
+    await tap("bilan");
+    await tap("general-start");
+    await visible(".challenge h2");
+    await visible(".number-pad");
+    await visible("#answer-form");
+    const { session: s, skills } = await page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
+    const q = exercise("addition", s.questionSeed, skills.addition.level, 0, false, s.questionTier, { written: true });
+    const key = d => page.locator(`.number-pad [data-key="${d}"]`).tap();
+    await key("0");
+    await key("erase");
+    assert.equal(await page.inputValue("#answer-input"), "");
+    for (const d of String(q.answer)) await key(d);
+    assert.equal(await page.inputValue("#answer-input"), String(q.answer));
+    await page.locator("#answer-form button").tap();
+    assert.equal(await page.locator(".number-pad").count(), 0);
+    assert.ok(await page.locator(".star-burst i").count() > 0);
+    await visible('[data-action="next"]');
     assert.deepEqual(errors, []);
     await ctx.close();
   }
-  console.log("Tablette tactile 800×1280 et 1280×800 : neuf écrans sans débordement, cartes de matières normales OK.");
+  console.log("Tablette tactile portrait et paysage, neuf écrans, plein écran, clavier de calcul et récompense OK.");
 } finally {
   await browser.close();
 }
