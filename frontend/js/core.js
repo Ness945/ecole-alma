@@ -6,6 +6,7 @@ import { validWordGame } from './word-workshop.js';
 import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, generalQueue } from "./progression.js";
+import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
 export const SESSION_LENGTHS = [5, 8, 12];
@@ -116,6 +117,13 @@ export function eligible(state) {
   return skills.filter((s) => state.skills[s.id].status === "seen");
 }
 export function plan(state, count = 5, now = Date.now()) {
+  const id = scheduled(state, now);
+  const queue = regularPlan(state, count, now);
+  if (!id) return queue;
+  // Une priorité du jour, tout en conservant les rappels espacés.
+  return queue.map((skill,i) => i % 3 === 0 ? id : skill);
+}
+function regularPlan(state, count, now) {
   let pool = eligible(state).sort(
     (a, b) => (state.skills[a.id].due || 0) - (state.skills[b.id].due || 0),
   );
@@ -138,11 +146,13 @@ export function record(state, id, result, now = Date.now()) {
   const s = state.skills[id];
   // Le bilan observe sans accorder de maîtrise ni déplacer les rappels.
   if (result.probe && s && s.status !== "not_seen") {
+    if (result.correct && !result.skip) gain(state, id);
     state.history.push({ skill: id, ...result, at: now });
     state.history = state.history.slice(-1000);
     return;
   }
   if (s.status !== "seen") throw Error("Notion non abordée");
+  if (result.correct && !result.skip) gain(state, id);
   const prior = s.evidence.filter((e) => e.correct && !e.assisted && !e.skip);
   const memory =
     result.correct &&
@@ -317,6 +327,7 @@ export function validate(raw) {
     }
     raw.version = 2;
   }
+  if (!validVillage(raw.village)) fail();
   if (!validRpg(raw.rpg)) fail();
   // Chambre : sauvegardes antérieures sans chambre.
   for (const k of castleNewSlots) raw.rpg.castle[k] ??= null;

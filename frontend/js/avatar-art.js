@@ -408,13 +408,14 @@ function coronet() {
 }
 
 // Les reflets restent du même côté pour les deux yeux, le contour des cils est symétrique.
-function eye(x) {
+export const irises = ["#975040","#259b72","#3c9bdf","#a46cda"];
+function eye(x, iris) {
   const turn = x < 130 ? 1 : -1;
   return `<g transform="translate(${x} 112)">
     <g class="princess-eyelid">
       <path d="M-11 0C-11-14 8-17 11-2Q13 11 1 12Q-10 12-11 0" fill="#fffcf6"/>
       <ellipse cx="0" cy=".2" rx="8.6" ry="10.6" fill="#442641"/>
-      <ellipse cx="0" cy="2.2" rx="7.5" ry="7.8" fill="#975040"/>
+      <ellipse cx="0" cy="2.2" rx="7.5" ry="7.8" fill="${iris}"/>
       <path d="M-6 4Q0 10 6 4Q0 14-6 4" fill="#f4b65d"/>
       <ellipse cx="0" cy="-.7" rx="5.6" ry="7.4" fill="#321d33"/>
       <g transform="scale(${turn} 1)" fill="#38203a">
@@ -429,7 +430,7 @@ function eye(x) {
   </g>`;
 }
 
-function face(skin, hair) {
+function face(skin, hair, iris) {
   const edge = shade(skin, -.32);
   return `${mirror(`<ellipse cx="83" cy="118" rx="10" ry="11" fill="${skin}" stroke="${edge}" stroke-width="2.4"/>
     <path d="M77 117Q79 110 86 119" stroke="${edge}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
@@ -441,7 +442,7 @@ function face(skin, hair) {
       <ellipse cx="100" cy="131" rx="8" ry="4" fill="#f46a89" opacity=".25"/>
       <path d="M96 130L98 128M101 131L103 129" stroke="#ffe2c9" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".77"/>
       <path d="M99 97Q110 88 119 95Q108 92 99 97" fill="${shade(hair, -.35)}" stroke="${shade(hair, -.35)}" stroke-width="1.4" stroke-linecap="round"/>`)}
-    ${eye(111)}${eye(149)}
+    ${eye(111, iris)}${eye(149, iris)}
     <path d="M127 125Q130 128 133 125" fill="none" stroke="${edge}" stroke-width="2" stroke-linecap="round"/>
     <path d="M118 135Q130 140 142 135Q139 147 130 147Q121 147 118 135Z" fill="#813748" stroke="#713043" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M123 143Q130 138 137 143Q130 150 123 143" fill="#ff959e"/>
@@ -513,7 +514,7 @@ export function avatarSvg(rpg, label = "Ton aventurière", opts = {}) {
         ${style === 2 ? braids(hair) : ""}
         ${arm(skin, dress, false, e.hand)}${arm(skin, dress, true, e.hand)}
         <path d="M118 142V162Q130 174 142 162V142" fill="${skin}" stroke="${line(skin)}" stroke-width="2"/>
-        <g class="princess-head">${face(skin, hair)}${hairFront(style, hair)}${worn("face")}${hat}</g>
+        <g class="princess-head">${face(skin, hair, irises[rpg.look.iris] || irises[0])}${hairFront(style, hair)}${worn("face")}${hat}</g>
         ${e.cape ? clasp : ""}${worn("neck")}
         ${e.hand === "bag-adventure" ? worn("hand") : ""}
         ${magic()}

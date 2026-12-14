@@ -250,10 +250,11 @@ export function roomSvg(rpg, label = "Ta chambre", opts = {}) {
   const r = rpg.room || {},
     pick = (slot, table) => (r[slot] && table[r[slot]] ? table[r[slot]] : table.default),
     some = (slot, table) => (r[slot] && table[r[slot]] ? table[r[slot]]() : "");
+  const movable = (key, art) => art ? `<g data-furniture="${key}" transform="translate(${(rpg.layout?.[key]||[0,0]).join(" ")})">${art}</g>` : "";
   const wall = pick("wall", WALLS)(),
     floor = pick("floor", FLOORS)(),
     win = pick("window", WINDOWS)(),
     bed = pick("bed", BEDS)();
   const pet = opts.pet && petIcon(opts.pet) ? `<g transform="translate(448 398) scale(.95)"><g class="room-pet">${petIcon(opts.pet).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g></g>` : "";
-  return `<svg class="room-art" viewBox="0 0 800 520" role="img" aria-label="${label}"><g>${wall}</g><rect y="322" width="800" height="14" fill="#ffffffaa"/><g>${floor}</g>${win}${some("deco", DECOS)}${some("shelf", SHELVES)}${some("rug", RUGS)}${some("toy", TOYS)}${bed}${some("desk", DESKS)}${some("seat", SEATS)}${some("plant", PLANTS)}${some("ceiling", CEILINGS)}${opts.night ? '<rect width="800" height="520" fill="#1b2150" opacity=".32"/>' : ""}${some("lamp", LAMPS)}${opts.night && r.lamp ? '<circle class="room-glow" cx="244" cy="262" r="120" fill="#ffe9a0" opacity=".3"/>' : ""}${pet}</svg>`;
+  return `<svg class="room-art" viewBox="0 0 800 520" role="img" aria-label="${label}"><g>${wall}</g><rect y="322" width="800" height="14" fill="#ffffffaa"/><g>${floor}</g>${win}${some("deco", DECOS)}${some("shelf", SHELVES)}${movable("rug",some("rug", RUGS))}${movable("toy",some("toy", TOYS))}${movable("bed",bed)}${movable("desk",some("desk", DESKS))}${movable("seat",some("seat", SEATS))}${movable("plant",some("plant", PLANTS))}${some("ceiling", CEILINGS)}${opts.night ? '<rect width="800" height="520" fill="#1b2150" opacity=".32" pointer-events="none"/>' : ""}${some("lamp", LAMPS)}${opts.night && r.lamp ? '<circle class="room-glow" pointer-events="none" cx="244" cy="262" r="120" fill="#ffe9a0" opacity=".3"/>' : ""}${pet}</svg>`;
 }

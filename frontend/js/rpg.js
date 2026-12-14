@@ -686,6 +686,10 @@ export function defaultRpg(coins = 0) {
 export function validRpg(r) {
   if (
     !r ||
+    (r.look?.iris !== undefined && (!Number.isInteger(r.look.iris) || r.look.iris<0 || r.look.iris>3)) ||
+    (r.layout !== undefined && (!r.layout || typeof r.layout !== "object" || Array.isArray(r.layout) ||
+      Object.entries(r.layout).some(([k,p])=>!["bed","rug","desk","seat","toy","plant"].includes(k) ||
+        !Array.isArray(p) || p.length!==2 || !p.every(n=>Number.isInteger(n)&&Math.abs(n)<=800)))) ||
     !Number.isSafeInteger(r.coins) ||
     r.coins < 0 ||
     (r.wish !== undefined && !shop.some((i) => i.id === r.wish)) ||

@@ -234,8 +234,11 @@ function footer() {
 function page(title, body) {
   return `<main class="page"><div class="page-head">${button("←", "home", "quiet", 'aria-label="Retour au royaume"')}<h1>${title}</h1></div>${body}</main>`;
 }
+import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
+import { coach, mountCoach, mountRoom } from "./manipulation.js";
+
 function home() {
-  return homeView(state).replace(
+  return homeView(state).replace('<nav class="rpg-shortcuts"', townLinks(state) + '<nav class="rpg-shortcuts"').replace(
     "</main>",
     wordTeaser() + discoveryTeaser(state) + marketTeaser(state) + "</main>",
   );
@@ -443,7 +446,7 @@ function mission() {
             "",
           )}</fieldset><div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${esc(s.feedback).replace(/\n/g, "<br>")}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${esc(s.feedback).replace(/\n/g, "<br>")}${coach(state,q)}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
 }
 // Après une erreur : dire clairement que ce n'est pas ça, pourquoi, et ce qu'il fallait répondre.
 function wrongFeedback(q, value, skip, d) {
@@ -522,8 +525,12 @@ function answer(value, skip = false) {
   }
   persist();
   render();
+  if (correct && !skip) {
+    const hatch=milestone(state);
+    if (hatch) app.querySelector(".challenge .feedback")?.insertAdjacentHTML("afterbegin",hatch);
+    celebrate(Boolean(hatch));
+  }
   app.querySelector(".challenge .feedback")?.scrollIntoView({ block: "nearest" });
-  if (correct && !skip) celebrate(false);
 }
 function next() {
   const s = state.session;
@@ -721,7 +728,7 @@ function parent() {
         })
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"
-    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
+    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
       .map((s) => {
         const p = state.skills[s.id];
         return `<section class="skill-row"><div class="skill-top"><h3>${s.icon} ${s.name}</h3><select data-status="${s.id}" aria-label="Statut scolaire : ${s.name}" ${state.session ? "disabled" : ""}>${[
@@ -769,6 +776,8 @@ function render() {
       {
         home,
         "wish-shop": () => page("Mon souhait", wishShop(state)),
+        village: () => page("Mon village", townView(state)),
+        pal: () => page("Mon compagnon", petView(state)),
         market: () => marketView(state),
         words: () => wordMenu(state),
         'word-game': () => wordView(state),
@@ -808,6 +817,8 @@ function render() {
       "🪙",
       '<span class="coin-symbol" aria-hidden="true">✦</span>',
     );
+  mountCoach(app);
+  mountRoom(app,state,persist);
   upgradeCastles();
 }
 // Château 3D : chargé à la demande ; sans WebGL (ou en cas d'erreur) le dessin SVG de secours reste affiché.
@@ -844,6 +855,7 @@ function go(to) {
     delete state.newRoomGift;
     persist();
   }
+  if(to!=="village"&&to!=="pal")resetTown();
   route = to;
   render();
   scrollTo({ top: 0, behavior: "instant" });
@@ -900,6 +912,15 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
+  if (a.startsWith("town-")) return townAction(b,{state,go,render,persist,celebrate});
+  if (a === "iris") {
+    state.rpg.look.iris=Number(b.dataset.iris);
+    persist();render();return;
+  }
+  if (a === "room-reset") {
+    delete state.rpg.layout;
+    persist();render();return;
+  }
   if (a === "fullscreen") {
     const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     request.catch(() => toast("Le plein écran est indisponible dans ce navigateur."));
@@ -1402,6 +1423,7 @@ app.addEventListener("click", (e) => {
         : hq.hint;
     persist();
     render();
+    app.querySelector(".challenge .feedback")?.scrollIntoView({block:"nearest"});
     return;
   }
   if (a === "confidence") {
@@ -1671,6 +1693,10 @@ app.addEventListener("click", (e) => {
 });
 app.addEventListener("submit", (e) => {
   e.preventDefault();
+  if (e.target.id === "pal-form") {
+    namePet(state,e.target.querySelector("input").value);
+    persist();render();return;
+  }
   if (e.target.id === "answer-form")
     answer(document.querySelector("#answer-input").value);
   if (e.target.id === "disc-form") discoverySubmit(discoveryCtx());
@@ -1701,6 +1727,10 @@ app.addEventListener("input", (e) => {
   }
 });
 app.addEventListener("change", async (e) => {
+  if(e.target.matches("[data-school-day]")){
+    setDay(state,Number(e.target.dataset.schoolDay),e.target.value);
+    persist();return;
+  }
   if (e.target.dataset.status) {
     state.skills[e.target.dataset.status].status = e.target.value;
     persist();

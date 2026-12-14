@@ -65,6 +65,18 @@ export function mergeStates(local, remote) {
   const newer = remoteNewer ? remote : local,
     older = remoteNewer ? local : remote;
   const out = structuredClone(newer);
+  if (older.village) {
+    if (!out.village) out.village = structuredClone(older.village);
+    else {
+      const v = out.village;
+      v.xp = Math.max(v.xp, older.village.xp);
+      v.towns = v.towns.map((n,i)=>Math.max(n,older.village.towns[i]));
+      v.gifts = [...new Set([...v.gifts, ...older.village.gifts])];
+      if ((older.modified || 0) > (newer.modified || 0)) {
+        for (const k of ["week","start","friend","color","name"]) v[k] = structuredClone(older.village[k]);
+      }
+    }
+  }
   out.modified = Math.max(local.modified || 0, remote.modified || 0);
   for (const id of Object.keys(out.skills)) {
     const a = newer.skills[id],
