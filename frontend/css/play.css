@@ -1,0 +1,287 @@
+.play-teaser {
+  margin: 24px 0;
+}
+.play-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+#app .play-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 12px;
+  color: var(--ink);
+  border: 2px solid #0001;
+  border-radius: 24px;
+  box-shadow: 0 5px 0 #0001;
+}
+#app .play-card.hedgehogs { background: #e4f1d6; }
+#app .play-card.frog { background: #d9eff5; }
+#app .play-card.detective { background: #fbe8d4; }
+.play-card svg {
+  height: 112px;
+  width: 130px;
+}
+.play-card strong {
+  font-size: 1.1rem;
+}
+.play-hero svg {
+  height: 150px;
+  width: 180px;
+}
+.play-menu,
+.play-end {
+  text-align: center;
+}
+.play-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+#app .play-levels button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 10px;
+  background: #fffdf6;
+  color: var(--ink);
+  border: 2px solid #d9d2e8;
+  border-radius: 20px;
+}
+#app .play-levels .suggested {
+  border: 3px solid #7b4fc9;
+}
+.play-say {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 8px 0 12px;
+}
+.play-field {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 14px;
+}
+.play-ground,
+.play-guests {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 210px;
+  padding: 12px;
+  border-radius: 24px;
+  background: #dcedc6;
+}
+.play-guests {
+  background: #f8ecd6;
+}
+#app .play-ground button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  opacity: 1;
+}
+.play-ground .basket svg {
+  width: 96px;
+  height: 88px;
+}
+.play-ground .apple svg {
+  width: 48px;
+  height: 48px;
+}
+.play-count {
+  flex-basis: 100%;
+  text-align: center;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.guest {
+  position: relative;
+}
+.guest svg {
+  width: 84px;
+  height: 73px;
+}
+.guest i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.guest i svg {
+  width: 28px;
+  height: 28px;
+}
+.cart svg {
+  width: 200px;
+  height: 137px;
+}
+.play-story {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  background: #dcedc6;
+  border-radius: 24px;
+  font-size: 1.2rem;
+}
+.play-story svg {
+  width: 110px;
+  height: 100px;
+  flex: none;
+}
+.play-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 28px;
+  margin: 14px 0;
+}
+.play-sum {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+}
+.play-sum b {
+  display: inline-block;
+  min-width: 78px;
+  padding: 2px 10px;
+  text-align: center;
+  background: #fffdf6;
+  border: 3px solid #b99be8;
+  border-radius: 16px;
+}
+.play-pad {
+  display: grid;
+  grid-template-columns: repeat(6, 58px);
+  gap: 8px;
+}
+#app .play-pad button {
+  min-height: 52px;
+  padding: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.play-pond {
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(#e2f4f8, #f3f9e4);
+}
+.pond {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+}
+.play-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#app .play-jumps button {
+  min-height: 58px;
+  min-width: 74px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.play-clues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 40px;
+  margin: 0 0 8px;
+  padding: 14px 14px 14px 44px;
+  background: #fffdf6;
+  border-radius: 20px;
+  font-size: 1.2rem;
+}
+.play-clues .mark {
+  background: #fff0ba;
+  border-radius: 8px;
+}
+.play-suspects {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+}
+#app .play-suspects button {
+  position: relative;
+  padding: 4px;
+  background: #fbe8d4;
+  border: 3px solid #f0d3b0;
+  border-radius: 20px;
+  opacity: 1;
+}
+.play-suspects svg {
+  width: 100%;
+  height: clamp(100px, 15vh, 170px);
+}
+#app .play-suspects .out {
+  background: #e9e6ee;
+  border-color: #d5d0de;
+}
+#app .play-suspects .out svg {
+  opacity: 0.28;
+}
+#app .play-suspects .out::after {
+  content: "✕";
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  font-size: 1.6rem;
+  color: #7a6b92;
+}
+#app .play-suspects .found {
+  background: #d7ebd5;
+  border-color: #6fae78;
+}
+.play-feedback {
+  min-height: 1.5em;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #355f50;
+}
+.play-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.play-actions button {
+  min-height: 48px;
+}
+.play-end .play-actions {
+  justify-content: center;
+}
+@media (max-width: 650px) {
+  .play-cards,
+  .play-levels,
+  .play-field,
+  .play-clues {
+    grid-template-columns: 1fr;
+  }
+  .play-ground,
+  .play-guests {
+    min-height: 0;
+  }
+  .play-pad {
+    grid-template-columns: repeat(6, 1fr);
+    width: 100%;
+  }
+  .play-ground .basket svg {
+    width: 72px;
+    height: 66px;
+  }
+  .guest svg {
+    width: 62px;
+    height: 54px;
+  }
+  .play-suspects {
+    gap: 6px;
+  }
+}

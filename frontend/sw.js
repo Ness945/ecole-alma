@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}content-v33`;
+const CACHE = `${CACHE_PREFIX}content-v34`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -19,6 +19,9 @@ const FILES = [
   "/js/arrow-generator.js",
   "/css/words.css",
   "/js/poetry.js",
+  "/js/play-games.js",
+  "/js/play-art.js",
+  "/css/play.css",
   "/css/poetry.css",
   "/css/app.css",
   "/css/adventure.css",

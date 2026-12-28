@@ -1,6 +1,7 @@
 import { skills, chapters, items } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
 import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
+import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
 import {
   marketView,
   marketTeaser,
@@ -120,7 +121,9 @@ let state,
   lessonId = null,
   parentUnlocked = false,
   poemGame = null,
-  poemDraft = null;
+  poemDraft = null,
+  play = null,
+  playGame = "hedgehogs";
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -236,8 +239,9 @@ function speak(text, lang = "fr-FR") {
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play"].map((r) => [r, "missions"])),
   "poem-game": "poem",
+  "play-game": "play",
 };
 function homeHeader() {
   return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
@@ -369,7 +373,7 @@ function album() {
   );
 }
 function discover() {
-  return page("J’apprends", (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+  return page("J’apprends", (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + playTeaser() + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -799,6 +803,8 @@ function render() {
         pal: () => page("Mon compagnon", petView(state)),
         market: () => marketView(state),
         words: () => wordMenu(state),
+        play: () => page(playGames[playGame].title, playMenu(state, playGame)),
+        "play-game": () => page(playGames[playGame].title, play ? playView(play) : playMenu(state, playGame)),
         poem: () => page("Ma poésie", poemMenu(state)),
         "poem-game": () => poemGame ? page(poemGames[poemGame.kind].title, poemView(poemGame)) : page("Ma poésie", poemMenu(state)),
         'word-game': () => wordView(state),
@@ -974,6 +980,49 @@ app.addEventListener("click", (e) => {
     toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
     return;
   }
+  if (a.startsWith("play-")) {
+    if (a === "play-open") {
+      if (!Object.hasOwn(playGames, b.dataset.game)) return;
+      playGame = b.dataset.game;
+      play = null;
+      return go("play");
+    }
+    if (a === "play-start") {
+      play = newPlay(playGame, Number(b.dataset.level));
+      return go(play ? "play-game" : "play");
+    }
+    const g = play;
+    if (!g || g.finished) return;
+    if (a === "play-listen") return speak(playSpeech(g));
+    if (a === "play-apple") giveApple(g);
+    if (a === "play-basket") useBasket(g);
+    if (a === "play-key") typeDigit(g, b.dataset.key);
+    if (a === "play-jump") jump(g, Number(b.dataset.n));
+    if (a === "play-undo") undoJump(g);
+    if (a === "play-suspect") toggleSuspect(g, Number(b.dataset.i));
+    if (a === "play-hint") hintPlay(g);
+    if (a === "play-check") {
+      const entry = submitPlay(g);
+      // Notion marquée « pas encore abordée » par le parent : on joue sans rien enregistrer.
+      if (entry && state.skills[entry.skill].status !== "not_seen") {
+        const { skill, ...result } = entry;
+        state.skills[skill].status = "seen";
+        record(state, skill, result);
+        persist();
+      }
+    }
+    if (a === "play-next") {
+      nextPlay(g);
+      if (g.finished) {
+        g.gift = Boolean(reward(state, { id: `play:${g.game}:${g.level}:${dayKey()}`, index: 3, queue: Array(3).fill("subtract") }));
+        persist();
+      }
+      return go("play-game");
+    }
+    render();
+    if (["play-check", "play-hint"].includes(a)) document.querySelector(".play-feedback")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
   if (a.startsWith("poem-")) {
     if (a === "poem-listen") return speak(poemOf(state).text);
     if (a === "poem-remove") {
@@ -1145,7 +1194,7 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (["missions", "kingdom", "adventures", "poem", "rooms", "legacy-outfits"].includes(a)) {
+  if (["missions", "kingdom", "adventures", "poem", "play", "rooms", "legacy-outfits"].includes(a)) {
     go(a);
     return;
   }
