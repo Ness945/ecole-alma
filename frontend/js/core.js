@@ -1,4 +1,5 @@
 import { validPoem, validPoemLog } from "./poetry.js";
+import { validHomework } from "./notebook.js";
 import { skills, items } from "./content.js";
 import { defaultRpg, validRpg, defaultRoom, roomSlots, shop, castleNewSlots } from "./rpg.js";
 import { extraSkills } from "./expansion.js";
@@ -357,6 +358,7 @@ export function validate(raw) {
   for (const s of roomSlots) raw.rpg.room[s] ??= null;
   if (!validMarket(raw.market)) fail();
   if (!validWordGame(raw.wordGame)) fail();
+  if (!validHomework(raw.homework)) fail();
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();

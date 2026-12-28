@@ -21,7 +21,7 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (n.length >= 2 && isNum) {
         const [p, q] = n,
           noCarry = (Math.floor(p / 10) + Math.floor(q / 10)) * 10 + ((p % 10) + (q % 10)) % 10;
-        if (na === noCarry) return slip("carry", "Oublie la retenue", "Quand les unités font 10 ou plus, on fait un paquet de dix et on l’ajoute aux dizaines.");
+        if (na === noCarry) return slip("carry", "Oublie la retenue", "Quand les unités font 10 ou plus, on fait un paquet de dix et on l’ajoute aux dizaines : c’est la retenue.");
         if (na === p + q - 10 || na === p + q + 10) return slip("off10", "Se trompe d’une dizaine", "Vérifie le chiffre des dizaines après la retenue.");
       }
       return null;
@@ -76,7 +76,7 @@ export function slipOf({ skill, prompt, answer, expected }) {
       return null;
     }
     case "homophones":
-      return slip("homophone", "Confond deux mots qui sonnent pareil", "Fais le test du remplacement : a → avait, est → était, on → nous.");
+      return slip("homophone", "Confond deux mots qui sonnent pareil", "Fais le test du remplacement : a → avait, est → était, son → mon, on → il.");
     case "length":
     case "mass_cap":
       if (isNum && Number(x) && (na === Number(x) * 10 || na * 10 === Number(x))) return slip("unit", "Se trompe d’unité ou de rang", "Reprends la table : 1 m = 100 cm, 1 kg = 1 000 g, 1 L = 100 cL.");

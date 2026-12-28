@@ -2,6 +2,8 @@ import { skills, chapters, items } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
 import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
+import { lunaShows } from './luna-shows.js';
+import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
 import {
   marketView,
   marketTeaser,
@@ -239,7 +241,7 @@ function speak(text, lang = "fr-FR") {
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook"].map((r) => [r, "missions"])),
   "poem-game": "poem",
   "play-game": "play",
 };
@@ -373,7 +375,7 @@ function album() {
   );
 }
 function discover() {
-  return page("J’apprends", (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + playTeaser() + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+  return page("J’apprends", homeworkPanel(state) + (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + notebookCard(state) + playTeaser() + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -466,7 +468,22 @@ function mission() {
             "",
           )}</fieldset><div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${esc(s.feedback).replace(/\n/g, "<br>")}${coach(state,q)}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${coach(state,q)}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+}
+// Après une erreur : le constat, la confusion probable, un dessin, puis l'explication écrite.
+function feedbackHtml(s, q) {
+  const lines = s.feedback.split("\n").map(esc),
+    last = state.history.at(-1);
+  const wrong = s.answered && s.adventure === undefined && last?.skill === q.skill && !last.correct;
+  if (!wrong) return lines.join("<br>");
+  const show = lunaShows(q),
+    at = lines.findIndex((l) => l.startsWith("Il fallait répondre")),
+    why = at - 1;
+  if (at < 1) return lines.join("<br>");
+  // Deux erreurs récentes sur un calcul : proposer de le comprendre en jouant.
+  const again = state.history.filter((e) => e.skill === q.skill).slice(-4).filter((e) => !e.correct).length >= 2;
+  const game = !again ? "" : ["subtract", "sub_borrow"].includes(q.skill) ? "hedgehogs" : ["addition", "add_carry"].includes(q.skill) ? "frog" : "";
+  return `${lines.slice(0, why).join("<br>")}<br><strong class="right-answer">${lines[at]}</strong>${show}<p>${lines[why]}<br>${lines.slice(at + 1).join("<br>")}</p><p>${button("🔊 Écouter l’explication", "explain-audio", "small")}${game ? ` ${button(`${game === "frog" ? "🐸 Comprendre avec la grenouille" : "🍎 Comprendre avec les hérissons"}`, "play-open", "small", `data-game="${game}"`)}` : ""}</p>`;
 }
 // Après une erreur : dire clairement que ce n'est pas ça, pourquoi, et ce qu'il fallait répondre.
 function wrongFeedback(q, value, skip, d) {
@@ -748,7 +765,7 @@ function parent() {
         })
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"
-    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${poemParentPanel(state, poemDraft)}${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
+    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${homeworkParentPanel(state)}${poemParentPanel(state, poemDraft)}${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
       .map((s) => {
         const p = state.skills[s.id];
         return `<section class="skill-row"><div class="skill-top"><h3>${s.icon} ${s.name}</h3><select data-status="${s.id}" aria-label="Statut scolaire : ${s.name}" ${state.session ? "disabled" : ""}>${[
@@ -803,6 +820,7 @@ function render() {
         pal: () => page("Mon compagnon", petView(state)),
         market: () => marketView(state),
         words: () => wordMenu(state),
+        notebook: () => page("Mon cahier à réparer", notebookView(state)),
         play: () => page(playGames[playGame].title, playMenu(state, playGame)),
         "play-game": () => page(playGames[playGame].title, play ? playView(play) : playMenu(state, playGame)),
         poem: () => page("Ma poésie", poemMenu(state)),
@@ -978,6 +996,27 @@ app.addEventListener("click", (e) => {
     render();
     app.querySelector(".wish-button")?.focus({ preventScroll: true });
     toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
+    return;
+  }
+  if (["notebook-start", "notebook-all", "homework-start"].includes(a)) {
+    if (state.session && state.session.index < state.session.queue.length) {
+      toast("Tu as une mission en cours. Termine-la d’abord, puis reviens ici.");
+      return go("mission");
+    }
+    state.session = null;
+    const id = b.dataset.id;
+    const queue = a === "homework-start"
+      ? state.homework?.items.some((i) => i.skill === id) && state.skills[id].status === "seen" ? Array(6).fill(id) : []
+      : repairQueue(state, a === "notebook-start" ? id : null);
+    return queue.length ? start("normal", null, 5, queue) : go("missions");
+  }
+  if (a === "homework-remove") {
+    removeHomework(state, b.dataset.id);
+    persist();
+    return render();
+  }
+  if (a === "explain-audio") {
+    if (state.session?.answered) speak(state.session.feedback);
     return;
   }
   if (a.startsWith("play-")) {
@@ -1194,7 +1233,7 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (["missions", "kingdom", "adventures", "poem", "play", "rooms", "legacy-outfits"].includes(a)) {
+  if (["missions", "kingdom", "adventures", "poem", "play", "notebook", "rooms", "legacy-outfits"].includes(a)) {
     go(a);
     return;
   }
@@ -1807,6 +1846,13 @@ app.addEventListener("submit", (e) => {
   if (e.target.id === "answer-form")
     answer(document.querySelector("#answer-input").value);
   if (e.target.id === "disc-form") discoverySubmit(discoveryCtx());
+  if (e.target.id === "homework-form") {
+    const problem = addHomework(state, Object.fromEntries(new FormData(e.target)));
+    if (problem) return toast(problem);
+    if (persist()) toast("Le devoir est ajouté en haut de « J’apprends ».");
+    render();
+    return;
+  }
   if (e.target.id === "poem-form") {
     const problem = savePoem(state, Object.fromEntries(new FormData(e.target)));
     if (problem) return toast(problem);

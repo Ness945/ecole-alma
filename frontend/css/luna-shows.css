@@ -1,0 +1,288 @@
+.luna-shows {
+  margin: 12px 0;
+  padding: 14px 18px;
+  color: var(--ink);
+  background: #fffdf6;
+  border: 2px solid #d9c9f2;
+  border-radius: 20px;
+}
+.luna-shows p {
+  margin: 8px 0 0;
+}
+.luna-shows .mark,
+.luna-shows mark {
+  background: #ffe08a;
+  color: inherit;
+}
+.luna-shows mark {
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.show-groups,
+.show-coins,
+.show-blocks,
+.show-tags,
+.show-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 125px;
+  padding: 8px;
+  background: #ece4fa;
+  border-radius: 14px;
+}
+.dots i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #7b4fc9;
+}
+.dots i.new {
+  background: #f0a020;
+}
+.pairs .dots {
+  max-width: 56px;
+}
+.show-blocks {
+  align-items: flex-end;
+  gap: 5px;
+}
+.show-blocks i {
+  display: block;
+  background: #8fb8ea;
+  border: 1px solid #5580b8;
+  border-radius: 2px;
+}
+.show-blocks .plate {
+  width: 56px;
+  height: 56px;
+  background: #b6dba4;
+  border-color: #6fa35a;
+}
+.show-blocks .bar {
+  width: 8px;
+  height: 56px;
+}
+.show-blocks .cube {
+  width: 10px;
+  height: 10px;
+  background: #f5b95c;
+  border-color: #c98a26;
+}
+.show-columns,
+.show-verbs {
+  border-collapse: collapse;
+}
+.show-columns th,
+.show-verbs th {
+  padding: 4px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+}
+.show-columns td {
+  min-width: 56px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border: 1px solid #d9c9f2;
+}
+.show-verbs caption {
+  padding-bottom: 4px;
+  font-weight: 700;
+  text-align: left;
+}
+.show-verbs td {
+  padding: 4px 14px;
+  font-size: 1.1rem;
+}
+.show-verbs .mark td {
+  font-weight: 800;
+}
+.show-strip span {
+  padding: 6px 12px;
+  background: #ece4fa;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.show-strip .from {
+  outline: 2px dashed #7b4fc9;
+}
+.luna-shows .show-strip .mark {
+  background: #ffe08a;
+}
+.show-bars {
+  max-width: 460px;
+  text-align: center;
+  font-weight: 700;
+}
+.show-bars > b,
+.show-bars span {
+  display: block;
+  padding: 8px 6px;
+  background: #cfe3f7;
+  border: 1px solid #fff;
+  border-radius: 10px;
+}
+.show-bars > div {
+  display: flex;
+}
+.show-bars .mark {
+  background: #ffe08a;
+}
+.show-coins b {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #cfd3e0;
+  border: 5px solid #e8c15a;
+}
+.show-coins .one {
+  width: 36px;
+  height: 36px;
+  background: #efcb68;
+  border-color: #cfd3e0;
+}
+.show-tags span {
+  padding: 8px 14px;
+  background: #ece4fa;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.show-tags small {
+  display: block;
+  font-weight: 500;
+}
+.show-steps {
+  margin: 0;
+  padding-left: 28px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.show-text {
+  line-height: 1.8;
+}
+.answers-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.answers-pair span {
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #f1ecf5;
+  color: var(--ink);
+}
+.answers-pair .good {
+  background: #d7ebd5;
+}
+.answers-pair b {
+  display: block;
+  font-size: 1.2rem;
+}
+.other-game {
+  margin-top: 10px;
+}
+
+/* Cahier à réparer et devoirs */
+.homework {
+  margin: 18px 0;
+}
+.homework article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0;
+  padding: 16px 20px;
+  background: #fff3cf;
+  border: 2px solid #ecd08a;
+  border-radius: 22px;
+}
+.homework article.done {
+  background: #e4f3dd;
+  border-color: #b5d6a6;
+}
+.homework article > span {
+  font-size: 2.2rem;
+}
+.homework article > div {
+  flex: 1 1 220px;
+}
+.homework h2,
+.homework p {
+  margin: 2px 0;
+}
+.gauge i {
+  font-style: normal;
+  font-size: 1.3rem;
+}
+.gauge i:not(.on) {
+  opacity: 0.55;
+}
+.notebook-banner {
+  background: linear-gradient(120deg, #fdeae2, #f3e6fb);
+  border-color: #ecd3cc;
+}
+.notebook-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+.notebook-pages .panel {
+  margin: 0;
+}
+.notebook-pages h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+.mistake {
+  padding: 10px 14px;
+  background: #f6f1fb;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.notebook-empty {
+  text-align: center;
+}
+.notebook-empty > span {
+  font-size: 3.5rem;
+}
+.homework-parent form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+.homework-parent label {
+  min-width: 0;
+  max-width: 100%;
+}
+.homework-parent select,
+.homework-parent input {
+  display: block;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+}
+@media (max-width: 650px) {
+  .show-columns th {
+    padding: 4px;
+    font-size: 0.75rem;
+  }
+  .show-columns td {
+    min-width: 0;
+    font-size: 1.25rem;
+  }
+}

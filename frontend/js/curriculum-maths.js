@@ -188,7 +188,7 @@ export function mathsExercise(q, id, seed, turn, r, tier = 1) {
         thing = pick(r, things),
         holder = pick(r, holders);
       if (seed % 2) {
-        q.prompt = `${k * m} ${thing} sont partagés en parts égales entre ${k} ${holder}. Combien chaque ${holder.slice(0, -1)} en reçoit-il ?`;
+        q.prompt = `On partage ${k * m} ${thing} en parts égales entre ${k} ${holder}. Combien y en a-t-il dans chaque part ?`;
         num(m, `Cherche le nombre qui, multiplié par ${k}, donne ${k * m} : ${k} × ${m} = ${k * m}.`, [1, 2, k]);
       } else {
         q.prompt = `On range ${k * m} ${thing} par paquets de ${m}. Combien de paquets ?`;
@@ -205,8 +205,8 @@ export function mathsExercise(q, id, seed, turn, r, tier = 1) {
       const f = [
         [`${n1} a ${a} cerises. Elle en reçoit ${b}, puis elle en mange ${c}. Combien lui en reste-t-il ?`, a + b - c, `D’abord ${a} + ${b} = ${a + b}. Puis ${a + b} − ${c} = ${a + b - c}.`],
         [`${n1} a ${a} billes. Elle en perd ${c}, puis en gagne ${b}. Combien en a-t-elle ?`, a - c + b, `D’abord ${a} − ${c} = ${a - c}. Puis ${a - c} + ${b} = ${a - c + b}.`],
-        [`${n1} a ${a} fleurs et ${n2} en a ${b}. Elles en offrent ${c} à Luna. Combien leur en reste-t-il ?`, a + b - c, `D’abord ${a} + ${b} = ${a + b}. Puis ${a + b} − ${c} = ${a + b - c}.`],
-        [`Un panier contient ${b} fruits. ${n1} remplit ${Math.min(c, 3) + 1} paniers pareils, puis ajoute ${c} fruits. Combien de fruits en tout ?`, b * (Math.min(c, 3) + 1) + c, `D’abord ${b} × ${Math.min(c, 3) + 1} = ${b * (Math.min(c, 3) + 1)}. Puis on ajoute ${c}.`],
+        [`${n1} a ${a} fleurs et ${n2} en a ${b}. Elles en offrent ${c} à Rose. Combien leur en reste-t-il ?`, a + b - c, `D’abord ${a} + ${b} = ${a + b}. Puis ${a + b} − ${c} = ${a + b - c}.`],
+        [`Un panier contient ${b} fruit${b > 1 ? "s" : ""}. ${n1} remplit ${Math.min(c, 3) + 1} paniers pareils, puis ajoute ${c} fruit${c > 1 ? "s" : ""}. Combien de fruits en tout ?`, b * (Math.min(c, 3) + 1) + c, `D’abord ${b} × ${Math.min(c, 3) + 1} = ${b * (Math.min(c, 3) + 1)}. Puis on ajoute ${c}.`],
       ][form];
       q.prompt = f[0];
       num(f[1], `Fais deux petits calculs, l’un après l’autre. ${f[2]}`, [1, 2, 10]);
@@ -309,7 +309,7 @@ export function mathsExercise(q, id, seed, turn, r, tier = 1) {
         const j = (i + 1) % 3;
         q.prompt = `Combien d’enfants en plus ont choisi les ${fruits[i][1]} par rapport aux ${fruits[j][1]} ? (écris 0 s’il n’y en a pas plus)`;
         const diff = Math.max(0, counts[i] - counts[j]);
-        num(diff, `${counts[i]} − ${counts[j]} = ${counts[i] - counts[j]}. S’il y en a moins, la réponse est 0.`, [1, 2, 3]);
+        num(diff, counts[i] > counts[j] ? `On compare les deux rangs : ${counts[i]} − ${counts[j]} = ${diff}.` : `Il y a ${counts[i]} ${fruits[i][1]} et ${counts[j]} ${fruits[j][1]} : il n’y en a pas plus, donc 0.`, [1, 2, 3]);
       }
       return true;
     }

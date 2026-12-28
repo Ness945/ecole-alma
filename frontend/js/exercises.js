@@ -1,4 +1,5 @@
 import { slipOf } from "./slips.js";
+import { confusion } from "./luna-shows.js";
 import { extraExercise, stories, sentences } from "./expansion.js";
 import { between } from "./curriculum-core.js";
 const nouns = [
@@ -160,7 +161,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       if (turn % 3) {
         q.type = turn % 3 === 1 ? "input" : "choice";
         q.dimension = turn % 3 === 1 ? "production" : "recognition";
-        q.prompt = `${tens} dizaines et ${units} unités : quel nombre ?`;
+        q.prompt = `${tens} dizaine${tens > 1 ? "s" : ""} et ${units} unité${units > 1 ? "s" : ""} : quel nombre ?`;
         q.visual = "▰ ".repeat(tens) + " · " + "▪ ".repeat(units);
       }
       break;
@@ -534,9 +535,11 @@ function explainRaw(q, value) {
 export function explain(q, value) {
   try {
     const e = explainRaw(q, value);
+    if (!e.slip) e.slip = confusion(q, value);
     if (!e.slip) {
       const sl = slipOf({ skill: q.skill, prompt: String(q.prompt).replace(/<[^>]*>/g, ""), answer: value, expected: q.answer });
-      if (sl) e.slip = `${sl.label}. ${sl.tip}`;
+      // Le libellé (« Oublie la retenue ») est destiné au parent ; l’enfant reçoit le conseil.
+      if (sl) e.slip = sl.tip;
     }
     // Énoncés d'aventure ou de format inattendu : jamais de texte cassé, on retombe sur l'indice.
     if (!/undefined|NaN|\[object/.test(e.why + e.slip) && e.why) return e;
