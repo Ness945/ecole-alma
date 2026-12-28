@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -14,6 +15,7 @@ const context = await browser.newContext({
 page.on("pageerror", (e) => errors.push(e.message));
 try {
   await page.goto("http://localhost:4173");
+  await door(page, "adventures");
   await page
     .getByRole("button", { name: "Partir avec Luna →", exact: true })
     .click();
@@ -33,7 +35,7 @@ try {
         .click();
       await page.reload();
       await page
-        .getByRole("button", { name: "Reprendre ma mission →", exact: true })
+        .locator('[data-action="resume"]').first()
         .click();
       assert.equal(
         await page.evaluate(
@@ -75,10 +77,7 @@ try {
           await page.setViewportSize({ width: 768, height: 1024 });
           await page.reload();
           await page
-            .getByRole("button", {
-              name: "Reprendre ma mission →",
-              exact: true,
-            })
+            .locator('[data-action="resume"]').first()
             .click();
           assert.equal(
             await page.locator(".sorting .selected").textContent(),
@@ -124,6 +123,7 @@ try {
     .getByRole("button", { name: "Retour au royaume", exact: true })
     .first()
     .click();
+  await door(page, "adventures");
   assert.equal(
     await page.locator("[data-bridge-count]").getAttribute("data-bridge-count"),
     "3",
@@ -132,6 +132,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
+  await door(page, "adventures");
   await page
     .getByRole("button", { name: "Traverser le pont →", exact: true })
     .click();

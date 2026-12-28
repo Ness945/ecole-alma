@@ -17,7 +17,6 @@ import { subjects } from "./lessons.js";
 import { weakQueue } from "./evaluation.js";
 import { conjugationQueue, personalizedQueue } from "./progression.js";
 import { reviewQueue, dailyAvailable, newStickers, exportDue } from "./extras.js";
-import { storyTeaser } from "./story-ui.js";
 import { realmIcon } from "./realm-icons.js";
 import { realmControls, realmTime, lunaGuide, wishCard, wishButton, stageActions } from "./realm.js";
 const esc = (x) =>
@@ -30,11 +29,10 @@ const esc = (x) =>
   );
 const btn = (label, action, cls = "", extra = "") =>
   `<button data-action="${action}" class="${cls}" ${extra}>${label}</button>`;
-// Petites invitations facultatives sous le royaume : jamais de série à tenir ni de perte.
-function homeExtras(state) {
+// Petites invitations facultatives en haut de « J’apprends » : jamais de série à tenir ni de perte.
+export function learnExtras(state) {
   const due = reviewQueue(state).length,
     daily = !state.session && dailyAvailable(state),
-    fresh = newStickers(state).length,
     cards = [];
   if (!state.session) {
     cards.push(btn(`<span>${realmIcon("bilan")}</span><strong>Bilan général</strong><small>${state.placement ? "Mes résultats et mes niveaux" : "Des exercices à mon niveau"}</small>`, "bilan", "extra-card general-link"));
@@ -59,9 +57,6 @@ function homeExtras(state) {
     if (weakQueue(state).length)
       cards.push(btn("<span>🎯</span><strong>Points à renforcer</strong><small>6 défis choisis par Luna</small>", "weak-start", "extra-card"));
   }
-  cards.push(
-    btn(`<span>${realmIcon("album")}</span><strong>Mon album</strong><small>${fresh ? `${fresh} nouveau${fresh > 1 ? "x" : ""} !` : "Mes autocollants"}</small>`, "album", `extra-card ${fresh ? "has-new" : ""}`),
-  );
   const backup = exportDue(state)
     ? `<div class="backup-note" role="note"><span>💾 Pense à garder une copie de la progression (un adulte peut le faire).</span>${btn("Exporter", "export", "small secondary")}${btn("Plus tard", "export-later", "small quiet")}</div>`
     : "";
@@ -73,20 +68,15 @@ function castleView(rpg, id, opts = {}) {
   return `<div class="castle3d" data-castle="${data}" data-time="${opts.time || ""}">${castleSvg(rpg, id, opts)}</div>`;
 }
 
-export function homeView(state) {
-  const name = state.name.trim();
+export function kingdomView(state, town = "") {
   const places = [
     ["avatar", "Ma princesse"],
     ["castle", "Mon château"],
     ["room", "Ma chambre"],
     ["collection", "Mes trésors"],
-    ["book", "Mon livre"],
+    ["album", newStickers(state).length ? "Mon album ✨" : "Mon album"],
   ];
-  return `<main class="rpg-home">
-    <div class="rpg-welcome">
-      <h1>Bienvenue dans ton royaume${name && name !== "Aventurière" ? `, <em>${esc(name)}</em>` : ""} !</h1>
-      <span class="level-badge"><span aria-hidden="true">✦</span> ${state.completed.length} aventure${state.completed.length > 1 ? "s" : ""}</span>
-    </div>
+  return `<div class="rpg-home">
     <div class="rpg-hero">
       <section class="rpg-world" aria-label="Ton royaume personnalisable">
         ${castleView(state.rpg, "home", { time: realmTime() })}
@@ -96,24 +86,15 @@ export function homeView(state) {
         ${realmControls()}
       </section>
       <aside class="royal-guide">
-        <div class="guide-card">
-          ${lunaGuide()}
-          <div class="guide-actions">
-            ${btn("Choisir ma mission →", "missions", "primary mission-choice")}
-            ${state.session ? btn("Reprendre ma mission →", "resume", "secondary") : btn("Laisser Luna choisir", "start", "secondary")}
-          </div>
-        </div>
+        <div class="guide-card">${lunaGuide()}</div>
         ${wishCard(state)}
       </aside>
     </div>
+    ${town}
     <nav class="rpg-shortcuts" aria-label="Les lieux de ton royaume">${places.map(([action, label]) =>
       btn(`${realmIcon(action)}<strong>${label}</strong>`, action, "place-link")
     ).join("")}</nav>
-    <h2 class="home-section-title">Mes défis</h2>
-    ${homeExtras(state)}
-    <h2 class="home-section-title">Mes aventures</h2>
-    ${storyTeaser(state)}
-  </main>`;
+  </div>`;
 }
 export function pickerView(state, subject) {
   const info = subjects.find((s) => s.name === subject) || subjects[0];

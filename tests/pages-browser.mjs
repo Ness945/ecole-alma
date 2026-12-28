@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -33,12 +34,13 @@ try{
  await context.setOffline(true);
  await page.reload();
  await page.getByRole('heading',{name:/Bienvenue dans ton royaume/}).waitFor();
- await page.getByRole('button',{name:'Choisir ma mission →',exact:true}).click();
+ await page.locator('[data-action="missions"]').click();
  await page.locator('[data-id="number"]').click();
  await page.getByRole('button',{name:'À moi d’essayer →',exact:true}).click();
  await page.locator('.exercise').waitFor();
  await page.getByRole('button',{name:/Retour au royaume|←/}).first().click().catch(()=>{});
  await page.goto(url);
+ await door(page, 'adventures');
  await page.locator('.disc-teaser').waitFor();
  await page.locator('[data-action="disc-hub"]').first().click();
  await page.locator('.disc-step').first().waitFor();

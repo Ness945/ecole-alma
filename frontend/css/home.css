@@ -1,0 +1,71 @@
+/* Accueil illustré : le décor occupe tout l'écran, les quatre portes restent visibles sans défiler. */
+/* Le zoom des tablettes agrandirait aussi les hauteurs en vh et pousserait les portes hors de l’écran. */
+html:has(body.at-home),body.at-home.text-large{zoom:1}
+body.at-home{background:#a8d36a url("../assets/garden-home.webp") 50% 40%/cover no-repeat fixed}
+.at-home .shell{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:none}
+.at-home .topbar{border:none;flex:none;flex-wrap:nowrap}
+.at-home .brand{flex-shrink:1;min-width:0}
+.at-home .top-actions{flex-wrap:nowrap}
+.at-home .brand,.at-home .resources,.at-home .screen-mode,.at-home .home-tool{background:#fffdf6;border:none;border-radius:24px;box-shadow:0 4px 0 #0002,0 8px 20px #0002}
+.at-home .brand{padding:8px 18px}
+.home-tool{min-height:48px;padding:8px 16px;font-weight:700}
+.garden-home{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:0;min-height:0}
+.garden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.garden-friends{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:12px;min-height:250px}
+.garden-friends button,.garden-friends button:hover:not(:disabled){background:none;border:none;box-shadow:none;padding:0}
+.garden-friends .garden-girl{position:relative;inset:auto;width:clamp(150px,20vw,250px);height:clamp(230px,42vh,370px)}
+.garden-girl svg{width:100%;height:100%}
+.garden-luna{display:flex;flex-direction:column;align-items:center;gap:8px}
+.garden-luna img{width:clamp(110px,15vw,190px);height:auto}
+.garden-say{background:#fffdf6;color:var(--ink);border-radius:22px;padding:12px 18px;font:700 clamp(17px,1.7vw,22px)/1.25 var(--serif);max-width:290px;box-shadow:0 6px 18px #0003}
+.garden-say span{white-space:nowrap}
+.garden-doors{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:16px}
+.garden-door{display:flex;align-items:center;gap:10px;min-height:118px;padding:14px;text-align:left;background:#fff;color:var(--ink);border:none;border-radius:28px;box-shadow:0 6px 0 #0003,0 10px 24px #0003}
+.garden-door:hover:not(:disabled){background:#fffaf0}
+.garden-door:active{translate:0 4px;box-shadow:0 2px 0 #0003}
+.garden-door img{width:clamp(56px,6.5vw,88px);height:auto;flex:none}
+.garden-door strong{display:block;font:750 clamp(19px,2vw,26px)/1.08 var(--serif)}
+.garden-door small{display:block;margin-top:5px;font-size:15px;line-height:1.2}
+.garden-door.door-mission,.garden-door.door-mission:hover:not(:disabled){background:#7044b7;color:#fff}
+.at-home .footer{flex:none;border:none;margin:12px 0 10px;padding:6px 16px;background:#fffdf6e6;border-radius:18px;align-self:center}
+.at-home .footer br{display:none}
+@media(min-width:600px) and (min-height:900px){
+  .garden-friends .garden-girl{width:clamp(220px,34vw,320px);height:clamp(330px,38vh,480px)}
+  .garden-luna img{width:clamp(170px,26vw,240px)}
+  .garden-say{font-size:26px;max-width:340px}
+}
+@media(max-width:900px){
+  .garden-doors{grid-template-columns:1fr 1fr;gap:12px}
+  .garden-door{min-height:96px;padding:12px}
+}
+@media(min-width:600px) and (max-width:900px) and (min-height:900px){
+  .garden-door{min-height:150px;padding:18px}
+  .garden-door img{width:104px}
+  .garden-door strong{font-size:30px}
+  .garden-door small{font-size:19px}
+}
+@media(max-width:520px){
+  .garden-door{flex-direction:column;text-align:center;gap:4px;border-radius:22px}
+  .garden-door small{display:none}
+  .garden-friends{min-height:210px}
+  .at-home .screen-mode{display:none}
+  .at-home .topbar{gap:6px}
+  .at-home .brand div{display:none}
+  .garden-say{max-width:150px;padding:10px 12px}
+}
+@media(max-height:620px) and (min-width:600px){
+  .garden-friends{min-height:180px}
+  .garden-friends .garden-girl{height:200px;width:130px}
+  .garden-luna{flex-direction:row-reverse}
+  .garden-doors{grid-template-columns:1.2fr 1fr 1fr 1fr}
+  .garden-door{min-height:84px;padding:8px 12px}
+  .garden-door small{display:none}
+}
+@media(min-width:900px){
+  .text-large .garden-door strong{font-size:clamp(24px,2.3vw,31px)}
+  .text-large .garden-door small{font-size:18px}
+}
+/* « Mon royaume » : la scène et ses boutons tiennent sous le titre en paysage. */
+@media(min-width:900px) and (max-height:900px){
+  .page .rpg-world{min-height:clamp(380px,62vh,540px)}
+}

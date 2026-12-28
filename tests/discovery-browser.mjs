@@ -1,5 +1,6 @@
 // Parcours navigateur de « À la découverte de tes pouvoirs ».
 // Usage : node tests/discovery-browser.mjs [chemin/playwright] [url]   (serveur : npm start, http://localhost:4173/)
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -28,6 +29,7 @@ const save = (page) =>
   }, KEY);
 const act = (page, action) => page.locator(`[data-action="${action}"]:visible`).first();
 const openHub = async (page) => {
+  await door(page, "adventures");
   await act(page, "disc-hub").click();
   await page.locator(".disc-step").first().waitFor();
 };
@@ -101,6 +103,7 @@ try {
   {
     const { context, page } = await fresh();
     const before = await save(page);
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     assert.match(await page.locator(".disc-teaser").innerText(), /pouvoirs/);
     await openHub(page);
@@ -129,6 +132,7 @@ try {
     assert.equal(after.skills.number.status, before.skills.number.status);
     assert.ok(!/\b\d+\s*\/\s*\d+\b|\d+\s*%|\bscore (de|global)|\d+ points?\b/i.test(await page.locator("main").innerText()), "pas de score global");
     await page.reload();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     assert.equal(await coinsOf(page), coins + 5, "rechargement : pas de récompense en double");
     await context.close();
@@ -144,11 +148,12 @@ try {
     await act(page, "disc-results").click();
     await page.getByText(/MERCI POUR TON EXPLORATION/).waitFor();
     await page.reload();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     const save2 = await save(page);
     assert.equal(save2.skills.number.status, "unknown", "« non appris » ne modifie pas le statut du parent");
     // Espace parent : porte, rapport par notion, vocabulaire prudent
-    await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+    await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await act(page, "disc-parent").click();
@@ -165,8 +170,9 @@ try {
     assert.equal((await save(page)).skills.addition.status, "seen");
     // Relancer un bilan : l'historique est conservé
     await page.goto(url);
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
-    await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+    await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await act(page, "disc-parent").click();
@@ -186,7 +192,7 @@ try {
     await openHub(page);
     await drive(page, "numbers", ["ok", "ko", "ok"]);
     await page.reload();
-    await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+    await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await act(page, "disc-parent").click();
@@ -224,7 +230,7 @@ try {
     await openHub(page);
     await drive(page, "numbers", ["ok", "ok"]);
     await page.reload();
-    await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+    await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await act(page, "disc-parent").click();
@@ -242,11 +248,12 @@ try {
     // deuxième bilan → évolution indicative
     await act(page, "disc-rerun").click();
     await act(page, "disc-rerun-confirm").click();
+    await door(page, "adventures");
     await act(page, "disc-hub").click().catch(() => {});
     await page.locator(".disc-step").first().waitFor();
     await drive(page, "numbers", ["ko", "ko"]);
     await page.getByRole("button", { name: /Retour au royaume|←/ }).first().click();
-    await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+    await page.locator('[data-action="parent-gate"]').click();
     await act(page, "disc-parent").click();
     assert.match(await page.locator('.disc-row[data-skill="number"]').innerText(), /Depuis le bilan précédent/);
     await context.close();
@@ -269,6 +276,7 @@ try {
     }, KEY);
     const coins = await coinsOf(page);
     await page.reload();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     await openHub(page);
     assert.equal(await page.locator(".disc-step").count(), 4);
@@ -292,6 +300,7 @@ try {
     const title = await page.locator(".disc-question h2").innerText();
     if (q.form === "input") await page.locator("#disc-input").fill("brouillon");
     await page.reload(); // rechargement en pleine question
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     await openHub(page);
     const resume = page.locator('[data-action="disc-open"][data-step="grammar"]');
@@ -304,6 +313,7 @@ try {
     assert.equal(run.steps.grammar.challenges.length, 0);
     // pause puis reprise sans perte
     await act(page, "disc-pause").click();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     assert.equal((await save(page)).discovery.runs.length, 1);
     await context.close();
@@ -317,6 +327,7 @@ try {
       window.speechSynthesis?.speak && (window.speechSynthesis.speak = (u) => window.__spoken.push(u.text));
     });
     await page.reload();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     await openHub(page);
     await page.locator('[data-action="disc-open"][data-step="reading"]').click();
@@ -347,6 +358,7 @@ try {
       );
       assert.equal(small, 0, `cibles tactiles trop petites ${id} ${w}px`);
       await act(page, "disc-pause").click();
+      await door(page, "adventures");
       await page.locator(".disc-teaser").waitFor();
       await openHub(page);
     }
@@ -361,6 +373,7 @@ try {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await context.setOffline(true);
     await page.reload();
+    await door(page, "adventures");
     await page.locator(".disc-teaser").waitFor();
     await openHub(page);
     await drive(page, "reading", ["ok"]);

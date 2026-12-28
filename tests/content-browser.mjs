@@ -24,7 +24,7 @@ try {
     });
     await page.reload();
     await page
-      .getByRole("button", { name: "Choisir ma mission →", exact: true })
+      .locator('[data-action="missions"]')
       .click();
     await page.locator(`[data-subject="${skill.subject}"]`).click();
     await page.locator(`[data-id="${skill.id}"]`).click();
@@ -49,7 +49,7 @@ try {
       if (skill.id === "clock") {
         await page.reload();
         await page
-          .getByRole("button", { name: "Reprendre ma mission →" })
+          .locator('[data-action="resume"]').first()
           .click();
         assert.equal(
           await page.locator("#answer-input").inputValue(),

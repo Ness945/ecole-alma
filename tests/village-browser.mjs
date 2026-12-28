@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -30,6 +31,7 @@ try {
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
   await page.goto(process.env.VILLAGE_URL || "http://localhost:4173");
+  await door(page, "kingdom");
   await tap("town-open");
   await mkdir("test-results", { recursive: true });
   await page.screenshot({ path: "test-results/village.png", scale: "css" });
@@ -53,6 +55,7 @@ try {
     for (let n = 0; n < 3 && !(await page.locator(".solved").count()); n++)
       await tap("town-pick", n);
     assert.ok(await page.locator(".solved").count(), options.join(","));
+    await door(page, "kingdom");
     await tap("town-open");
   }
   await tap("town-game", 5);
@@ -65,13 +68,16 @@ try {
   await tap("town-check");
   const last = (await state()).history.at(-1);
   assert.ok(last.correct && last.assisted);
+  await door(page, "kingdom");
   await tap("town-open");
   for (const i of [0, 3, 4, 6, 7]) {
     await tap("town-game", i);
     await tap("town-check");
     assert.ok(await page.locator(".town-game .notice").count());
+    await door(page, "kingdom");
     await tap("town-open");
   }
+  await door(page, "kingdom");
   await tap("town-pet");
   await tap("town-friend", 2);
   await tap("town-color", 1);
@@ -80,13 +86,16 @@ try {
   await tap("town-bounce");
   await tap("town-snack");
   await page.reload();
+  await door(page, "kingdom");
   await tap("town-pet");
   assert.equal(await page.inputValue("#pal-form input"), "Noisette");
+  await door(page, "kingdom");
   await tap("town-open");
   await tap("town-gift");
   await page.locator('[data-iris="2"]').tap();
   assert.equal((await state()).rpg.look.iris, 2);
   await tap("home");
+  await door(page, "kingdom");
   await tap("room");
   const bed = page.locator('[data-furniture="bed"]').first();
   await bed.scrollIntoViewIfNeeded();
@@ -106,6 +115,7 @@ try {
   await page.selectOption('[data-school-day="0"]', "reading");
   assert.equal((await state()).village.week[0], "reading");
   await tap("home");
+  await door(page, "missions");
   await tap("bilan");
   await tap("general-start");
   await page.fill("#answer-input", "9999");

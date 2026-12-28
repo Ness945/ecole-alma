@@ -1,4 +1,5 @@
 // Du bilan aux missions, en passant par une reprise avec réponse inachevée.
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -41,6 +42,7 @@ async function respond(skip = false) {
 
 try {
   await page.goto("http://localhost:4173");
+  await door(page, "missions");
   await action("bilan");
   await checkLayout("bilan");
   await action("general-start");
@@ -75,11 +77,13 @@ try {
   assert.match(details, /Centaines sans retenue/);
   assert.match(details, /Unités/);
   await checkLayout("résultats");
+  await door(page, "missions");
   await action("personal-start");
   assert.equal((await state()).session.mode, "personal");
   assert.equal((await state()).session.questionTier, 0);
   for (let i = 0; i < 6; i++) await respond();
   await action("finish-home");
+  await door(page, "missions");
   await action("conjugation-start");
   const persons = [];
   for (let i = 0; i < 8; i++) {

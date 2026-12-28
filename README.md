@@ -12,13 +12,15 @@ Aucune installation npm, aucun compte et aucune clé API nécessaires. Alternati
 
 ## Première visite
 
-Depuis l’accueil, **Bilan général** propose jusqu’à 20 défis de maths et de français. L’enfant peut faire une pause et reprendre à la même question. Les notions déclarées « Pas encore abordé » dans l’espace parent sont écartées. À la fin, **Ma mission personnalisée** propose six défis adaptés aux résultats. **Laisser Luna choisir** reprend aussi ces priorités en gardant des révisions.
+L’accueil illustré (0.21) propose quatre portes : **Ma mission du jour** (défis choisis par Luna, ou reprise de la mission en cours), **J’apprends** (leçons, défis, bilans, atelier des mots), **Mon royaume** (château, chambre, princesse, village, jardin, album) et **Mon aventure** (Grand Livre, pont, marché, exploration). L’espace parent s’ouvre avec le bouton « Parents ».
+
+Depuis **J’apprends**, **Bilan général** propose jusqu’à 20 défis de maths et de français. L’enfant peut faire une pause et reprendre à la même question. Les notions déclarées « Pas encore abordé » dans l’espace parent sont écartées. À la fin, **Ma mission personnalisée** propose six défis adaptés aux résultats. **Ma mission du jour** reprend aussi ces priorités en gardant des révisions.
 
 Les additions, soustractions et problèmes commencent avec les dizaines. Les cinq paliers vont des unités aux centaines, d’abord sans puis avec retenue ou échange. La difficulté évolue séparément pour chaque notion. Trois réussites consécutives sans aide permettent de monter, avec au moins une réponse écrite aux niveaux qui le permettent. Deux erreurs successives font redescendre d’un palier.
 
 **Je conjugue au présent** propose huit défis sur les verbes en -er, être et avoir. Chaque groupe de quatre fait travailler je ou j’, tu, il ou elle, ils ou elles. L’espace parent présente les résultats du dernier bilan par personne et le niveau actuel des exercices par notion.
 
-Choisir **Choisir ma mission**, une matière puis une notion. Luna présente la notion avant les premiers essais. Ou ouvrir **Espace parent** (réponse à la protection anti-clic : 56) et indiquer les notions déjà travaillées en classe. Toutes les notions commencent à « À vérifier » : aucune faiblesse n’est supposée.
+Choisir **J’apprends**, une matière puis une notion. Luna présente la notion avant les premiers essais. Ou ouvrir **Espace parent** (réponse à la protection anti-clic : 56) et indiquer les notions déjà travaillées en classe. Toutes les notions commencent à « À vérifier » : aucune faiblesse n’est supposée.
 
 Une mission terminée apporte des étoiles de participation, deux graines, dix pièces et un objet inédit tant que des objets restent à découvrir. Dans **Mon jardin**, choisir une plante puis une parcelle. Dans **Mon aventurière**, essayer, acheter et équiper les accessoires avec les pièces gagnées. Dans **Mon château**, personnaliser les toits et les décorations. Une pause ne retire rien.
 

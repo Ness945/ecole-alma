@@ -1,4 +1,5 @@
 // Chambre : ouverture, achat, équipement, aperçu, retrait, vidage, formats, hors ligne.
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -32,6 +33,7 @@ try {
     localStorage.setItem("academie.save.v2", JSON.stringify(s));
   });
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="room"]').click();
   await page.getByRole("heading", { name: "Ma chambre" }).first().waitFor();
   assert.ok(await page.locator(".room-stage .room-art").count());
@@ -57,10 +59,12 @@ try {
   await page.getByRole("button", { name: "Retirer cet objet" }).click();
   assert.equal((await state()).rpg.room.bed, null);
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="room"]').click();
   assert.equal((await state()).rpg.room.rug, "rug-rainbow");
   // Entrée depuis le château et depuis la collection
   await page.locator('header [data-action="home"]').click();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   await page.getByRole("button", { name: "Entrer dans les pièces du château" }).click();
   await page.locator('[data-action="room"]').click();
@@ -74,6 +78,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="room"]').click();
   await page.getByRole("heading", { name: "Ma chambre" }).first().waitFor();
   await context.setOffline(false);

@@ -11,6 +11,7 @@ Application statique en modules ES natifs, sans framework ni build. Node fournit
 | `frontend/js/core.js` | État initial, preuves, planification, prérequis, récompenses, jardin, validation/persistance |
 | `frontend/js/progression.js` | Paliers, bilan général, sélection des personnes et missions personnalisées |
 | `frontend/js/rpg.js`, `rpg-ui.js`, `lessons.js` | Transactions, dessins composables, écrans RPG, catalogue et activités de leçon |
+| `frontend/js/garden-home.js`, `css/home.css` | Accueil illustré et ses quatre portes ; le retour d’une page mène à la porte correspondante (`DOOR` dans `app.js`) |
 | `frontend/js/app.js` | Navigation et écrans, événements tactiles/clavier, lecture vocale, import/export |
 | `frontend/assets/` | Illustration originale SVG et icône, sans dépendance distante |
 | `frontend/sw.js` | Cache des ressources pour le mode hors ligne |

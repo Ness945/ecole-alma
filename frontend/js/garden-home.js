@@ -1,0 +1,28 @@
+// L'accueil : une scène, quatre portes. Tout le reste du royaume se trouve derrière elles.
+import { avatarSvg } from "./rpg.js";
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function missionDoor(session) {
+  if (!session) return ["start", "Ma mission du jour", "Des défis choisis par Luna"];
+  if (session.mode === "general") return ["resume", "Reprendre mon bilan", "Là où je me suis arrêtée"];
+  return ["resume", "Reprendre ma mission", "Là où je me suis arrêtée"];
+}
+export function gardenHome(state) {
+  const name = state.name.trim(),
+    hello = name && name !== "Aventurière" ? `Bonjour ${esc(name)} !` : "Bonjour !";
+  const doors = [
+    ["mission", ...missionDoor(state.session)],
+    ["learn", "missions", "J’apprends", "Leçons, défis et mots"],
+    ["kingdom", "kingdom", "Mon royaume", "Château, chambre, village"],
+    ["adventure", "adventures", "Mon aventure", "Le pont, le marché, le Grand Livre"],
+  ];
+  return `<main class="garden-home">
+    <h1 class="garden-title">Bienvenue dans ton royaume !</h1>
+    <div class="garden-friends">
+      <button class="hero-girl garden-girl" data-action="realm-wave" aria-label="Dire coucou à ma princesse">${avatarSvg(state.rpg, "Ta princesse", { pet: state.pet })}</button>
+      <button class="garden-luna" data-action="realm-talk" aria-label="Écouter Luna"><small class="garden-say" aria-live="polite">${hello} Par quoi <span>commence-t-on ?</span></small><img src="./assets/luna.png" alt="" width="190" height="190"></button>
+    </div>
+    <nav class="garden-doors" aria-label="Que veux-tu faire ?">${doors
+      .map(([icon, action, title, text]) => `<button class="garden-door door-${icon}" data-action="${action}"><img src="./assets/home-${icon}.webp" alt="" width="96" height="96"><span><strong>${title}</strong><small>${text}</small></span></button>`)
+      .join("")}</nav>
+  </main>`;
+}

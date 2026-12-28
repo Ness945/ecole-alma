@@ -1,5 +1,6 @@
 // Tablette tactile type Galaxy Tab S5e (800×1280 et 1280×800 px CSS, zoom d'agrandissement actif) :
 // aucun débordement horizontal et cartes de matières de hauteur normale.
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -17,6 +18,7 @@ try {
     await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
     for (const r of ["home", "missions", "avatar", "castle", "room", "garden", "collection", "story", "rooms"]) {
       await page.evaluate(() => document.querySelector('header [data-action="home"]')?.click());
+      if (["avatar", "castle", "room", "garden", "collection"].includes(r)) await door(page, "kingdom");
       await page.evaluate((r) => document.querySelector(`[data-action="${r}"]`)?.click(), r);
       await page.waitForTimeout(250);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}×${h} ${r} : débordement`);
@@ -29,19 +31,22 @@ try {
     // Garder de la place pour les barres du navigateur Android.
     await page.setViewportSize({ width: w, height: h - 120 });
     const tap = (action) => page.locator(`[data-action="${action}"]`).first().tap();
-    await tap("home");
+    await page.evaluate(() => document.querySelector('header [data-action="home"]')?.click());
     const visible = async (selector) => {
       const box = await page.locator(selector).first().boundingBox();
       assert.ok(box && box.y >= 0 && box.y + box.height <= h - 120, `${w} : ${selector} hors écran ${JSON.stringify(box)}`);
     };
-    await visible(".guide-actions");
+    for (const d of ["mission", "learn", "kingdom", "adventure"]) await visible(`.door-${d}`);
+    await door(page, "kingdom");
     await visible(".stage-actions");
+    await page.evaluate(() => document.querySelector('header [data-action="home"]').click());
     if (await page.evaluate(() => document.fullscreenEnabled)) {
       await tap("fullscreen");
       await page.waitForFunction(() => !!document.fullscreenElement);
       await tap("fullscreen");
       await page.waitForFunction(() => !document.fullscreenElement);
     }
+    await door(page, "missions");
     await tap("bilan");
     await tap("general-start");
     await visible(".challenge h2");

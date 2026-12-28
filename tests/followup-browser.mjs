@@ -88,7 +88,7 @@ try {
   assert.equal(s.skills.addition.evidence.every((e) => e.prompt === undefined), true, "détails hors des preuves");
   // Espace parent
   await page.goto("http://localhost:4173");
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator(".follow-report").waitFor();
@@ -113,7 +113,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator(".follow-report").waitFor();

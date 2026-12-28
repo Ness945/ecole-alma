@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -50,7 +51,7 @@ try {
     animations: "disabled",
   });
   await page
-    .getByRole("button", { name: "Choisir ma mission →", exact: true })
+    .locator('[data-action="missions"]')
     .click();
   await page.locator('[data-id="multiplication"]').click();
   // Le choix reste libre : la leçon s'ouvre, Luna conseille seulement une préparation.
@@ -72,7 +73,7 @@ try {
   });
   await page.reload();
   await page
-    .getByRole("button", { name: "Choisir ma mission →", exact: true })
+    .locator('[data-action="missions"]')
     .click();
   await page.locator('[data-subject="Français"]').click();
   await page.locator('[data-id="determiner"]').click();
@@ -88,7 +89,7 @@ try {
   assert.ok((await state()).session.queue.every((x) => x === "determiner"));
   await home();
   await page
-    .getByRole("button", { name: "Choisir ma mission →", exact: true })
+    .locator('[data-action="missions"]')
     .click();
   await page
     .getByRole("button", { name: "Ranger cette mission", exact: true })
@@ -102,7 +103,7 @@ try {
   });
   await page.reload();
   await page
-    .getByRole("button", { name: "Choisir ma mission →", exact: true })
+    .locator('[data-action="missions"]')
     .click();
   await page.locator('[data-id="multiplication"]').click();
   await page
@@ -123,6 +124,7 @@ try {
     animations: "disabled",
   });
   await home();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"]').click();
   await page
     .locator('[data-action="rpg-preview"][data-id="head-crown"]')
@@ -141,6 +143,7 @@ try {
     animations: "disabled",
   });
   await home();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   for (const id of ["roof-rose", "castle-fountain", "castle-flags"]) {
     await page.locator(`[data-action="rpg-preview"][data-id="${id}"]`).click();
@@ -170,12 +173,14 @@ try {
   await page
     .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
     .waitFor();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   assert.equal((await state()).rpg.castle.roof, "roof-rose");
   assert.equal((await state()).rpg.equipped.head, "head-crown");
   assert.equal((await state()).rpg.look.skin, 2);
   // Toutes les couleurs de cheveux et toutes les coupes doivent être sélectionnables (régression v0.14).
   await page.goto("http://localhost:4173");
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"], [data-action="avatar"]').first().click();
   const hairCount = await page.locator('[data-action="look"][data-part="hair"]').count();
   assert.ok(hairCount >= 12, "12 couleurs de cheveux affichées");

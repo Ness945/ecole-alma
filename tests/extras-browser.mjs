@@ -1,4 +1,5 @@
 // Défi du jour, rappel de Luna, cadeau de chambre, album, bilan parent, réglages, rappel de sauvegarde.
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -49,16 +50,20 @@ const seed = (extra = "") =>
 try {
   await page.goto("http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await door(page, "missions");
   assert.deepEqual(await page.locator(".extra-card").evaluateAll((buttons) => buttons.map((b) => b.dataset.action)),
-    ["bilan", "conjugation-start", "album"], "Un profil neuf offre le bilan, le présent et l’album");
+    ["bilan", "conjugation-start"], "Un profil neuf offre le bilan et le présent");
   await seed();
   await page.reload();
+  await door(page, "missions");
   assert.equal(await page.locator('[data-action="daily"]').count(), 1);
+  await door(page, "missions");
   assert.equal(await page.locator('[data-action="review"]').count(), 1);
   assert.equal(await page.locator(".backup-note").count(), 1, "rappel de sauvegarde après 4 missions");
   await noOverflow("Accueil enrichi");
 
   // Rappel de Luna : une notion, réussie il y a longtemps.
+  await door(page, "missions");
   await page.locator('[data-action="review"]').click();
   let s = await state();
   assert.equal(s.session.mode, "review");
@@ -76,6 +81,7 @@ try {
 
   // Défi du jour : trois défis, une fois par jour.
   await home();
+  await door(page, "missions");
   await page.locator('[data-action="daily"]').click();
   assert.equal((await state()).session.queue.length, 3);
   await answerAll();
@@ -83,26 +89,31 @@ try {
   assert.deepEqual(s.daily.done, true);
   assert.equal(s.completed.length, 6);
   await page.getByRole("button", { name: "Retour au menu principal" }).click();
+  await door(page, "missions");
   assert.equal(await page.locator('[data-action="daily"]').count(), 0, "plus de défi aujourd'hui");
 
   // Album : nouveaux autocollants une fois, puis plus.
+  await home();
+  await door(page, "kingdom");
   await page.locator('[data-action="album"]').click();
   await page.getByRole("heading", { name: "Mon album d’autocollants" }).waitFor();
   assert.ok((await page.locator(".sticker.got").count()) >= 3);
   assert.ok((await page.locator(".sticker-new").count()) >= 3);
   await noOverflow("Album");
   await home();
+  await door(page, "kingdom");
   await page.locator('[data-action="album"]').click();
   assert.equal(await page.locator(".sticker-new").count(), 0);
   await home();
 
   // Rappel de sauvegarde : « Plus tard » le masque ; Exporter enregistre la date.
+  await door(page, "missions");
   await page.getByRole("button", { name: "Plus tard" }).click();
   assert.equal(await page.locator(".backup-note").count(), 0);
   assert.ok((await state()).settings.exportSnooze > 0);
 
   // Espace parent : bilan, longueur de mission, texte plus grand, voix plus lente, export.
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.getByText("Cette semaine", { exact: true }).waitFor();
@@ -122,8 +133,7 @@ try {
   assert.ok((await state()).settings.lastExport > 0);
   await home();
   await noOverflow("Accueil, texte plus grand");
-  await page.locator('header [data-action="home"]').click();
-  await page.getByRole("button", { name: "Laisser Luna choisir" }).click();
+  await page.locator('[data-action="start"]').click();
   assert.equal((await state()).session.queue.length, 5, "mission courte");
   await page.reload();
   assert.ok(await page.evaluate(() => document.body.classList.contains("text-large")), "réglage conservé");

@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -18,6 +19,7 @@ try {
     page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
   await mkdir("test-results", { recursive: true });
   await page.goto(process.argv[3] || "http://localhost:4173/");
+  await door(page, "adventures");
   await page.locator('[data-action="market-open"]').click();
   for (let stage = 0; stage < 4; stage++) {
     await page.locator('[data-action="market-start"]').click();
@@ -72,6 +74,7 @@ try {
       if (step === 0) {
         const before = (await state()).market.draft;
         await page.reload();
+        await door(page, "adventures");
         await page.locator('[data-action="market-open"]').click();
         assert.deepEqual((await state()).market.draft, before);
         for (const width of [390, 768, 1024]) {
@@ -105,6 +108,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
+  await door(page, "adventures");
   await page.locator('[data-action="market-open"]').click();
   await page
     .getByRole("heading", { name: "Le marché est ouvert !", exact: true })

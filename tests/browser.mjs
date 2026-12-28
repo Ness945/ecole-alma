@@ -39,7 +39,7 @@ try {
       `Débordement ${w}×${h}`,
     );
   }
-  await page.getByRole("button", { name: "Laisser Luna choisir", exact: true }).click();
+  await page.locator('[data-action="start"]').click();
   await page.locator('[data-id="number"]').click();
   await page.getByRole("button", { name: "À moi d’essayer →" }).click();
   for (const [w, h] of [
@@ -62,7 +62,7 @@ try {
   }
   await page.locator('[data-part="tens"][data-step="1"]').click();
   await page.reload();
-  await page.getByRole("button", { name: "Reprendre ma mission →" }).click();
+  await page.locator('[data-action="resume"]').first().click();
   assert.equal(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("academie.save.v2")).session.draft,
@@ -117,7 +117,7 @@ try {
   assert.equal(s.seeds, 2);
   assert.equal(s.completed.length, 1);
   await page.reload();
-  await page.getByRole("button", { name: "Reprendre ma mission →" }).click();
+  await page.locator('[data-action="resume"]').first().click();
   assert.equal(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("academie.save.v2")).seeds,
@@ -131,7 +131,7 @@ try {
   );
   assert.equal(s.garden[0], "flower");
   assert.equal(s.seeds, 1);
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator('[data-status="noun"]').selectOption("seen");
@@ -150,7 +150,7 @@ try {
   await page
     .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
     .waitFor();
-  await page.getByRole("button", { name: "Laisser Luna choisir", exact: true }).click();
+  await page.locator('[data-action="start"]').click();
   await page.locator(".exercise").waitFor();
   await page
     .getByRole("button", { name: "🤷 Je ne sais pas", exact: true })

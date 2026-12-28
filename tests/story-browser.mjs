@@ -1,5 +1,6 @@
 // Grand Livre, choix libre de la mission, jardin extensible, compagnons : parcours réel
 // dans un profil de navigateur isolé (jamais celui de l'utilisateur).
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -64,6 +65,7 @@ try {
   await page.goto("http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   // Départ : le pont est le début du Grand Livre, mais le livre s'ouvre déjà.
+  await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
   await page.getByRole("heading", { name: "0 chapitre sur 160" }).waitFor();
   assert.equal(await page.locator('[data-action="book-select"]').count(), 8);
@@ -82,7 +84,7 @@ try {
   assert.equal(s.session.queue.length, 6);
   // Reprise après rechargement
   await page.reload();
-  await page.getByRole("button", { name: "Reprendre ma mission →" }).click();
+  await page.locator('[data-action="resume"]').first().click();
   await page.locator(".adventure-ribbon").getByText("Chapitre 44").waitFor();
   await answerAll();
   await page.getByRole("heading", { name: "Chapitre 44 terminé !" }).waitFor();
@@ -94,6 +96,7 @@ try {
   await page.getByRole("button", { name: "Retour au menu principal" }).click();
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   assert.equal((await state()).session, null);
+  await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
   await page.getByRole("heading", { name: "1 chapitre sur 160" }).waitFor();
   assert.equal(await page.locator('[data-chapter="44"]').count(), 0, "chapitre terminé : plus proposé");
@@ -101,13 +104,14 @@ try {
   assert.equal(await page.locator('[data-chapter="44"]').count(), 0);
   assert.equal(await page.locator('[data-chapter="41"]').count(), 1);
   await page.reload();
+  await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
   await page.getByRole("heading", { name: "1 chapitre sur 160" }).waitFor();
   assert.match(await page.locator(".book-journal summary").textContent(), /1 chapitre terminé/);
 
   // Entraînement après une leçon : choix libre depuis le catalogue.
   await home();
-  await page.getByRole("button", { name: "Choisir ma mission →", exact: true }).click();
+  await page.locator('[data-action="missions"]').click();
   await page.locator('[data-id="multiplication"]').click();
   await page.getByRole("button", { name: "S’entraîner davantage →" }).click();
   s = await state();
@@ -127,6 +131,7 @@ try {
     localStorage.setItem("academie.save.v2", JSON.stringify(x));
   });
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-world [data-action="garden"]').click();
   assert.equal(await page.locator(".plots button").count(), 8);
   await page.locator('[data-action="garden-expand"]').click();
@@ -151,6 +156,7 @@ try {
   await noOverflow("Grand jardin");
 
   await home();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"]').click();
   await page.locator('[data-action="rpg-preview"][data-id="owl"]').click();
   await page.getByRole("button", { name: /Adopter/ }).click();
@@ -160,6 +166,7 @@ try {
   await noOverflow("Compagnons");
   await home();
   assert.ok(await page.locator(".hero-girl .girl-avatar").count());
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   await page.locator('[data-action="rpg-preview"][data-id="sky-rainbow"]').click();
   await page.getByRole("button", { name: /Acheter/ }).click();
@@ -171,6 +178,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
+  await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
   await page.getByRole("heading", { name: "1 chapitre sur 160" }).waitFor();
   await context.setOffline(false);

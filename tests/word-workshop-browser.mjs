@@ -1,3 +1,4 @@
+import { door } from "./doors.mjs";
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -10,6 +11,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('academie.save.v2')));
  await page.goto(process.argv[3]||'http://localhost:4173/');
+ await door(page, "missions");
  await page.locator('[data-action="words-open"]').first().click();
  for(const mode of ['cloze','infinitive','adjective','arrow'])for(let p=0;p<3;p++){
   await page.locator(`[data-action="words-start"][data-mode="${mode}"][data-puzzle="${p}"]`).click();
@@ -19,7 +21,7 @@ try{
    if(mode==='cloze'&&p===0&&i===0){await page.locator('#word-input').fill('xxxx');await page.locator('[data-action="words-check"]').click();assert.equal((await state()).wordGame.results.at(-1).correct,false);}
    await page.locator('#word-input').fill(answer);
    if(mode==='arrow'&&p===0&&i===0){
-    await page.reload();await page.locator('[data-action="words-open"]').first().click();await page.locator('[data-action="words-resume"]').click();assert.equal(await page.locator('#word-input').inputValue(),answer);
+    await page.reload();await door(page, "missions");await page.locator('[data-action="words-open"]').first().click();await page.locator('[data-action="words-resume"]').click();assert.equal(await page.locator('#word-input').inputValue(),answer);
     await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/word-workshop-mobile.png',fullPage:true});
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -36,6 +38,7 @@ try{
  await page.locator('[data-action="words-hint"]').click();
  assert.ok((await state()).wordGame.assisted.includes(0));
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await context.setOffline(true);await page.reload();
+ await door(page, "missions");
  await page.locator('[data-action="words-open"]').first().click();await page.locator('[data-action="words-resume"]').click();
  for(let i=0;i<3;i++){await page.locator(`[data-action="words-select"][data-index="${i}"]`).click();await page.locator('#word-input').fill(arrowPuzzles[0].words[i].answer);await page.locator('[data-action="words-check"]').click();}
  assert.equal((await state()).rpg.coins,120);

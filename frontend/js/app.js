@@ -63,7 +63,9 @@ import {
   hairs,
   styles,
 } from "./rpg.js";
-import { homeView, pickerView, customizationView } from "./rpg-ui.js";
+import { storyTeaser } from "./story-ui.js";
+import { gardenHome } from "./garden-home.js";
+import { kingdomView, learnExtras, pickerView, customizationView } from "./rpg-ui.js";
 import { realmAction, castleTouched, toggleWish, wishShop, currentWish, crownSrc, luna } from "./realm.js";
 import {
   reviewQueue,
@@ -194,6 +196,7 @@ function persist() {
     return false;
   }
 }
+const atHome = () => route === "home" && !fatal;
 const button = (text, action, cls = "", extra = "") =>
   `<button class="${cls}" data-action="${action}" ${extra}>${text}</button>`;
 const item = (id) => items.find((x) => x.id === id);
@@ -225,24 +228,32 @@ function speak(text, lang = "fr-FR") {
     );
   speechSynthesis.speak(u);
 }
+// Retour d'une page vers la porte de l'accueil qui y mène.
+const DOOR = {
+  ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
+  ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
+  ...Object.fromEntries(["lesson", "words", "bilan"].map((r) => [r, "missions"])),
+};
+function homeHeader() {
+  return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
+}
+const resources = () => `<div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div>`;
 function header() {
-  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}<div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div><button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
+  if (atHome()) return homeHeader();
+  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}${resources()}<button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
 }
 function footer() {
-  return `<footer class="footer"><span>À petits pas, de grandes découvertes.<br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Synchronisation chiffrée active.") : "Progression enregistrée sur cet appareil."}</span><div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div></footer>`;
+  return `<footer class="footer"><span>À petits pas, de grandes découvertes. <br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Synchronisation chiffrée active.") : "Progression enregistrée sur cet appareil."}</span>${atHome() ? "" : `<div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div>`}</footer>`;
 }
 function page(title, body) {
-  return `<main class="page"><div class="page-head">${button("←", "home", "quiet", 'aria-label="Retour au royaume"')}<h1>${title}</h1></div>${body}</main>`;
+  return `<main class="page"><div class="page-head">${button("←", DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"`)}<h1>${title}</h1></div>${body}</main>`;
 }
 import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
 import { coach, mountCoach, mountRoom } from "./manipulation.js";
 
-function home() {
-  return homeView(state).replace('<nav class="rpg-shortcuts"', townLinks(state) + '<nav class="rpg-shortcuts"').replace(
-    "</main>",
-    wordTeaser() + discoveryTeaser(state) + marketTeaser(state) + "</main>",
-  );
-}
+const home = () => gardenHome(state);
+const kingdom = () => page("Mon royaume", kingdomView(state, townLinks(state)));
+const adventures = () => page("Mon aventure", storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
 function questionOptions(s) {
   return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general" };
 }
@@ -353,7 +364,7 @@ function album() {
   );
 }
 function discover() {
-  return page("Choisir ma mission", (selectedSubject === "Français" ? conjugationTeaser(state) + wordTeaser() : "") + bilanTeaser(state) + pickerView(state, selectedSubject));
+  return page("J’apprends", learnExtras(state) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -764,6 +775,7 @@ function parent() {
 }
 function render() {
   document.body.classList.toggle("no-motion", !state.settings.motion);
+  document.body.classList.toggle("at-home", atHome());
   document.body.classList.toggle("text-large", state.settings.textSize === "large");
   let body;
   if (fatal) {
@@ -775,6 +787,8 @@ function render() {
     body =
       {
         home,
+        kingdom,
+        adventures,
         "wish-shop": () => page("Mon souhait", wishShop(state)),
         village: () => page("Mon village", townView(state)),
         pal: () => page("Mon compagnon", petView(state)),
@@ -950,7 +964,7 @@ app.addEventListener("click", (e) => {
     persist();
     render();
     app.querySelector(".wish-button")?.focus({ preventScroll: true });
-    toast(currentWish(state) ? "Ton souhait t’attend sur la page du royaume !" : "Tu peux choisir un autre souhait.");
+    toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
     return;
   }
   if(a.startsWith('words-')){
@@ -1087,7 +1101,7 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (["missions", "rooms", "legacy-outfits"].includes(a)) {
+  if (["missions", "kingdom", "adventures", "rooms", "legacy-outfits"].includes(a)) {
     go(a);
     return;
   }

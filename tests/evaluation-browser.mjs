@@ -38,7 +38,7 @@ try {
   });
   await page.reload();
   // Le bilan est proposé depuis la page des missions
-  await page.getByRole("button", { name: "Choisir ma mission →", exact: true }).click();
+  await page.locator('[data-action="missions"]').click();
   await page.getByRole("button", { name: "Faire le bilan →" }).click();
   await page.getByRole("heading", { name: /Où en es-tu vraiment/ }).waitFor();
   await noOverflow("bilan");
@@ -82,12 +82,12 @@ try {
   assert.equal(await page.locator("h2").first().innerText(), before);
   assert.equal((await state()).session.questionTier, 1);
   await page.reload();
-  await page.getByRole("button", { name: "Reprendre ma mission →" }).click();
+  await page.locator('[data-action="resume"]').first().click();
   await page.locator(".exercise").waitFor();
   // Espace parent : rapport, carte, rapidité
   await page.evaluate(() => {});
   await page.goto("http://localhost:4173");
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator(".week-report").waitFor();

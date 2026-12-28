@@ -119,7 +119,7 @@ function temporary(element, cls, duration) {
   }, duration) });
 }
 function message(text) {
-  const speech = document.querySelector(".luna-talk small");
+  const speech = document.querySelector(".luna-talk small, .garden-say");
   if (speech) speech.textContent = text;
   const reply = document.querySelector(".studio-reaction");
   if (reply) {

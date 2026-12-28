@@ -1,4 +1,5 @@
 // Château animé et personnalisable : moments de la journée, achats, aperçu, animations coupées, formats, hors ligne.
+import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -35,6 +36,7 @@ try {
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await seed(true);
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   await page.getByRole("heading", { name: "Mon château" }).first().waitFor();
   assert.ok((await page.locator(".shop-group").count()) >= 15, "au moins 15 catégories");
@@ -78,6 +80,7 @@ try {
     localStorage.setItem("academie.save.v2", JSON.stringify(s));
   });
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   assert.equal(await anim(".castle-stage .c-flag"), "none");
   assert.equal(await anim(".castle-stage .c-snow"), "none");
@@ -90,7 +93,9 @@ try {
   assert.ok(r.rpg.owned.includes("creature-dragon"));
   // Accueil : le château animé s'y affiche aussi, sans débordement
   await page.locator('header [data-action="home"]').click();
+  await door(page, "kingdom");
   assert.ok(await page.locator(".rpg-world svg.castle-art").count());
+  await door(page, "kingdom");
   await page.waitForSelector(".rpg-world .castle3d.ready");
   await noOverflow("Accueil");
   // Hors ligne
@@ -98,6 +103,7 @@ try {
   await page.reload();
   await context.setOffline(true);
   await page.reload();
+  await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   await page.getByRole("heading", { name: "Mon château" }).first().waitFor();
   await page.waitForSelector(".castle3d.ready");

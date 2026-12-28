@@ -25,7 +25,7 @@ const device = async () => {
   return page;
 };
 const openParent = async (page) => {
-  await page.getByRole("button", { name: "⚙ Espace parent" }).click();
+  await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.getByRole("heading", { name: "Synchronisation chiffrée" }).waitFor();
