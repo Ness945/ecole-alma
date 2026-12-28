@@ -1,0 +1,101 @@
+/* Espace parent en onglets, révisions imposées */
+.parent-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+#app .parent-tabs button {
+  min-height: 52px;
+  padding: 8px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #d9cdea;
+  border-radius: 16px;
+  box-shadow: none;
+}
+#app .parent-tabs button[aria-pressed="true"] {
+  color: #fff;
+  background: #7044b7;
+  border-color: #7044b7;
+}
+.imposed-parent {
+  border: 2px solid #b89be0;
+}
+.imposed-parent form > label,
+.imposed-parent fieldset {
+  display: block;
+  max-width: 100%;
+  margin: 14px 0;
+}
+.imposed-parent select {
+  margin-left: 12px;
+}
+.imposed-parent select,
+.settings input[inputmode="url"] {
+  max-width: 100%;
+  padding: 10px;
+}
+.settings input[inputmode="url"],
+#sync-code {
+  display: block;
+  width: min(100%, 460px);
+  margin-top: 6px;
+}
+.imposed-parent fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 18px;
+  padding: 10px 16px 14px;
+  border: 1px solid #d9cdea;
+  border-radius: 16px;
+}
+.imposed-parent fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.imposed-parent input[type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.imposed-list li {
+  margin: 14px 0;
+}
+.imposed-card progress {
+  width: 100%;
+  height: 18px;
+  accent-color: #7044b7;
+}
+.imposed-card ul {
+  padding: 0;
+  list-style: none;
+}
+.imposed-card li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.imposed-card li button {
+  margin-left: auto;
+}
+#app .garden-door.locked img {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+#app .garden-door.locked {
+  background: #ece8f1;
+}
+@media (max-width: 650px) {
+  .imposed-parent select {
+    display: block;
+    margin: 8px 0 0;
+  }
+  .parent-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+}

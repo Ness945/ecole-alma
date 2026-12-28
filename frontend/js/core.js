@@ -1,5 +1,6 @@
 import { validPoem, validPoemLog } from "./poetry.js";
 import { validHomework } from "./notebook.js";
+import { validImposed } from "./imposed.js";
 import { skills, items } from "./content.js";
 import { defaultRpg, validRpg, defaultRoom, roomSlots, shop, castleNewSlots } from "./rpg.js";
 import { extraSkills } from "./expansion.js";
@@ -359,6 +360,7 @@ export function validate(raw) {
   if (!validMarket(raw.market)) fail();
   if (!validWordGame(raw.wordGame)) fail();
   if (!validHomework(raw.homework)) fail();
+  if (!validImposed(raw.imposed)) fail();
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
@@ -451,6 +453,7 @@ export function validate(raw) {
     fail();
   // Réglages et suivis ajoutés après coup : tous facultatifs.
   const st = raw.settings;
+  if (st.pin !== undefined && !(typeof st.pin === "string" && /^\d{4}$/.test(st.pin))) fail();
   if (
     (st.length !== undefined && !SESSION_LENGTHS.includes(st.length)) ||
     (st.textSize !== undefined && !["normal", "large"].includes(st.textSize)) ||

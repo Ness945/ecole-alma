@@ -32,7 +32,9 @@ try {
     await form.locator('[name="title"]').fill("Ma ronde");
     await form.locator('[name="due"]').fill(due);
     await form.locator('[name="text"]').fill(text.join("\n"));
+    await page.locator('[data-tab="settings"]').click();
     await page.locator("#motion").click();
+    await page.locator('[data-tab="review"]').click();
     assert.equal(await form.locator('[name="title"]').inputValue(), "Ma ronde");
     assert.equal((await form.locator('[name="text"]').inputValue()).split("\n").length, 12);
     await shot("parent");

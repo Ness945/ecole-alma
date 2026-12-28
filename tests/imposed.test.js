@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fresh, record, validate } from "../frontend/js/core.js";
+import { skills } from "../frontend/js/content.js";
+import { THEMES, impose, imposedList, imposedQueue, liftImposed, pending, settleImposed } from "../frontend/js/imposed.js";
+const ok = (s, id, at, extra = {}) => record(s, id, { correct: true, assisted: false, skip: false, dimension: "production", fingerprint: `${id}${at}`, ...extra }, at);
+test("chaque leçon appartient à un seul thème", () => {
+  const all = THEMES.flatMap((t) => t.skills);
+  assert.deepEqual([...all].sort(), skills.map((s) => s.id).sort());
+});
+test("un thème reste imposé jusqu'aux réussites demandées, aide comprise", () => {
+  const s = fresh();
+  assert.ok(impose(s, { theme: "times", skills: [], goal: 2 }, 100));
+  assert.ok(impose(s, { theme: "times", skills: ["tables"], goal: 4 }, 100));
+  assert.equal(impose(s, { theme: "times", skills: ["tables", "sharing", "noun"], goal: 2 }, 100), "");
+  assert.deepEqual(s.imposed.items[0].skills, ["tables", "sharing"]);
+  assert.deepEqual(imposedQueue(s), ["tables", "sharing", "tables", "sharing"]);
+  assert.equal(imposedQueue(s, 3).length, 3);
+  ok(s, "tables", 101, { assisted: true });
+  ok(s, "tables", 102, { correct: false });
+  ok(s, "tables", 103, { skip: true, correct: false });
+  ok(s, "tables", 104);
+  ok(s, "tables", 105);
+  assert.deepEqual(imposedQueue(s), ["sharing", "sharing"], "trop de réussites ailleurs ne compensent pas");
+  ok(s, "sharing", 106);
+  assert.equal(pending(s).length, 1);
+  ok(s, "sharing", 107);
+  assert.equal(pending(s).length, 0);
+  settleImposed(s, 108);
+  s.history = [];
+  assert.ok(imposedList(s)[0].done, "validation définitive");
+  validate(s);
+});
+test("lever l'obligation, réimposer, et refuser une sauvegarde abîmée", () => {
+  const s = fresh();
+  impose(s, { theme: "times", skills: ["tables"], goal: 2 }, 100);
+  liftImposed(s, "times", 200);
+  assert.equal(pending(s).length, 0);
+  impose(s, { theme: "times", skills: ["tables"], goal: 2 }, 300);
+  assert.equal(pending(s).length, 1);
+  s.imposed.items[0].skills = ["noun"];
+  assert.throws(() => validate(s));
+});

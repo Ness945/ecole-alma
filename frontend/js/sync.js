@@ -3,6 +3,7 @@
 // et une clé AES-GCM. Le serveur ne reçoit que du texte chiffré.
 import { mergePoems } from "./poetry.js";
 import { mergeHomework } from "./notebook.js";
+import { mergeImposed } from "./imposed.js";
 import { validate } from "./core.js";
 
 export const SYNC_KEY = "academie.sync.v1";
@@ -57,8 +58,45 @@ export async function decrypt(key, text) {
 
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 const lastAt = (s) => s.evidence.reduce((m, e) => Math.max(m, e.at || 0), 0);
+// Comparaison insensible à l'ordre des champs : deux sauvegardes identiques ne se renvoient pas sans fin.
+const sorted = (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+const same = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
+// Ce qu'on retient du dernier échange pour savoir quel appareil a changé quoi (sans l'historique, déjà réuni à part).
+export function slim(state) {
+  const { history, skills, ...rest } = state;
+  return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
+}
+const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+function threeWay(out, local, remote, base) {
+  // Un seul appareil a changé cette donnée : son choix l'emporte. Les deux : la règle générale (déjà dans « out »).
+  const pick = (l, r, b, both) => (same(l, r) || same(r, b) ? l : same(l, b) ? r : both);
+  const set = (target, k, value) => (value === undefined ? delete target[k] : (target[k] = structuredClone(value)));
+  const each = (target, l = {}, r = {}, b = {}, skip = []) => {
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) if (!skip.includes(k)) set(target, k, pick(l[k], r[k], b[k], target[k]));
+  };
+  // Ce qui se gagne et se dépense s'additionne : 10 pièces ici et 10 pièces là font 20.
+  const count = (l = 0, r = 0, b = 0) => Math.max(0, l + r - b);
+  each(out, local, remote, base, MERGED);
+  each(out.settings, local.settings, remote.settings, base.settings);
+  each(out.rpg, local.rpg, remote.rpg, base.rpg, ["owned", "coins"]);
+  out.rpg.coins = count(local.rpg.coins, remote.rpg.coins, base.rpg.coins);
+  for (const k of ["stars", "seeds"]) out[k] = count(local[k], remote[k], base[k]);
+  const plot = (s) => [s.garden, s.gardenLevels];
+  const [garden, levels] = pick(plot(local), plot(remote), plot(base), plot(out));
+  set(out, "garden", garden);
+  set(out, "gardenLevels", levels);
+  if (local.village && remote.village) {
+    const v = out.village, b = base.village;
+    each(v, local.village, remote.village, b, ["xp", "towns", "gifts"]);
+    if (b) {
+      v.xp = count(local.village.xp, remote.village.xp, b.xp);
+      v.towns = v.towns.map((_, i) => count(local.village.towns[i], remote.village.towns[i], b.towns[i]));
+    }
+  }
+  for (const [id, s] of Object.entries(out.skills)) s.status = pick(local.skills[id].status, remote.skills[id].status, base.status[id], s.status);
+}
 // Fusion prudente : rien de ce qu'un enfant a appris ou gagné n'est perdu ; le reste suit l'appareil le plus récent.
-export function mergeStates(local, remote) {
+export function mergeStates(local, remote, base = null) {
   // La base est la sauvegarde la plus avancée (jamais une sauvegarde neuve, même plus récente) ; à égalité, la plus récente.
   const progress = (x) => x.completed.length * 50 + x.history.length + x.rpg.owned.length * 5 + x.inventory.length * 5;
   const pl = progress(local),
@@ -87,6 +125,15 @@ export function mergeStates(local, remote) {
     const ta = lastAt(a),
       tb = lastAt(b);
     if (tb > ta || (tb === ta && a.status === "unknown" && b.status !== "unknown")) out.skills[id] = structuredClone(b);
+    // La même leçon travaillée des deux côtés : toutes les preuves sont gardées.
+    const known = new Set();
+    out.skills[id].evidence = [...a.evidence, ...b.evidence]
+      .filter((e) => {
+        const k = `${e.at}|${e.fingerprint}|${e.dimension}|${e.correct}`;
+        return !known.has(k) && known.add(k);
+      })
+      .sort((x, y) => x.at - y.at)
+      .slice(-200);
   }
   const seen = new Set(),
     hist = [];
@@ -104,16 +151,25 @@ export function mergeStates(local, remote) {
   out.completed = union(newer.completed, older.completed);
   out.inventory = union(newer.inventory, older.inventory);
   if (out.rpg && older.rpg) out.rpg.owned = union(newer.rpg.owned, older.rpg.owned);
+  if (base) threeWay(out, local, remote, base);
+  // Une même mission commencée ici et poursuivie là-bas : on garde la plus avancée ; terminée, elle ne revient pas.
+  const [m, n] = [local.session, remote.session];
+  if (m && n && m.id === n.id) out.session = structuredClone(m.index > n.index || (m.index === n.index && m.answered) ? m : n);
+  if (out.session && !(m && n && m.id === n.id) && out.completed.includes(out.session.id)) out.session = null;
   mergePoems(out, newer, older);
   mergeHomework(out, newer, older);
+  mergeImposed(out, newer, older);
+  try {
+    return validate(out);
+  } catch {
+    out.session = null;
+  }
   try {
     return validate(out);
   } catch {
     return structuredClone(newer);
   }
 }
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function readConfig(storage) {
   try {
@@ -126,37 +182,98 @@ export function readConfig(storage) {
 export const writeConfig = (storage, c) =>
   c ? storage.setItem(SYNC_KEY, JSON.stringify(c)) : storage.removeItem(SYNC_KEY);
 
-// Un échange complet : lire, fusionner, écrire. Retourne { state, changed (local modifié), pushed, status }.
-export async function syncOnce(local, config, rawFetch = (...a) => fetch(...a)) {
+// Adresse acceptée : https partout, http seulement pour un appareil de la maison (NAS), que le navigateur autorise à part.
+export function serviceUrl(text) {
+  let url = String(text || "").trim();
+  if (!url) return null;
+  const privateHost = /^(localhost|[^./]+\.local|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/i;
+  if (!/^https?:\/\//i.test(url)) url = (privateHost.test(url.split(/[:/]/)[0]) ? "http://" : "https://") + url;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol === "http:" && !privateHost.test(u.hostname)) return null;
+  return (u.origin + u.pathname).replace(/\/+$/, "");
+}
+export const isHome = (url) => /^http:/i.test(url) && !/^http:\/\/localhost[:/]/i.test(url);
+const endpoint = (url, id) => (/\.php$/i.test(url) ? `${url}?id=${id}` : `${url.replace(/\/+$/, "")}/v1/${id}`);
+
+// Lien à ouvrir sur l'autre appareil. Ce qui suit « # » n'est jamais envoyé à un serveur.
+export const linkFor = (page, c) => `${page.split("#")[0]}#relier=${encodeURIComponent(c.url)}~${normalizeCode(c.code)}`;
+export function readLink(hash) {
+  const m = /^#relier=([^~]+)~([A-Z0-9]{16,40})$/.exec(hash);
+  if (!m) return null;
+  let url = null;
+  try {
+    url = serviceUrl(decodeURIComponent(m[1]));
+  } catch {
+    /* lien abîmé */
+  }
+  return url ? { url, code: m[2].match(/.{1,5}/g).join("-") } : null;
+}
+
+const covers = (seen, v) => Object.entries(v).every(([k, n]) => (seen[k] ?? 0) >= n);
+const SERVICE_ERRORS = {
+  permission: "Le NAS ne peut pas écrire : donnez au groupe « http » le droit d’écriture sur le dossier « web ».",
+  storage: "La sauvegarde du NAS est illisible. Une copie de secours se trouve dans « academie-donnees/copies ».",
+  full: "Le NAS garde déjà trop de codes famille différents.",
+};
+// Un échange complet : lire, fusionner, écrire. « memo » retient l'état commun au dernier échange ; « keep » l'enregistre.
+// Retourne { state, changed (local modifié), pushed, settle(applied) } ; settle est à appeler après avoir appliqué, ou non, l'état reçu.
+export async function syncOnce(current, config, rawFetch = (...a) => fetch(...a), memo = {}, keep = () => {}) {
   // Délai maximal : un service injoignable ne doit jamais bloquer les synchronisations suivantes.
-  const fetchFn = (url, init = {}) => rawFetch(url, { ...init, signal: AbortSignal.timeout(12000) });
+  // targetAddressSpace : Chrome demande alors l'autorisation de parler à un appareil de la maison, même sans https.
+  const fetchFn = (url, init = {}) => rawFetch(url, { ...init, ...(isHome(config.url) ? { targetAddressSpace: "local" } : {}), signal: AbortSignal.timeout(isHome(config.url) ? 30000 : 12000) });
   const { id, key } = await derive(config.code);
-  const url = `${config.url.replace(/\/+$/, "")}/v1/${id}`;
+  const url = endpoint(config.url, id),
+    php = /\.php$/i.test(config.url);
+  // Photo de départ : l'enfant peut continuer à jouer pendant l'échange.
+  const local = structuredClone(current);
+  memo.device ??= hex(crypto.getRandomValues(new Uint8Array(6)));
+  const settle = (merged, seen) => (applied) => {
+    memo.base = { seen, state: slim(applied ? merged : local) };
+    delete memo.next;
+    keep(memo);
+  };
   for (let attempt = 0; attempt < 3; attempt++) {
     const res = await fetchFn(url, { cache: "no-store" });
+    if (res.status !== 200 && res.status !== 404) throw Error("Serveur de synchronisation indisponible.");
     let merged = local,
-      rev = 0;
-    if (res.status === 200) {
-      const remote = await res.json();
+      rev = 0,
+      seen = {};
+    const remote = res.status === 200 ? await res.json().catch(() => ({ error: "format" })) : {};
+    if (remote.error) throw Error(SERVICE_ERRORS[remote.error] || "Cette adresse ne répond pas comme prévu. Vérifiez-la dans l’espace parent.");
+    if (remote.data) {
       rev = remote.rev;
       let theirs;
       try {
-        theirs = validate(await decrypt(key, remote.data));
+        const { sync, ...raw } = await decrypt(key, remote.data);
+        seen = sync && typeof sync === "object" ? sync : {};
+        theirs = validate(raw);
       } catch {
         throw Error("Code famille incorrect ou données illisibles.");
       }
-      merged = mergeStates(local, theirs);
-      if (same(merged, theirs)) return { state: merged, changed: !same(merged, local), pushed: false, rev };
-    } else if (res.status !== 404) throw Error("Serveur de synchronisation indisponible.");
+      // Le dernier état commun ne sert que si la sauvegarde reçue en descend vraiment (sinon : fusion prudente).
+      const common = [memo.next, memo.base].find((m) => m && covers(seen, m.seen));
+      merged = mergeStates(local, theirs, common?.state);
+      if (same(merged, theirs)) return { state: merged, changed: !same(merged, local), pushed: false, rev, settle: settle(merged, seen) };
+    }
+    const mine = { ...seen, [memo.device]: Math.max(seen[memo.device] ?? 0, memo.base?.seen[memo.device] ?? 0) + 1 };
+    // Noté avant l'envoi : si la réponse se perd, le prochain échange saura que ces gains sont déjà comptés.
+    memo.next = { seen: mine, state: slim(local) };
+    keep(memo);
     const put = await fetchFn(url, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base: rev, data: await encrypt(key, merged) }),
+      method: php ? "POST" : "PUT",
+      headers: { "Content-Type": php ? "text/plain" : "application/json" },
+      body: JSON.stringify({ base: rev, data: await encrypt(key, { ...merged, sync: mine }) }),
     });
     if (put.status === 409) continue;
-    if (!put.ok) throw Error("Envoi refusé par le serveur de synchronisation.");
-    const { rev: newRev } = await put.json();
-    return { state: merged, changed: !same(merged, local), pushed: true, rev: newRev };
+    const answer = put.ok ? await put.json().catch(() => ({ error: "format" })) : { error: "refused" };
+    if (answer.conflict) continue;
+    if (answer.error) throw Error(SERVICE_ERRORS[answer.error] || "Envoi refusé par le serveur de synchronisation.");
+    return { state: merged, changed: !same(merged, local), pushed: true, rev: answer.rev, settle: settle(merged, mine) };
   }
   throw Error("Conflit de synchronisation, nouvel essai plus tard.");
 }

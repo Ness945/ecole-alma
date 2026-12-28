@@ -7,7 +7,7 @@ try{
  const page=await browser.newPage();
  await page.route('https://sync-test.invalid/**',route=>route.fulfill({status:route.request().method()==='GET'?404:200,contentType:'application/json',body:route.request().method()==='GET'?'{}':'{"rev":1}'}));
  await page.goto(process.argv[3]||'http://localhost:4173/');
- await page.locator('[data-action="parent-gate"]').click();await page.locator('#gate').fill('56');await page.getByRole('button',{name:'Ouvrir',exact:true}).click();
+ await page.locator('[data-action="parent-gate"]').click();await page.locator('#gate').fill('56');await page.getByRole('button',{name:'Ouvrir',exact:true}).click();await page.locator('[data-tab="settings"]').click();
  await page.locator('#sync-url').fill('https://sync-test.invalid');await page.getByRole('button',{name:'Créer un code'}).click();await page.getByRole('button',{name:'Activer',exact:true}).click();
  await page.locator('[data-sync-status]').filter({hasText:'Synchronisé à'}).waitFor();
  // Une section ouverte et le même nœud DOM doivent survivre à l'échange automatique.

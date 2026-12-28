@@ -95,6 +95,7 @@ try {
   await action("parent-gate");
   await page.fill("#gate", "56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="progress"]').click();
   await page.locator(".placement-report").waitFor();
   await checkLayout("parent");
   assert.equal(await page.locator(".placement-columns li").count(), 8);

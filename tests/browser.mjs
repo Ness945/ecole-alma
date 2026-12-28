@@ -134,7 +134,9 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="lessons"]').click();
   await page.locator('[data-status="noun"]').selectOption("seen");
+  await page.locator('[data-tab="settings"]').click();
   await page.locator("#profile-name").fill("Alma");
   await page.reload();
   assert.equal(

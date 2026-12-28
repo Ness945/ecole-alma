@@ -28,7 +28,8 @@ const openParent = async (page) => {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
-  await page.getByRole("heading", { name: "Synchronisation chiffrée" }).waitFor();
+  await page.locator('[data-tab="settings"]').click();
+  await page.getByRole("heading", { name: "Reprendre sur un autre appareil" }).waitFor();
 };
 try {
   const a = await device();
@@ -59,7 +60,7 @@ try {
   await b.locator("#sync-url").fill("localhost:1");
   await b.locator("#sync-code").fill(code);
   await b.getByRole("button", { name: "Activer", exact: true }).click();
-  assert.equal(await b.evaluate(() => JSON.parse(localStorage.getItem("academie.sync.v1")).url), "https://localhost:1");
+  assert.equal(await b.evaluate(() => JSON.parse(localStorage.getItem("academie.sync.v1")).url), "http://localhost:1");
   await b.getByText(/injoignable|indisponible|Erreur|Failed/i).first().waitFor({ timeout: 20000 });
   await b.getByRole("button", { name: "Désactiver sur cet appareil" }).click();
   await b.locator("#sync-url").fill("http://localhost:4180");
@@ -81,7 +82,7 @@ try {
   // Hors ligne : l'app reste utilisable, aucun plantage.
   await b.context().setOffline(true);
   await b.getByRole("button", { name: "Synchroniser maintenant" }).click();
-  await b.getByRole("heading", { name: "Synchronisation chiffrée" }).waitFor();
+  await b.getByRole("heading", { name: "Reprendre sur un autre appareil" }).waitFor();
   // Désactivation locale
   await b.context().setOffline(false);
   await b.getByRole("button", { name: "Désactiver sur cet appareil" }).click();

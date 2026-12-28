@@ -1,35 +1,50 @@
-# Synchronisation chiffrée entre appareils (v0.15)
+# Reprendre sur un autre appareil (v0.25)
 
-Facultative, **désactivée par défaut**. Sans elle, l'application reste 100 % locale. Avec elle, la
-progression est chiffrée sur l'appareil puis déposée sur un petit service que vous hébergez vous-même.
+Facultatif, **désactivé par défaut**. Sans cela, l'application reste entièrement locale. Une fois activé, toute la
+partie est chiffrée sur l'appareil puis déposée sur un service que la famille héberge : un NAS (recommandé à la maison)
+ou un service Cloudflare.
 
-## Ce qui quitte l'appareil
-- Uniquement un texte chiffré (AES-256-GCM) et un identifiant opaque dérivé du code famille.
-- Le **code famille** (20 caractères, ~100 bits) ne quitte jamais l'appareil ; il est dérivé par PBKDF2-SHA-256
-  (200 000 itérations) en un identifiant (64 hex) et une clé. L'identifiant ne permet pas de retrouver la clé.
-- Le service ne peut lire ni le prénom, ni les réponses, ni les étoiles. Il connaît seulement la taille et l'heure d'écriture.
-- Qui détient le code peut lire et écrire : ne le publiez pas. Perdre le code = impossible de déchiffrer (l'export JSON reste la sauvegarde de secours).
+## Installer sur un NAS Synology (à la maison, rien n'est ouvert sur Internet)
+1. Centre de paquets : installer **Web Station** et **PHP 8** (7.4 au minimum). Un dossier partagé `web` apparaît.
+2. Web Station, portail de services web : modifier le serveur par défaut et choisir le profil **PHP 8**.
+3. File Station : copier `nas/academie-sync.php` dans le dossier `web`.
+4. File Station : clic droit sur `web`, Propriétés, Permission, ajouter le groupe `http` en lecture et écriture.
+5. Ouvrir `http://ADRESSE-DU-NAS/academie-sync.php`. La page affiche « Tout est prêt » ou explique ce qui manque.
+6. Dans l'application : espace parent, *Réglages*, *Reprendre sur un autre appareil*. Coller cette adresse, créer un code, activer.
+7. *Copier le lien*, puis l'ouvrir sur l'autre appareil.
 
-## Déployer le service (une fois, gratuit)
-1. Compte Cloudflare gratuit → *Workers & Pages* → *KV* → créer un espace nommé `academie-sync`, copier son ID.
-2. Dans `worker/wrangler.toml`, remplacer `REMPLACER_PAR_L_ID_DU_KV` par cet ID.
-3. `cd worker && npx wrangler deploy` (connexion au compte demandée). L'adresse affichée ressemble à
-   `https://academie-sync.<compte>.workers.dev`.
-4. Facultatif : variable `ALLOW_ORIGIN = https://ness945.github.io` pour n'accepter que l'application.
+Réserver l'adresse du NAS dans la box évite qu'elle change. Ne pas rediriger de port vers le NAS : ce n'est pas utile.
 
-## Utiliser
-Espace parent → *Synchronisation chiffrée* : saisir l'adresse, **Créer un code** (le noter), **Activer**.
-Sur chaque autre appareil : même adresse, même code. L’envoi est automatique : 4 s après chaque réponse, et tout de suite à la fin d’une mission. La réception se fait au lancement, au retour sur l’app, au retour du réseau et toutes les 60 s (page visible, hors séance). Le pied de page affiche « ☁️ Synchronisé à … ». Hors ligne, rien ne change : la reprise est automatique.
+### Navigateurs
+Le site est en `https`, le NAS en `http`. Chrome (ordinateur et Android, version 142 ou plus récente) l'accepte pour une
+adresse privée (`192.168.…`, `10.…`, `172.16` à `172.31`, `….local`) après une demande d'autorisation « réseau local ».
+Safari et Firefox peuvent refuser. Une adresse `https://` avec un certificat valide fonctionne partout.
+
+## Ce qui est transmis
+Toute la sauvegarde `academie.save.v2` : réponses, missions en pause, poésie, devoirs, thèmes imposés, cahier, royaume,
+village, jeux de mots, réglages et code parent. Restent propres à chaque appareil : une manche de mini-jeu en cours et une saisie non enregistrée.
+- Le service ne reçoit qu'un texte chiffré (AES-256-GCM) et un identifiant dérivé du **code famille** (PBKDF2, 200 000 itérations).
+- Le code famille ne part jamais vers le service. Qui le détient peut lire et écrire. Perdu, il rend la sauvegarde du service illisible.
+- Le lien de l'autre appareil contient le code après `#`, partie qui n'est jamais envoyée au serveur.
+
+## Quand
+Envoi 4 s après chaque changement et dès la fin d'une mission. Réception au lancement, au retour sur l'application, au retour du
+réseau et toutes les 60 s ; elle s'applique sur l'accueil, la révision imposée et l'espace parent, jamais pendant une question.
+Loin de la maison, tout reste sur l'appareil et part au prochain contact avec le NAS.
 
 ## Fusion
-La sauvegarde la plus avancée (aventures, réponses, objets ; à égalité la plus récente) sert de base, mais on ne perd jamais :
-- l'historique de réponses (union, 1000 dernières),
-- les preuves par notion (la notion la plus récemment travaillée est conservée),
-- les aventures terminées, les objets possédés (réserve + boutique de la chambre).
-Limite connue : si les deux appareils jouent *en même temps* avant de se synchroniser, les étoiles/graines
-et l'état du jardin suivent l'appareil le plus récent. Une fusion qui produirait une sauvegarde invalide est
-abandonnée au profit de la version la plus récente. Une synchro n'est jamais appliquée pendant une séance en cours.
+Chaque appareil retient l'état commun du dernier échange (`academie.sync.memo.v1`).
+- Un seul appareil a changé une donnée : son choix est gardé. Étoiles, graines, pièces et expérience s'additionnent.
+- Réponses, preuves, aventures et objets sont toujours réunis. Devoirs, poésie et thèmes imposés suivent la dernière décision du parent.
+- La même mission reprise ailleurs garde sa position la plus avancée ; terminée, elle ne revient pas.
+- Les deux appareils ont changé la même donnée : la sauvegarde la plus avancée l'emporte.
+- Premier échange, ou service réinitialisé : fusion prudente, la sauvegarde la plus avancée sert de base.
+
+Le NAS garde une copie par jour pendant 14 jours dans `academie-donnees/copies`.
+
+## Variante Cloudflare
+`worker/` : créer un espace KV, mettre son ID dans `wrangler.toml`, puis `npx wrangler deploy`. Variable facultative `ALLOW_ORIGIN`.
 
 ## Tests
-`tests/sync.test.js` (chiffrement, fusion, service simulé de bout en bout, refus de conflit) et
-`tests/sync-browser.mjs` (deux profils, vrai service local, hors ligne, désactivation).
+`tests/sync.test.js`, `tests/sync-merge.test.js` (deux appareils, réponse perdue, vrai service PHP) et les parcours
+`sync-browser`, `sync-results-browser`, `imposed-browser`.

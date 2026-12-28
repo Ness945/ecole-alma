@@ -91,6 +91,7 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="progress"]').click();
   await page.locator(".follow-report").waitFor();
   for (const t of ["À faire ensemble cette semaine", "Évolution par notion", "Erreurs qui reviennent", "Temps et concentration", "Dernières missions"])
     assert.ok(await page.getByRole("heading", { name: new RegExp(t) }).count(), t);
@@ -116,6 +117,7 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="progress"]').click();
   await page.locator(".follow-report").waitFor();
   await context.setOffline(false);
   assert.deepEqual(errors, []);

@@ -116,8 +116,10 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="progress"]').click();
   await page.getByText("Cette semaine", { exact: true }).waitFor();
   assert.ok(await page.locator(".week-bars div").count() === 7);
+  await page.locator('[data-tab="settings"]').click();
   await page.locator("#length").selectOption("5");
   await page.locator("#slow").check();
   await page.locator("#textsize").check();

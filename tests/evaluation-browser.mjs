@@ -90,6 +90,7 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+  await page.locator('[data-tab="progress"]').click();
   await page.locator(".week-report").waitFor();
   for (const t of [/Rapport de la semaine/i, /Trois forces/i, /À renforcer/i, /À faire à la maison/i, /Carte des petits pouvoirs/i])
     assert.ok((await page.locator("body").innerText()).match(t), String(t));

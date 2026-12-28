@@ -3,6 +3,7 @@ import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, wr
 import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
 import { lunaShows } from './luna-shows.js';
+import { impose, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
 import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
 import {
   marketView,
@@ -87,7 +88,7 @@ import { followupView } from "./followup.js";
 import { bilanView, bilanFinish, bilanTeaser, evaluationParentView, generalFinish, conjugationTeaser } from "./evaluation-ui.js";
 import { tierFor, batchById, recordAssessment, outcomeOf, weakQueue, mixQueue } from "./evaluation.js";
 import { generalQueue, conjugationQueue, personalizedQueue, probeTier, personFor, completePlacement, tierLabel, TIERED } from "./progression.js";
-import { syncOnce, readConfig, writeConfig, newCode, codeValid, normalizeCode } from "./sync.js";
+import { syncOnce, readConfig, writeConfig, newCode, codeValid, normalizeCode, serviceUrl, isHome, linkFor, readLink } from "./sync.js";
 import { subjects, lessonActivity, lessonIntro } from "./lessons.js";
 import {
   stages,
@@ -122,6 +123,9 @@ let state,
   picked = "flower",
   lessonId = null,
   parentUnlocked = false,
+  parentTab = "review",
+  imposedDraft = null,
+  rescue = null,
   poemGame = null,
   poemDraft = null,
   play = null,
@@ -162,19 +166,25 @@ async function runSync(manual = false) {
   syncBusy = true;
   const started = state.modified || 0;
   try {
-    const r = await syncOnce(state, config);
-    if (r.changed && (state.modified || 0) === started && !state.session && ["home", "parent"].includes(route)) {
-      state = r.state;
+    const local = state;
+    const r = await syncOnce(local, config, undefined, readMemo(), keepMemo);
+    // Une mission en pause sur l'accueil peut recevoir la suite jouée ailleurs ; jamais pendant qu'on y répond.
+    // Un simple changement de page garde le même état : seule une nouvelle réponse reporte l'échange.
+    const apply = r.changed && state === local && (state.modified || 0) === started && ["home", "parent", "imposed", "link"].includes(route);
+    if (apply) state = r.state;
+    r.settle(apply || !r.changed);
+    if (apply) {
       upgradeDiscovery(state);
       save(localStorage, state);
+      if (["home", "imposed"].includes(route)) render();
       // Garder les résultats dépliés et les champs en cours : le prochain
       // changement de page affichera les données reçues.
     }
-    config.last = Date.now();
-    writeConfig(localStorage, config);
+    // Désactivée entre-temps : on ne la rallume pas.
+    if (readConfig(localStorage)?.code === config.code) writeConfig(localStorage, { ...config, last: Date.now() });
     syncStatus = "Synchronisé à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
   } catch (err) {
-    syncStatus = /Failed to fetch|aborted|timed out|NetworkError|Load failed/i.test(err.message) ? "Serveur injoignable pour le moment." : err.message;
+    syncStatus = /Failed to fetch|aborted|timed out|NetworkError|Load failed/i.test(err.message) ? (isHome(config.url) ? "NAS injoignable pour le moment : la progression reste sur cet appareil et partira au prochain contact." : "Serveur injoignable pour le moment.") : err.message;
   } finally {
     syncBusy = false;
     if (syncAgain) {
@@ -184,16 +194,48 @@ async function runSync(manual = false) {
     document.querySelectorAll("[data-sync-status]").forEach(el => { el.textContent = syncStatus; });
   }
 }
+const MEMO_KEY = "academie.sync.memo.v1";
+function readMemo() {
+  try {
+    return JSON.parse(localStorage.getItem(MEMO_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+const keepMemo = (memo) => localStorage.setItem(MEMO_KEY, JSON.stringify(memo));
+function connect(url, code) {
+  const old = readConfig(localStorage);
+  if (old?.url !== url || normalizeCode(old.code) !== normalizeCode(code)) localStorage.removeItem(MEMO_KEY);
+  writeConfig(localStorage, { url, code: normalizeCode(code).match(/.{1,5}/g).join("-") });
+  syncStatus = "Synchronisation en cours…";
+}
+let incoming = null;
+// Le lien reçu est lu puis retiré de l'adresse, pour que le code famille n'y reste pas.
+function takeLink() {
+  if (!location.hash.startsWith("#relier=")) return false;
+  incoming = readLink(location.hash);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (incoming) route = "link";
+  else toast("Ce lien est incomplet. Copiez-le de nouveau depuis l’autre appareil.");
+  return Boolean(incoming);
+}
+takeLink();
+window.addEventListener("hashchange", () => takeLink() && render());
+function linkPage() {
+  if (!incoming) return home();
+  return page("Relier cet appareil", `<section class="panel"><h2>Retrouver la même partie ici ?</h2><p>Cet appareil et les autres garderont la même progression, grâce au service <strong>${esc(new URL(incoming.url).host)}</strong>. Rien de ce qui a déjà été fait ici ne sera perdu.</p>${isHome(incoming.url) ? "<p>Restez connecté au Wi-Fi de la maison. Si le navigateur demande l’accès aux appareils du réseau local, choisissez « Autoriser ».</p>" : ""}<div class="row">${button("Relier cet appareil", "link-accept", "primary")}${button("Annuler", "link-cancel")}</div></section>`);
+}
 function syncPanel() {
   const c = readConfig(localStorage);
   const body = c
-    ? `<p>Synchronisation <strong>active</strong>. <span data-sync-status role="status">${esc(syncStatus || (c.last ? "Dernier échange réussi : " + new Date(c.last).toLocaleString("fr-FR") + "." : ""))}</span></p><p class="sub">Code famille : <strong>${c.code}</strong> — à saisir sur l’autre appareil.</p><div class="actions">${button("Synchroniser maintenant", "sync-now", "ghost")}${button("Désactiver sur cet appareil", "sync-off", "ghost")}</div>`
-    : `<p>Retrouvez la même progression sur tous les appareils. La sauvegarde est <strong>chiffrée sur l’appareil</strong> avant l’envoi : le serveur ne voit que du texte illisible. Facultatif, désactivé par défaut.</p><label>Adresse du service<input id="sync-url" type="url" placeholder="https://academie-sync.votre-compte.workers.dev" autocomplete="off"></label><label>Code famille<input id="sync-code" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"></label><p class="sub">Premier appareil : appuyez sur « Créer un code » et notez-le. Autres appareils : saisissez le même code.</p><div class="actions">${button("Créer un code", "sync-gen", "ghost")}${button("Activer", "sync-on")}</div>`;
-  return `<section class="panel"><p class="eyebrow">Plusieurs appareils</p><h2>Synchronisation chiffrée</h2>${body}</section>`;
+    ? `<p>La reprise est <strong>active</strong>. <span data-sync-status role="status">${esc(syncStatus || (c.last ? "Dernier échange réussi : " + new Date(c.last).toLocaleString("fr-FR") + "." : ""))}</span></p><h3>Ajouter un autre appareil</h3><p>Envoyez-vous ce lien, puis ouvrez-le sur l’autre appareil. Il contient votre code famille : ne le partagez pas en dehors de la famille.</p><div class="row">${button("Copier le lien", "sync-link", "primary")}</div><p class="sub">Ou saisissez là-bas l’adresse <strong>${esc(c.url)}</strong> et le code famille <strong>${esc(c.code)}</strong>. Notez ce code : sans lui, la sauvegarde du service est illisible.</p><div class="row">${button("Synchroniser maintenant", "sync-now", "ghost")}${button("Désactiver sur cet appareil", "sync-off", "ghost")}</div>`
+    : `<p>Tout ce que fait votre enfant se retrouve sur ses autres appareils : missions, poésie, devoirs, thèmes imposés, cahier, royaume et réglages. La sauvegarde est <strong>chiffrée sur l’appareil</strong> avant d’être envoyée sur votre NAS.</p><label>Adresse du service<input id="sync-url" type="text" inputmode="url" placeholder="http://192.168.1.20/academie-sync.php" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Code famille<input id="sync-code" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"></label><p class="sub">Premier appareil : appuyez sur « Créer un code » et notez-le. Autres appareils : saisissez le même code. Si le navigateur demande l’accès au réseau local, choisissez « Autoriser ».</p><div class="row">${button("Créer un code", "sync-gen", "ghost")}${button("Activer", "sync-on")}</div>`;
+  return `<section class="panel settings"><p class="eyebrow">Plusieurs appareils</p><h2>Reprendre sur un autre appareil</h2>${body}</section>`;
 }
 function persist() {
   try {
     if (fatal) return false;
+    settleImposed(state);
     state.modified = Date.now();
     save(localStorage, state);
     syncSoon();
@@ -254,7 +296,7 @@ function header() {
   return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}${resources()}<button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
 }
 function footer() {
-  return `<footer class="footer"><span>À petits pas, de grandes découvertes. <br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Synchronisation chiffrée active.") : "Progression enregistrée sur cet appareil."}</span>${atHome() ? "" : `<div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div>`}</footer>`;
+  return `<footer class="footer"><span>À petits pas, de grandes découvertes. <br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Reprise active sur les autres appareils.") : "Progression enregistrée sur cet appareil."}</span>${atHome() ? "" : `<div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div>`}</footer>`;
 }
 function page(title, body) {
   return `<main class="page"><div class="page-head">${button("←", DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"`)}<h1>${title}</h1></div>${body}</main>`;
@@ -262,7 +304,21 @@ function page(title, body) {
 import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
 import { coach, mountCoach, mountRoom } from "./manipulation.js";
 
-const home = () => gardenHome(state);
+const locked = () => !fatal && pending(state).length > 0;
+// Ce qui reste ouvert pendant une révision imposée : l'accueil, la révision, ses leçons et l'espace parent.
+function allowedWhileLocked() {
+  if (["home", "imposed", "parent", "discovery-parent", "link"].includes(route)) return true;
+  if (route === "lesson") return pending(state).some((i) => i.skills.includes(lessonId));
+  return route === "mission" && Boolean(state.session?.imposed);
+}
+function startImposed() {
+  if (state.session && !state.session.imposed) state.session = null;
+  if (state.session) return go("mission");
+  const queue = imposedQueue(state, state.settings.length ?? 12);
+  if (!queue.length) return go("home");
+  start("normal", null, 5, queue);
+}
+const home = () => gardenHome(state, locked());
 const kingdom = () => page("Mon royaume", kingdomView(state, townLinks(state)));
 const adventures = () => page("Mon aventure", storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
 function questionOptions(s) {
@@ -318,6 +374,7 @@ function clearing() {
   );
 }
 function start(mode = "normal", id = null, count = 5, forced = null) {
+  if (locked() && !forced) return startImposed();
   if (state.session) {
     route = "mission";
     render();
@@ -356,6 +413,7 @@ function start(mode = "normal", id = null, count = 5, forced = null) {
     confidence: "",
     answered: false,
     order: [],
+    ...(locked() ? { imposed: true } : {}),
   };
   persist();
   go("mission");
@@ -389,7 +447,7 @@ function lesson() {
   const seen = state.skills[lessonId].status === "seen";
   return page(
     skill.name,
-    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
+    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${locked() ? button("Retour à ma révision →", "imposed-start", "primary") : button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session && !locked() ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
   );
 }
 function bookPage() {
@@ -597,6 +655,10 @@ function next() {
   if (done) celebrate(true);
   scrollTo({ top: 0, behavior: "instant" });
 }
+function imposedFinish() {
+  const left = pending(state);
+  return `<section class="panel celebration"><div class="emoji">${left.length ? "🌱" : "🏆"}</div><h1>${left.length ? "Tu avances bien !" : "Révision validée !"}</h1><p>${left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout ton royaume est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length ? "secondary" : "primary")}</p></section>`;
+}
 function finish() {
   if (state.session.mode === "general") return page("Bilan général terminé !", generalFinish(state));
   if (state.session.mode === "bilan") return page("Série terminée !", bilanFinish(state, state.session));
@@ -611,7 +673,7 @@ function finish() {
   }
   return page(
     "Une aventure de plus !",
-    `<section class="panel celebration"><div class="emoji">🌟</div><h1>Ton royaume a grandi.</h1><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
+    state.session.imposed ? imposedFinish() : `<section class="panel celebration"><div class="emoji">🌟</div><h1>Ton royaume a grandi.</h1><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
   );
 }
 function garden() {
@@ -736,7 +798,7 @@ function adventureReport() {
 function gatePanel() {
   return page(
     "Espace parent",
-    `<section class="panel"><h2>Cette porte est pour les grands.</h2><p>Pour ouvrir les réglages, combien font 7 × 8 ?</p><form id="gate-form" class="answer"><label class="sr-only" for="gate">Réponse du parent</label><input id="gate" inputmode="numeric" maxlength="3"><button class="primary">Ouvrir</button></form><p class="sub">Protection contre les clics accidentels, pas un contrôle d’accès sécurisé.</p></section>`,
+    `<section class="panel"><h2>Cette porte est pour les grands.</h2><p>${state.settings.pin && !rescue ? "Entrez votre code parent à quatre chiffres." : rescue ? `Code oublié : combien font ${rescue[0]} × ${rescue[1]} ?` : "Pour ouvrir les réglages, combien font 7 × 8 ?"}</p><form id="gate-form" class="answer"><label class="sr-only" for="gate">Réponse du parent</label><input id="gate" inputmode="numeric" maxlength="4" autocomplete="off"><button class="primary">Ouvrir</button></form>${state.settings.pin && !rescue ? button("J’ai oublié le code", "pin-rescue", "quiet small") : ""}<p class="sub">Protection contre les clics accidentels, pas un contrôle d’accès sécurisé.</p></section>`,
   );
 }
 function discoveryParentPage() {
@@ -755,9 +817,7 @@ function parent() {
   if (!parentUnlocked) return gatePanel();
   const recent = state.history.slice(-12),
     touched = [...new Set(recent.map((e) => e.skill))];
-  return page(
-    "L’espace parent",
-    `<section class="panel"><p class="eyebrow">Le carnet de voyage</p><h2>${state.completed.length} aventures, à son rythme.</h2><p>Les étoiles récompensent la participation. La maîtrise repose sur des preuves distinctes et espacées ; les notions non abordées ne sont jamais des faiblesses.</p>${
+  const summary = `<section class="panel"><p class="eyebrow">Le carnet de voyage</p><h2>${state.completed.length} aventures, à son rythme.</h2><p>Les étoiles récompensent la participation. La maîtrise repose sur des preuves distinctes et espacées ; les notions non abordées ne sont jamais des faiblesses.</p>${
       touched
         .map((id) => {
           const s = state.skills[id];
@@ -765,7 +825,9 @@ function parent() {
         })
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"
-    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${homeworkParentPanel(state)}${poemParentPanel(state, poemDraft)}${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
+    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>`;
+  const settings = `<section class="panel settings"><h2>Code parent</h2><p>${state.settings.pin ? "Votre code à quatre chiffres protège cet espace." : "Pour l’instant, cet espace s’ouvre avec un calcul. Choisissez un code que votre enfant ne connaît pas."}</p><form id="pin-form"><label>${state.settings.pin ? "Nouveau code" : "Code"} (4 chiffres) <input name="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="primary">Enregistrer</button> ${state.settings.pin ? button("Retirer le code", "pin-clear", "small", 'type="button"') : ""}</form></section><section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section>`;
+  const lessons = () => `<h2>Notions et prérequis</h2><div class="parent-grid">${skills
       .map((s) => {
         const p = state.skills[s.id];
         return `<section class="skill-row"><div class="skill-top"><h3>${s.icon} ${s.name}</h3><select data-status="${s.id}" aria-label="Statut scolaire : ${s.name}" ${state.session ? "disabled" : ""}>${[
@@ -796,10 +858,20 @@ function parent() {
       })
       .join(
         "",
-      )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`,
-  );
+      )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`;
+  const tabs = {
+    review: () => imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + poemParentPanel(state, poemDraft) + parentPlanner(state),
+    progress: () => summary + weekPanel() + evaluationParentView(state) + followupView(state) + discoveryParentSummary(state) + adventureReport() + learningReport(state),
+    lessons,
+    settings: () => syncPanel() + settings,
+  };
+  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["review", "À réviser"], ["progress", "Ses progrès"], ["lessons", "Les leçons"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav>${tabs[parentTab]()}`);
 }
 function render() {
+  if (locked() && !allowedWhileLocked()) {
+    route = "imposed";
+    toast("Termine d’abord ta révision, et tout s’ouvrira.");
+  }
   document.body.classList.toggle("no-motion", !state.settings.motion);
   document.body.classList.toggle("at-home", atHome());
   document.body.classList.toggle("text-large", state.settings.textSize === "large");
@@ -813,6 +885,8 @@ function render() {
     body =
       {
         home,
+        link: linkPage,
+        imposed: () => (locked() ? page("Ma révision", imposedChildView(state)) : home()),
         kingdom,
         adventures,
         "wish-shop": () => page("Mon souhait", wishShop(state)),
@@ -900,6 +974,7 @@ function go(to) {
     delete state.newRoomGift;
     persist();
   }
+  if (!["parent", "discovery-parent"].includes(to)) parentUnlocked = false;
   if(to!=="village"&&to!=="pal")resetTown();
   route = to;
   render();
@@ -1009,6 +1084,34 @@ app.addEventListener("click", (e) => {
       ? state.homework?.items.some((i) => i.skill === id) && state.skills[id].status === "seen" ? Array(6).fill(id) : []
       : repairQueue(state, a === "notebook-start" ? id : null);
     return queue.length ? start("normal", null, 5, queue) : go("missions");
+  }
+  if (a === "parent-tab") {
+    parentTab = b.dataset.tab;
+    render();
+    return app.querySelector(`[data-tab="${parentTab}"]`)?.focus({ preventScroll: true });
+  }
+  if (a === "pin-rescue") {
+    const [x, y] = crypto.getRandomValues(new Uint8Array(2));
+    rescue = [13 + (x % 6), 14 + (y % 5)];
+    return render();
+  }
+  if (a === "pin-clear") {
+    delete state.settings.pin;
+    persist();
+    return render();
+  }
+  if (a === "imposed") return go("imposed");
+  if (a === "imposed-next") {
+    state.session = null;
+    return startImposed();
+  }
+  if (a === "imposed-start") return startImposed();
+  if (a === "imposed-lift") {
+    if (!parentUnlocked) return;
+    liftImposed(state, b.dataset.theme);
+    persist();
+    toast("C’est enregistré.");
+    return render();
   }
   if (a === "homework-remove") {
     removeHomework(state, b.dataset.id);
@@ -1810,18 +1913,31 @@ app.addEventListener("click", (e) => {
     return;
   }
   if (a === "sync-on") {
-    let url = document.querySelector("#sync-url").value.trim().replace(/\/+$/, "");
-    // L'adresse affichée par le navigateur n'a souvent pas son « https:// » : on l'ajoute.
-    if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+    const url = serviceUrl(document.querySelector("#sync-url").value);
     const code = document.querySelector("#sync-code").value;
-    if (!/^https:\/\/[^\s]+$/.test(url) && !/^http:\/\/localhost[:/]/.test(url)) return toast("Adresse du service invalide (https://…).");
+    if (!url) return toast("Adresse non reconnue. Exemple : http://192.168.1.20/academie-sync.php");
     if (!codeValid(code)) return toast("Code famille trop court : utilisez « Créer un code ».");
-    const c = normalizeCode(code).match(/.{1,5}/g).join("-");
-    writeConfig(localStorage, { url, code: c });
-    syncStatus = "Synchronisation en cours…";
+    connect(url, code);
     render();
     runSync(true);
     return;
+  }
+  if (a === "sync-link") {
+    const link = linkFor(location.href, readConfig(localStorage));
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast("Lien copié. Ouvrez-le sur l’autre appareil."), () => toast("La copie a été refusée. Utilisez l’adresse et le code."));
+    else toast("La copie est indisponible ici. Utilisez l’adresse et le code.");
+    return;
+  }
+  if (a === "link-accept") {
+    connect(incoming.url, incoming.code);
+    incoming = null;
+    go("home");
+    runSync(true).then(() => toast(syncStatus));
+    return;
+  }
+  if (a === "link-cancel") {
+    incoming = null;
+    return go("home");
   }
   if (a === "sync-now") {
     syncStatus = "Synchronisation en cours…";
@@ -1831,6 +1947,7 @@ app.addEventListener("click", (e) => {
   }
   if (a === "sync-off") {
     writeConfig(localStorage, null);
+    localStorage.removeItem(MEMO_KEY);
     syncStatus = "";
     render();
     toast("Synchronisation désactivée sur cet appareil.");
@@ -1846,6 +1963,16 @@ app.addEventListener("submit", (e) => {
   if (e.target.id === "answer-form")
     answer(document.querySelector("#answer-input").value);
   if (e.target.id === "disc-form") discoverySubmit(discoveryCtx());
+  if (e.target.id === "imposed-form") {
+    const problem = impose(state, imposedDraft ?? {});
+    if (problem) return toast(problem);
+    // La mission en cours laisse la place ; les réponses déjà données restent dans l'historique.
+    if (state.session && !state.session.imposed) state.session = null;
+    imposedDraft = null;
+    if (persist()) toast("Le thème est imposé. Le reste s’ouvrira quand il sera validé.");
+    render();
+    return;
+  }
   if (e.target.id === "homework-form") {
     const problem = addHomework(state, Object.fromEntries(new FormData(e.target)));
     if (problem) return toast(problem);
@@ -1862,9 +1989,18 @@ app.addEventListener("submit", (e) => {
     render();
     return;
   }
+  if (e.target.id === "pin-form") {
+    const pin = new FormData(e.target).get("pin").trim();
+    if (!/^\d{4}$/.test(pin)) return toast("Le code doit avoir quatre chiffres.");
+    state.settings.pin = pin;
+    if (persist()) toast("Le code parent est enregistré.");
+    render();
+    return;
+  }
   if (e.target.id === "gate-form") {
-    if (document.querySelector("#gate").value.trim() === "56") {
+    if (document.querySelector("#gate").value.trim() === (rescue ? String(rescue[0] * rescue[1]) : state.settings.pin ?? "56")) {
       parentUnlocked = true;
+      rescue = null;
       render();
     } else toast("Ce n’est pas la réponse attendue. Demande à un adulte.");
   }
@@ -1900,6 +2036,16 @@ app.addEventListener("change", async (e) => {
     persist();
     render();
   }
+  if (e.target.form?.id === "imposed-form") {
+    const data = new FormData(e.target.form), theme = data.get("theme");
+    imposedDraft = theme !== imposedDraft?.theme
+      ? { theme, skills: [...(themeOf(theme)?.skills ?? [])].filter((id) => state.skills[id].status !== "not_seen"), goal: imposedDraft?.goal ?? 3 }
+      : { theme, skills: data.getAll("skills"), goal: Number(data.get("goal")) };
+    const { name, value } = e.target;
+    render();
+    app.querySelector(`#imposed-form [name="${name}"]${name === "skills" ? `[value="${value}"]` : ""}`)?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.id === "motion") {
     state.settings.motion = e.target.checked;
     persist();
@@ -1933,6 +2079,8 @@ app.addEventListener("change", async (e) => {
         return;
       download(JSON.stringify(state, null, 2), "academie-avant-import.json");
       state = imported;
+      // La sauvegarde importée ne descend pas du dernier échange.
+      localStorage.removeItem(MEMO_KEY);
       upgradeDiscovery(state);
       resetDiscoveryScreen();
       persist();
@@ -1946,7 +2094,7 @@ app.addEventListener("change", async (e) => {
 render();
 if (readConfig(localStorage)) runSync();
 // Récupère aussi ce qu'un autre appareil a envoyé (toutes les 60 s, page visible seulement).
-setInterval(() => document.visibilityState === "visible" && !state.session && syncSoon(100), 60000);
+setInterval(() => document.visibilityState === "visible" && syncSoon(100), 60000);
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncSoon(500));
 window.addEventListener("online", () => syncSoon(500));
 app.addEventListener(
