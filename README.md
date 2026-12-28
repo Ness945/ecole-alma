@@ -46,7 +46,7 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 - Royaume en perspective et avatar en SVG local, Luna, aventure du pont et quatre pièces accessibles progressivement.
 - Missions de 12 défis, mini-missions/découvertes de 5 défis, prolongées au besoin dans une limite de 16 défis ; durée variable, aucun chronomètre imposé.
-- 88 notions avec leçons (mathématiques 31, français 26, questionner le monde 18, anglais 8, vivre ensemble 5), dont : ajout des centaines, comparaisons, compléments, doubles/moitiés, monnaie, heures/demi-heures, formes, verbe, sujet, présent des verbes réguliers en -er, être, avoir, jours/mois et nombres anglais.
+- 89 notions avec leçons (mathématiques 31, français 27, questionner le monde 18, anglais 8, vivre ensemble 5), dont : ajout des centaines, comparaisons, compléments, doubles/moitiés, monnaie, heures/demi-heures, formes, verbe, sujet, présent des verbes réguliers en -er, être, avoir, jours/mois et nombres anglais.
 - Compréhension : 24 courts textes ; problèmes : six modèles à valeurs variables ; phrases : 12 exemples. Les nouvelles missions évitent les 20 derniers exemples de la notion lorsque la banque le permet. Voir [le contenu et ses limites](docs/CONTENT.md).
 - Choix, saisie courte, manipulation des dizaines/unités et reconstruction de phrases au toucher ou au clavier.
 - Consignes vocales, indices, « Je ne sais pas », confiance facultative, corrections expliquées et proposition de pause.

@@ -2,12 +2,14 @@
 // Devoirs : leçons choisies par le parent, avec une date facultative.
 import { skills } from "./content.js";
 export const REPAIRS = 2;
+// Une page réparée est vérifiée quelques jours plus tard : une réussite sans aide montre que c'est retenu.
+export const CHECK_AFTER = 3 * 864e5;
 export const HOMEWORK_GOAL = 5;
 const skillOf = (id) => skills.find((s) => s.id === id);
 const solo = (e) => e.correct && !e.assisted && !e.skip;
 // Une notion entre dans le cahier après une erreur et en sort après deux réussites sans aide, sur des exemples différents.
-export function notebook(state) {
-  const pages = new Map(), repaired = new Set();
+export function notebook(state, now = Date.now()) {
+  const pages = new Map(), repaired = new Map();
   for (const e of state.history) {
     if (!skillOf(e.skill)) continue;
     const page = pages.get(e.skill);
@@ -16,21 +18,32 @@ export function notebook(state) {
       if (e.prompt && e.expected) mistakes.push({ prompt: e.prompt, answer: e.skip ? "" : (e.answer ?? ""), expected: e.expected });
       pages.set(e.skill, { skill: e.skill, at: e.at, good: [], count: (page?.count ?? 0) + 1, mistakes: mistakes.slice(-2) });
       repaired.delete(e.skill);
+    } else if (!page && solo(e) && repaired.has(e.skill)) {
+      const r = repaired.get(e.skill);
+      if (e.at - r.at >= CHECK_AFTER) r.kept = true;
     } else if (page && solo(e) && !page.good.includes(e.fingerprint)) {
       page.good.push(e.fingerprint);
       if (page.good.length >= REPAIRS) {
         pages.delete(e.skill);
-        repaired.add(e.skill);
+        repaired.set(e.skill, { at: e.at, kept: false });
       }
     }
   }
+  const open = (id) => state.skills[id]?.status === "seen";
   const list = [...pages.values()]
-    .filter((p) => state.skills[p.skill]?.status === "seen")
+    .filter((p) => open(p.skill))
     .sort((a, b) => b.count - a.count || b.at - a.at);
-  return { pages: list, repaired: [...repaired] };
+  const fixed = [...repaired].filter(([id]) => open(id));
+  return {
+    pages: list,
+    repaired: fixed.map(([id]) => id),
+    checks: fixed.filter(([, r]) => !r.kept && now - r.at >= CHECK_AFTER).map(([id]) => id),
+    kept: fixed.filter(([, r]) => r.kept).map(([id]) => id),
+  };
 }
 // Jusqu'à trois notions alternées : assez pour réparer sans lasser.
 export function repairQueue(state, id = null) {
+  if (id && notebook(state).checks.includes(id)) return [id, id];
   if (id) return notebook(state).pages.some((p) => p.skill === id) ? Array(4).fill(id) : [];
   const ids = notebook(state).pages.slice(0, 3).map((p) => p.skill);
   return ids.length ? Array.from({ length: ids.length * 2 }, (_, i) => ids[i % ids.length]) : [];
@@ -102,21 +115,28 @@ export function homeworkPanel(state) {
     .join("")}</section>`;
 }
 export function notebookCard(state) {
-  const n = notebook(state).pages.length;
+  const { pages, checks } = notebook(state), n = pages.length;
+  if (!n && checks.length)
+    return `<section class="words-banner notebook-banner"><span aria-hidden="true">🌟</span><div><p class="eyebrow">MON CAHIER À RÉPARER</p><h2>T’en souviens-tu encore ?</h2><p>Tu avais réparé une page il y a quelques jours. Montre à Luna que tu t’en souviens.</p></div>${b("Ouvrir mon cahier →", "notebook")}</section>`;
   return n
     ? `<section class="words-banner notebook-banner"><span aria-hidden="true">📔</span><div><p class="eyebrow">MON CAHIER À RÉPARER</p><h2>${n} page${n > 1 ? "s" : ""} à réparer</h2><p>Reprends ce qui était difficile. Deux réussites et la page est réparée.</p></div>${b("Ouvrir mon cahier →", "notebook")}</section>`
     : "";
 }
 export function notebookView(state) {
-  const { pages, repaired } = notebook(state);
-  if (!pages.length)
-    return `<section class="panel notebook-empty"><span aria-hidden="true">🌟</span><h2>Ton cahier est tout réparé !</h2><p>Quand un défi sera difficile, il viendra se ranger ici pour que tu puisses le reprendre.</p>${b("Retour", "missions", "", "primary")}</section>`;
+  const { pages, repaired, checks, kept } = notebook(state);
+  const review = checks.length
+    ? `<h2>T’en souviens-tu encore ?</h2><div class="notebook-pages">${checks.map((id) => `<article class="panel"><h2><span aria-hidden="true">${skillOf(id).icon}</span> ${skillOf(id).name}</h2><p>Page réparée il y a quelques jours. Une réussite sans aide, et tu gagnes ton étoile de mémoire.</p><div class="row">${b("Je vérifie", "notebook-start", `data-id="${id}"`, "primary")}</div></article>`).join("")}</div>`
+    : "";
+  const memory = kept.length ? `<p class="sub">🌟 ${kept.length} notion${kept.length > 1 ? "s" : ""} dont tu te souviens plusieurs jours après : ${kept.map((id) => skillOf(id).name).join(", ")}.</p>` : "";
+  if (!pages.length && !checks.length)
+    return `<section class="panel notebook-empty"><span aria-hidden="true">🌟</span><h2>Ton cahier est tout réparé !</h2><p>Quand un défi sera difficile, il viendra se ranger ici pour que tu puisses le reprendre.</p>${b("Retour", "missions", "", "primary")}${memory}</section>`;
+  if (!pages.length) return review + memory;
   return `<p>Se tromper aide à apprendre. Choisis une page et répare-la avec deux réussites sans aide.</p>${pages.length > 1 ? `<p>${b("Réparer plusieurs pages", "notebook-all", "", "primary")}</p>` : ""}<div class="notebook-pages">${pages
     .map((p) => {
       const s = skillOf(p.skill), m = p.mistakes.at(-1);
       return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
     })
-    .join("")}</div>${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}`;
+    .join("")}</div>${review}${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}${memory}`;
 }
 export function homeworkParentPanel(state) {
   const list = homeworkList(state), chosen = new Set(list.map((h) => h.skill)), locked = state.session && state.session.index < state.session.queue.length;

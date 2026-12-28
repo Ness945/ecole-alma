@@ -93,7 +93,7 @@ const MISSION_DIMENSIONS = {
 };
 for (const id of ["multiplication", "money", "present_er", "etre", "avoir"])
   MISSION_DIMENSIONS[id] = ["recognition", "production", "transfer"];
-for (const id of ["living", "colors", "animals", "english_numbers", "symmetry", "sentence_types", "pronoun", "homophones", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth", "matter", "electricity", "materials", "past", "space_loc", "sky", "environment", "france", "emc_rules", "emc_respect", "emc_feelings", "emc_safety", "emc_rights"])
+for (const id of ["living", "colors", "animals", "english_numbers", "symmetry", "sentence_types", "clues", "pronoun", "homophones", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth", "matter", "electricity", "materials", "past", "space_loc", "sky", "environment", "france", "emc_rules", "emc_respect", "emc_feelings", "emc_safety", "emc_rights"])
   MISSION_DIMENSIONS[id] = ["recognition"];
 export const missionDimensions = (id) => MISSION_DIMENSIONS[id] || ["recognition", "production"];
 // Réussites sans aide parmi les cinq derniers essais de chaque type demandé.
@@ -165,6 +165,10 @@ function regularPlan(state, count, now) {
   if (!pool.length) return [];
   return Array.from({ length: count }, (_, i) => pool[i % pool.length].id);
 }
+const levelOf = (s, id) =>
+  mastered(s, id) ? 5
+  : ready(s, id) ? (evidence(s, "transfer").some((e) => e.correct) ? 4 : 3)
+  : s.evidence.some((e) => e.correct && !e.assisted) ? 2 : 1;
 export function record(state, id, result, now = Date.now()) {
   const s = state.skills[id];
   // Le bilan observe sans accorder de maîtrise ni déplacer les rappels.
@@ -205,15 +209,7 @@ export function record(state, id, result, now = Date.now()) {
       s.due = now + DAY;
     }
   }
-  s.level = mastered(s, id)
-    ? 5
-    : ready(s, id)
-      ? evidence(s, "transfer").some((e) => e.correct)
-        ? 4
-        : 3
-      : s.evidence.some((e) => e.correct && !e.assisted)
-        ? 2
-        : 1;
+  s.level = levelOf(s, id);
   state.history.push({ skill: id, ...e });
   state.history = state.history.slice(-1000);
 }
@@ -312,6 +308,22 @@ export function adopt(state, id) {
   state.inventory.push(id);
   return true;
 }
+// Avant la version 0.26, le petit détective et la commande de Rose comptaient comme « Comprendre une histoire ».
+// Leurs réponses rejoignent leur propre notion ; aucune n'est perdue.
+function separateClues(raw) {
+  const wrong = (e) => typeof e?.fingerprint === "string" && /^(play:detective:|market:0:)/.test(e.fingerprint);
+  if (Array.isArray(raw.history)) for (const e of raw.history) if (e?.skill === "reading" && wrong(e)) e.skill = "clues";
+  const from = raw.skills?.reading, to = raw.skills?.clues;
+  if (!Array.isArray(from?.evidence) || !Array.isArray(to?.evidence)) return;
+  const moved = from.evidence.filter(wrong);
+  if (!moved.length) return;
+  from.evidence = from.evidence.filter((e) => !wrong(e));
+  to.evidence = [...to.evidence, ...moved].sort((a, b) => a.at - b.at).slice(-200);
+  if (to.status === "unknown") to.status = "seen";
+  if (!from.evidence.length) Object.assign(from, { due: 0, interval: 0 });
+  from.level = from.evidence.length ? levelOf(from, "reading") : 0;
+  to.level = levelOf(to, "clues");
+}
 export function validate(raw) {
   const fail = () => {
     throw Error("Sauvegarde invalide ou version non prise en charge.");
@@ -329,6 +341,7 @@ export function validate(raw) {
           interval: 0,
         };
     }
+  separateClues(raw);
   if (raw.version === 1) {
     raw = structuredClone(raw);
     if (!raw.skills || !Number.isSafeInteger(raw.stars) || raw.stars < 0)

@@ -44,8 +44,21 @@ function shuffle(list, rng) {
   }
   return out;
 }
-// Le poème découpé par quatre vers ; un vers seul rejoint le morceau précédent.
-export function stanzas(verses) {
+// Les strophes écrites par le parent, séparées par une ligne vide, sont respectées.
+// Une strophe de plus de six vers, ou un texte sans ligne vide, se travaille par quatre vers.
+export function stanzas(poem) {
+  const blocks = String(poem?.text ?? "").split(/\n[^\S\n]*\n/).map((text) => versesOf({ text })).filter((v) => v.length);
+  const out = [];
+  for (const block of blocks) {
+    const parts = block.length > (blocks.length > 1 ? 6 : 4) ? byFour(block) : [block];
+    // Un vers isolé rejoint la strophe précédente : seul, il n'a rien à remettre en ordre.
+    if (parts[0].length === 1 && out.length) out.at(-1).push(...parts.shift());
+    out.push(...parts);
+  }
+  if (out.length > 1 && out[0].length === 1) out[1].unshift(...out.shift());
+  return out;
+}
+function byFour(verses) {
   const out = [];
   for (let i = 0; i < verses.length; i += 4) out.push(verses.slice(i, i + 4));
   if (out.length > 1 && out.at(-1).length === 1) {
@@ -111,7 +124,7 @@ export function newPoemGame(state, kind, rng = Math.random) {
   if (kind === "show")
     return { ...base, verses, rounds: [0, 0.5, 1], seen: [] };
   const make = kind === "order" ? orderRound : wordsRound;
-  const all = stanzas(verses)
+  const all = stanzas(poem)
     .map((v) => make(v, rng))
     .filter(Boolean);
   if (!all.length) return null;
@@ -355,7 +368,7 @@ export function poemMenu(state) {
       ([id, g]) =>
         `<button class="poem-card" data-action="poem-start" data-game="${id}"><span aria-hidden="true">${g.icon}</span><strong>${g.title}</strong><small>${g.short}</small></button>`,
     )
-    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2><p>${versesOf(p).map(esc).join("<br>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
+    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2><p>${stanzas(p).map((s) => s.map(esc).join("<br>")).join("</p><p>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
 }
 function slot(g, i, cls = "") {
   const o = g.placed[i],
@@ -408,7 +421,7 @@ export function poemView(g) {
 export function poemParentPanel(state, draft) {
   const p = draft ?? (hasPoem(state) ? state.poem : { title: "", text: "", due: "" });
   const log = (state.poemLog ?? []).slice(-5).reverse();
-  return `<section class="panel poem-parent"><p class="eyebrow">Poésie de l’école</p><h2>La poésie à apprendre</h2><p>Copiez le texte avec un vers par ligne. Il sert aux trois jeux de « Ma poésie » et reste dans la sauvegarde.</p><form id="poem-form"><label>Titre <input name="title" type="text" maxlength="80" value="${esc(p.title)}"></label><label>À savoir pour le <input name="due" type="date" value="${esc(p.due)}"></label><label>Texte <textarea name="text" rows="9" maxlength="3000">${esc(p.text)}</textarea></label><div class="poem-actions"><button class="primary">Enregistrer la poésie</button>${hasPoem(state) ? b("Retirer cette poésie", "remove", 'type="button"') : ""}</div></form>${
+  return `<section class="panel poem-parent"><p class="eyebrow">Poésie de l’école</p><h2>La poésie à apprendre</h2><p>Copiez le texte avec un vers par ligne et une ligne vide entre les strophes. Il sert aux trois jeux de « Ma poésie » et reste dans la sauvegarde.</p><form id="poem-form"><label>Titre <input name="title" type="text" maxlength="80" value="${esc(p.title)}"></label><label>À savoir pour le <input name="due" type="date" value="${esc(p.due)}"></label><label>Texte <textarea name="text" rows="9" maxlength="3000">${esc(p.text)}</textarea></label><div class="poem-actions"><button class="primary">Enregistrer la poésie</button>${hasPoem(state) ? b("Retirer cette poésie", "remove", 'type="button"') : ""}</div></form>${
     log.length
       ? `<h3>Dernières parties</h3><ul>${log.map((e) => `<li>${new Date(e.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : ${poemGames[e.game].title}, ${esc(e.title)}. ${e.helped ? "Avec de l’aide" : e.errors ? `Sans aide, ${e.errors} essai${e.errors > 1 ? "s" : ""} à reprendre` : "Sans aide"}.</li>`).join("")}</ul><p class="sub">Pour « Le grand spectacle », l’enfant indique avoir récité : l’application n’écoute pas.</p>`
       : ""

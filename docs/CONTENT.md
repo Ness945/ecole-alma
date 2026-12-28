@@ -1,6 +1,6 @@
 # Contenu étendu
 
-L’application compte aujourd’hui 88 notions dans cinq matières (voir « Programme CE1 élargi » plus bas).
+L’application compte aujourd’hui 89 notions dans cinq matières (voir « Programme CE1 élargi » plus bas).
 
 ## Version 0.4
 

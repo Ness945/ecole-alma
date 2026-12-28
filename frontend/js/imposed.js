@@ -10,7 +10,7 @@ export const THEMES = [
   ["conjugation", "⏳", "La conjugaison", ["verb", "present_er", "etre", "avoir", "irregular", "futur", "passe_compose"]],
   ["grammar", "✏️", "La grammaire", ["noun", "noun_types", "determiner", "adjective", "pronoun", "subject", "sentence", "sentence_types"]],
   ["spelling", "🔤", "L’orthographe", ["agreement", "gender", "plural", "homophones", "sounds"]],
-  ["words", "📖", "Lecture et vocabulaire", ["reading", "synonyms", "antonyms", "word_family", "syllables", "alphabet"]],
+  ["words", "📖", "Lecture et vocabulaire", ["reading", "clues", "synonyms", "antonyms", "word_family", "syllables", "alphabet"]],
   ["living", "🌿", "Le vivant et le corps", ["living", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth"]],
   ["world", "🌍", "Le temps, l’espace et la matière", ["seasons", "calendar", "past", "space_loc", "sky", "environment", "france", "matter", "electricity", "materials"]],
   ["english", "👋", "L’anglais", ["colors", "animals", "english_numbers", "english_days", "english_greetings", "english_family", "english_body", "english_food"]],
@@ -115,6 +115,12 @@ export function imposedChildView(state) {
     })
     .join("")}<p>${b("Commencer ma révision →", "imposed-start", "", "primary")}</p>`;
 }
+// Le parent voit la quantité de travail avant d'imposer ; au-delà de douze réussites, un conseil pour l'alléger.
+function effort(lessons, goal) {
+  const n = lessons * goal;
+  if (!n) return "";
+  return `<p class="${n > 12 ? "notice" : "sub"}" role="status">${lessons} leçon${lessons > 1 ? "s" : ""}, soit au minimum <strong>${n} bonnes réponses</strong> avant de retrouver les jeux.${n > 12 ? " C’est beaucoup pour une seule séance. Vous pouvez garder deux ou trois leçons aujourd’hui et imposer les autres un autre jour." : ""}</p>`;
+}
 export function imposedParentPanel(state, draft) {
   const list = imposedList(state),
     t = themeOf(draft?.theme),
@@ -123,7 +129,7 @@ export function imposedParentPanel(state, draft) {
     t
       ? `<fieldset><legend>Leçons à valider</legend>${t.skills
           .map((id) => `<label><input type="checkbox" name="skills" value="${id}" ${draft.skills.includes(id) ? "checked" : ""}> ${skillOf(id).name}</label>`)
-          .join("")}</fieldset><label>Pour valider chaque leçon <select name="goal">${GOALS.map((n) => `<option value="${n}" ${n === goal ? "selected" : ""}>${n} réussites</option>`).join("")}</select></label><p class="sub">${draft.skills.length ? `Environ ${draft.skills.length * goal} questions à réussir. ` : ""}Décochez les leçons qui n’ont pas encore été vues en classe. L’aide de Luna est permise.</p><button class="primary">Imposer ce thème</button>`
+          .join("")}</fieldset><label>Pour valider chaque leçon <select name="goal">${GOALS.map((n) => `<option value="${n}" ${n === goal ? "selected" : ""}>${n} réussites</option>`).join("")}</select></label><p class="sub">Décochez les leçons qui n’ont pas encore été vues en classe. L’aide de Luna est permise.</p>${effort(draft.skills.length, goal)}<button class="primary">Imposer ce thème</button>`
       : ""
   }</form>${
     list.length

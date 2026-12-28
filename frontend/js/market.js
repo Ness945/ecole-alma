@@ -12,7 +12,7 @@ const escapeHtml = (text) =>
 export const marketStages = [
   {
     name: "La commande de Rose",
-    skill: "reading",
+    skill: "clues",
     icon: "📜",
     lesson:
       "Lis toute la commande. Cherche le fruit demandé, même si Rose parle aussi d’un autre fruit. Exemple : « Je garde les poires. Apporte des pommes. » Il faut apporter des pommes.",
@@ -82,7 +82,7 @@ export function marketQuestion(m) {
       i = n % 3,
       other = fruit[(i + 1) % 3];
     return {
-      skill: "reading",
+      skill: "clues",
       prompt:
         m.level === 0
           ? `Rose demande : « Apporte des ${fruit[i]} pour la fête. »`

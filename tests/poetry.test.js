@@ -83,7 +83,7 @@ test("une longue poésie est travaillée en entier au fil des parties", () => {
   const seen = new Set();
   for (let i = 0; i < 2; i++) { const g = newPoemGame(s, "order"); g.rounds.forEach((r) => r.answers.forEach((a) => seen.add(a))); logPoem(s, g, i + 1); }
   assert.equal(seen.size, 23);
-  assert.deepEqual(stanzas(versesOf({ text: lines(5) })).map((x) => x.length), [5]);
+  assert.deepEqual(stanzas({ text: lines(5) }).map((x) => x.length), [5]);
 });
 test("ponctuation, apostrophes et texte hostile", () => {
   assert.deepEqual(splitWord("«l’hiver,"), { before: "«", word: "l’hiver", after: "," });
@@ -125,4 +125,15 @@ test("deux appareils : la poésie la plus récente et toutes les parties sont ga
   }
   removePoem(a, 60);
   assert.equal(hasPoem(mergeStates(a, b)), false);
+});
+
+test("les strophes du parent sont respectées", () => {
+  const sizes = (text) => stanzas({ text }).map((s) => s.length);
+  assert.deepEqual(sizes("a\nb\nc\n\nd\ne\nf"), [3, 3]);
+  assert.deepEqual(sizes("a\nb\nc\nd\ne\nf\n \ng\nh"), [6, 2]);
+  assert.deepEqual(sizes("a\n\nb\nc\n\nd"), [4], "un vers isolé rejoint sa voisine");
+  assert.deepEqual(sizes("a\nb\nc\nd\ne\nf\ng\nh"), [4, 4]);
+  const s = fresh();
+  savePoem(s, { title: "T", text: "un\ndeux\ntrois\n\nquatre\ncinq\nsix", due: "" });
+  assert.deepEqual(newPoemGame(s, "order").rounds.map((r) => r.answers), [["un", "deux", "trois"], ["quatre", "cinq", "six"]]);
 });

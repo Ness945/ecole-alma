@@ -22,8 +22,29 @@ test("cahier : une erreur ouvre la page, deux réussites sans aide la réparent"
   play(s, "addition", true, { fingerprint: "même" });
   assert.equal(notebook(s).pages.length, 1, "le même exemple ne compte qu’une fois");
   play(s, "addition", true);
-  assert.deepEqual(notebook(s), { pages: [], repaired: ["addition"] });
-  assert.match(notebookView(s), /tout réparé/);
+  assert.deepEqual(notebook(s, clock), { pages: [], repaired: ["addition"], checks: [], kept: [] });
+  // clock est en 2001 : pour l'affichage, plusieurs jours ont passé, une vérification est donc proposée.
+  assert.match(notebookView(s), /T’en souviens-tu encore/);
+});
+test("cahier : la mémoire est vérifiée trois jours après la réparation", () => {
+  const s = fresh();
+  play(s, "addition", false);
+  play(s, "addition", true);
+  play(s, "addition", true);
+  const day = 864e5;
+  assert.deepEqual(notebook(s, clock + day).checks, []);
+  play(s, "addition", true);
+  assert.deepEqual(notebook(s, clock + 4 * day).checks, ["addition"], "une réussite le jour même ne prouve pas la mémoire");
+  assert.deepEqual(repairQueue(s, "addition"), ["addition", "addition"]);
+  clock += 4 * day;
+  play(s, "addition", true, { assisted: true });
+  assert.deepEqual(notebook(s, clock).checks, ["addition"]);
+  play(s, "addition", true);
+  assert.deepEqual(notebook(s, clock).checks, []);
+  assert.deepEqual(notebook(s, clock).kept, ["addition"]);
+  assert.match(notebookView(s), /1 notion dont tu te souviens/);
+  play(s, "addition", false);
+  assert.deepEqual([notebook(s, clock).pages.length, notebook(s, clock).kept.length], [1, 0], "une erreur rouvre la page");
 });
 test("cahier : file courte, notions alternées, jamais une notion non abordée", () => {
   const s = fresh();
@@ -69,4 +90,23 @@ test("texte venu de la sauvegarde toujours échappé", () => {
   play(s, "noun", false, { prompt: "<img src=x>", answer: "<b>", expected: "<i>" });
   assert.doesNotMatch(notebookView(s), /<img|<b>&lt;|<i>&/);
   assert.match(notebookView(s), /&lt;img/);
+});
+
+test("le petit détective ne valide plus « Comprendre une histoire »", () => {
+  // Une sauvegarde d'avant la 0.26 : les enquêtes étaient rangées dans la lecture.
+  const s = fresh();
+  addHomework(s, { skill: "reading" }, clock);
+  play(s, "reading", false);
+  const story = s.history.at(-1).fingerprint;
+  for (let i = 0; i < 5; i++) play(s, "reading", true, { fingerprint: `play:detective:enquête ${i}`, dimension: "recognition" });
+  play(s, "reading", true, { fingerprint: "market:0:Rose", dimension: "recognition" });
+  assert.equal(homeworkList(s)[0].done, true, "l'ancien défaut");
+  const v = validate(structuredClone(s));
+  assert.equal(homeworkList(v)[0].done, false);
+  assert.deepEqual(notebook(v).pages.map((p) => p.skill), ["reading"]);
+  assert.deepEqual(v.skills.reading.evidence.map((e) => e.fingerprint), [story]);
+  assert.equal(v.skills.clues.evidence.length, 6);
+  assert.equal(v.skills.clues.status, "seen");
+  assert.equal(v.history.length, s.history.length);
+  assert.deepEqual(validate(structuredClone(v)), v, "la conversion ne se refait pas");
 });

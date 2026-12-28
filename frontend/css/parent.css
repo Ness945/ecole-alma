@@ -19,6 +19,13 @@
   background: #7044b7;
   border-color: #7044b7;
 }
+.sync-badge {
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  background: #fff;
+  border: 1px solid #d9cdea;
+  border-radius: 14px;
+}
 .imposed-parent {
   border: 2px solid #b89be0;
 }

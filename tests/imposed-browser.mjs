@@ -49,6 +49,9 @@ try {
     await flat(page, t);
   }
   const theme = page.locator('#imposed-form [name="theme"]');
+  await theme.selectOption("add");
+  await page.getByText("24 bonnes réponses").waitFor();
+  await shot(page, "parent-effort");
   await theme.selectOption("times");
   await page.locator('#imposed-form [value="multiplication"]').uncheck();
   await page.locator('#imposed-form [value="sharing"]').uncheck();
@@ -116,6 +119,14 @@ try {
     await act(page, "sync-gen").click();
     await act(page, "sync-on").click();
     await page.getByText(/Synchronisé à/).first().waitFor();
+    await page.locator("[data-sync-badge]").filter({ hasText: /Sauvegardé à/ }).waitFor();
+    await page.context().setOffline(true);
+    await act(page, "sync-now").click();
+    await page.locator("[data-sync-badge]").filter({ hasText: /En attente/ }).waitFor();
+    await shot(page, "parent-attente");
+    await page.context().setOffline(false);
+    await act(page, "sync-now").click();
+    await page.locator("[data-sync-badge]").filter({ hasText: /Sauvegardé à/ }).waitFor();
     await act(page, "sync-link").click();
     const link = await page.evaluate(() => navigator.clipboard.readText());
     const other = await device({ width: 390, height: 844 });

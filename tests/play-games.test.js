@@ -103,5 +103,5 @@ test("les réponses entrent dans le suivi sans casser la sauvegarde", () => {
     s.skills[skill].status = "seen";
     record(s, skill, e);
   }
-  assert.deepEqual(validate(structuredClone(s)).history.map((e) => e.skill), ["sub_borrow", "sub_borrow", "reading"]);
+  assert.deepEqual(validate(structuredClone(s)).history.map((e) => e.skill), ["sub_borrow", "sub_borrow", "clues"]);
 });

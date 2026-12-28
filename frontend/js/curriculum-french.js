@@ -6,7 +6,9 @@ const banks = {
     "« Le chat dort » : quel signe met-on à la fin ?|le point|le point d’interrogation|le point d’exclamation|Une phrase qui raconte quelque chose se termine par un point.",
     "« Quel beau dessin » : quel signe met-on à la fin ?|le point d’exclamation|le point|le point d’interrogation|Pour montrer qu’on est surpris ou content, on met un point d’exclamation.",
     "Quelle phrase pose une question ?|As-tu faim ?|J’ai faim.|Quelle belle journée !|Une question demande quelque chose et finit par « ? ».",
-    "Quelle phrase est une exclamation ?|Quel beau château !|Où est le château ?|Le château est grand.|Une exclamation montre une émotion et finit par « ! ».",
+    "Quelle phrase montre une émotion ?|Quel beau château !|Où est le château ?|Le château est grand.|Le point d’exclamation « ! » montre une émotion, comme la joie ou la surprise.",
+    "« Range tes crayons. » Que fait cette phrase ?|elle donne un ordre|elle pose une question|elle raconte|On demande de faire quelque chose : c’est un ordre.",
+    "« Ferme la porte ! » Que fait cette phrase ?|elle donne un ordre|elle pose une question|elle raconte|Le « ! » ajoute une émotion, mais la phrase donne toujours un ordre.",
     "Quelle phrase raconte quelque chose ?|Luna cueille des fleurs.|Luna cueille-t-elle des fleurs ?|Que de fleurs !|Elle dit ce que fait Luna et finit par un point.",
     "Une phrase commence toujours par …|une majuscule|une virgule|un point|Au début d’une phrase, on écrit une majuscule.",
     "Que faut-il écrire pour que « le dragon dort » soit bien écrit ?|une majuscule au début et un point à la fin|rien du tout|des majuscules partout|Il y a une majuscule au début et un point à la fin.",
@@ -14,6 +16,22 @@ const banks = {
     "« Tu viens jouer » : quel signe met-on à la fin pour poser une question ?|le point d’interrogation|le point|le point d’exclamation|Quand on demande quelque chose, on met un point d’interrogation.",
     "Combien de phrases y a-t-il ? « Luna rit. Le dragon dort. »|2|1|3|Chaque phrase finit par un point : il y en a deux.",
     "À la fin d’une phrase qui raconte quelque chose, on met …|un point|une virgule|un tiret|Une phrase qui raconte se termine par un point.",
+  ]),
+  clues: parseBank([
+    "Le chat et le lapin portent un chapeau. Le renard n’en porte pas. Le coupable porte un chapeau. Ce n’est pas le chat. Qui est-ce ?|le lapin|le chat|le renard|Avec un chapeau, il reste le chat et le lapin. Ce n’est pas le chat : c’est le lapin.",
+    "Mila a une écharpe rouge. Tom a une écharpe bleue. Zoé n’a pas d’écharpe. Qui n’a rien autour du cou ?|Zoé|Mila|Tom|« Zoé n’a pas d’écharpe » : c’est elle.",
+    "Le trésor n’est ni dans le coffre, ni sous le lit. Il est dans le coffre, sous le lit ou derrière la porte. Où est-il ?|derrière la porte|dans le coffre|sous le lit|On écarte le coffre et le lit : il reste la porte.",
+    "Consigne : « Entoure tous les animaux, sauf le chien. » Il y a un chat, un chien et une fleur. Qu’est-ce que tu entoures ?|le chat|le chien|la fleur|« Sauf le chien » veut dire que le chien n’est pas entouré. La fleur n’est pas un animal.",
+    "Consigne : « Avant de colorier, écris ton prénom. » Que fais-tu en premier ?|j’écris mon prénom|je colorie|je découpe|« Avant de colorier » : on écrit d’abord son prénom.",
+    "Consigne : « Souligne les verbes en rouge et les noms en bleu. » De quelle couleur soulignes-tu le mot « maison » ?|en bleu|en rouge|en vert|« Maison » est un nom, et les noms sont en bleu.",
+    "Le dragon est plus grand que le panda. Le panda est plus grand que la souris. Qui est le plus petit ?|la souris|le panda|le dragon|La souris est plus petite que le panda, qui est plus petit que le dragon.",
+    "Rose dit : « Je garde les poires. Apporte-moi des fraises. » Que faut-il apporter ?|des fraises|des poires|des pommes|Rose garde les poires. Elle demande des fraises.",
+    "Il a quatre pattes et il ne miaule pas. Qui est-ce ?|le chien|le chat|le canard|Le canard a deux pattes et le chat miaule. C’est le chien.",
+    "Les traces viennent de bottes mouillées. Lina a des bottes sèches, Hugo des sandales, Sam des bottes mouillées. Qui est passé ?|Sam|Lina|Hugo|Les traces viennent de bottes mouillées : ce sont celles de Sam.",
+    "Consigne : « Colorie deux étoiles sur les cinq. » Combien d’étoiles restent blanches ?|trois|deux|cinq|On en colorie deux sur cinq : il en reste trois.",
+    "Le goûter de Nina n’est pas un fruit et il se boit. Lequel est-ce ?|le lait|la banane|le gâteau|La banane est un fruit et le gâteau se mange. Le lait se boit.",
+    "Léo arrive avant Maya. Noé arrive après Maya. Qui arrive en premier ?|Léo|Maya|Noé|Léo est avant Maya, et Noé est après elle : Léo est le premier.",
+    "Consigne : « Réponds par oui ou par non. » Quelle réponse suit la consigne ?|non|peut-être|un dragon|On ne peut répondre que « oui » ou « non ».",
   ]),
   pronoun: parseBank([
     "Dans « Luna chante », par quel mot peut-on remplacer « Luna » ?|elle|il|ils|Luna est une fille : on dit « elle ».",
@@ -175,7 +193,7 @@ const participle = (inf) => inf.slice(0, -2) + "é";
 
 export function frenchExercise(q, id, seed, turn, r) {
   if (banks[id]) {
-    const item = fromBank(q, banks[id], seed, turn, r, { writable: !["homophones", "sentence_types", "pronoun"].includes(id) });
+    const item = fromBank(q, banks[id], seed, turn, r, { writable: !["homophones", "sentence_types", "pronoun", "clues"].includes(id) });
     if (id === "plural" || id === "gender" || id === "word_family") q.tolerant = q.type === "input";
     if (id === "syllables") q.numeric = true;
     return !!item;

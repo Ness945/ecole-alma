@@ -146,6 +146,7 @@ try {
 
 // Synchronisation chiffrée facultative (voir docs/SYNC.md) : hors ligne, tout continue de fonctionner.
 let syncStatus = "",
+  syncMood = "",
   syncTimer = 0,
   syncBusy = false,
   syncAgain = false;
@@ -161,9 +162,12 @@ async function runSync(manual = false) {
   if (syncBusy) return void (syncAgain = true);
   if (!navigator.onLine) {
     syncStatus = "Hors ligne : la synchronisation reprendra seule.";
+    syncMood = "wait";
+    showSync();
     return;
   }
   syncBusy = true;
+  showSync();
   const started = state.modified || 0;
   try {
     const local = state;
@@ -182,17 +186,41 @@ async function runSync(manual = false) {
     }
     // Désactivée entre-temps : on ne la rallume pas.
     if (readConfig(localStorage)?.code === config.code) writeConfig(localStorage, { ...config, last: Date.now() });
+    syncMood = "ok";
     syncStatus = "Synchronisé à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
   } catch (err) {
-    syncStatus = /Failed to fetch|aborted|timed out|NetworkError|Load failed/i.test(err.message) ? (isHome(config.url) ? "NAS injoignable pour le moment : la progression reste sur cet appareil et partira au prochain contact." : "Serveur injoignable pour le moment.") : err.message;
+    const away = /Failed to fetch|aborted|timed out|NetworkError|Load failed/i.test(err.message);
+    syncMood = away ? "wait" : "error";
+    syncStatus = away ? (isHome(config.url) ? "NAS injoignable pour le moment : la progression reste sur cet appareil et partira au prochain contact." : "Serveur injoignable pour le moment.") : err.message;
   } finally {
     syncBusy = false;
     if (syncAgain) {
       syncAgain = false;
       syncSoon(500);
     }
-    document.querySelectorAll("[data-sync-status]").forEach(el => { el.textContent = syncStatus; });
+    showSync();
   }
+}
+// L'état de la reprise, visible sur chaque onglet de l'espace parent.
+function syncBadge() {
+  const c = readConfig(localStorage);
+  if (!c) return ["off", "Reprise sur un autre appareil : pas encore activée"];
+  const home = isHome(c.url);
+  if (syncBusy) return ["busy", "Récupération en cours, attendez avant de commencer"];
+  if (syncMood === "wait") return ["wait", `En attente ${home ? "du Wi-Fi de la maison" : "du réseau"} : tout est gardé sur cet appareil`];
+  if (syncMood === "error") return ["error", `Reprise impossible : ${syncStatus}`];
+  if (!c.last) return ["busy", "Premier échange en attente"];
+  const d = new Date(c.last), today = d.toDateString() === new Date().toDateString();
+  return ["ok", `Sauvegardé ${today ? "" : `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} `}à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ")}`];
+}
+const SYNC_DOTS = { ok: "🟢", wait: "🟠", error: "🔴", busy: "🔵", off: "⚪" };
+const syncBadgeHtml = () => {
+  const [mood, text] = syncBadge();
+  return `<span aria-hidden="true">${SYNC_DOTS[mood]}</span> ${esc(text)}`;
+};
+function showSync() {
+  document.querySelectorAll("[data-sync-status]").forEach((el) => { el.textContent = syncStatus; });
+  document.querySelectorAll("[data-sync-badge]").forEach((el) => { el.innerHTML = syncBadgeHtml(); });
 }
 const MEMO_KEY = "academie.sync.memo.v1";
 function readMemo() {
@@ -865,7 +893,7 @@ function parent() {
     lessons,
     settings: () => syncPanel() + settings,
   };
-  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["review", "À réviser"], ["progress", "Ses progrès"], ["lessons", "Les leçons"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav>${tabs[parentTab]()}`);
+  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["review", "À réviser"], ["progress", "Ses progrès"], ["lessons", "Les leçons"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>${tabs[parentTab]()}`);
 }
 function render() {
   if (locked() && !allowedWhileLocked()) {
@@ -1948,6 +1976,7 @@ app.addEventListener("click", (e) => {
   if (a === "sync-off") {
     writeConfig(localStorage, null);
     localStorage.removeItem(MEMO_KEY);
+    syncMood = "";
     syncStatus = "";
     render();
     toast("Synchronisation désactivée sur cet appareil.");

@@ -103,12 +103,12 @@ export function investigation(rng, level) {
     }
     const culprit = Math.floor(rng() * size), x = suspects[culprit];
     let pool = [
-      { k: "glasses", v: x.glasses },
-      x.head ? { k: "wears", v: x.head } : { k: "none", v: "head" },
-      x.neck ? { k: "wears", v: x.neck } : { k: "none", v: "neck" },
+      ...(level || x.glasses ? [{ k: "glasses", v: x.glasses }] : []),
+      ...(x.head ? [{ k: "wears", v: x.head }] : level ? [{ k: "none", v: "head" }] : []),
+      ...(x.neck ? [{ k: "wears", v: x.neck }] : level ? [{ k: "none", v: "neck" }] : []),
       { k: "or", v: shuffle(rng, [x.species, pick(rng, SPECIES.filter((e) => e !== x.species))]) },
     ];
-    // « Ne… pas » demande une lecture plus attentive : réservé aux deux derniers niveaux.
+    // « Ne… pas » et « rien » demandent une lecture plus attentive : réservés aux deux derniers niveaux.
     if (level)
       pool.push(
         ...SPECIES.filter((e) => e !== x.species).map((v) => ({ k: "notSpecies", v })),
@@ -123,7 +123,7 @@ export function investigation(rng, level) {
       if (left.length === 1) break;
     }
     if (left.length === 1 && clues.length >= (level === 2 ? 3 : 2) && clues.length <= 4)
-      return { suspects, culprit, clues, title: pick(rng, CASES), skill: "reading" };
+      return { suspects, culprit, clues, title: pick(rng, CASES), skill: "clues" };
   }
 }
 
@@ -165,7 +165,7 @@ export function openBasket(g) {
   if (g.units >= 10) return void (g.feedback = "Il y a déjà beaucoup de pommes sorties. Donne-les d’abord !");
   g.tens--;
   g.units += 10;
-  g.feedback = "Un panier ouvert, c’est 10 pommes de plus.";
+  g.feedback = `J’ouvre un panier : 1 dizaine devient 10 pommes seules. Il y a toujours ${g.tens * 10 + g.units} pommes !`;
 }
 export function giveApple(g) {
   if (g.solved || !g.units || !toGive(g)) return;
