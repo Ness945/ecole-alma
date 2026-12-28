@@ -724,7 +724,7 @@ function parent() {
       touched
         .map((id) => {
           const s = state.skills[id];
-          return `<p>${mastered(s) ? "🌷" : ready(s) ? "🌿" : "🌱"} <strong>${skills.find((x) => x.id === id).name}</strong> — ${mastered(s) ? "preuves variées et rappels espacés" : ready(s) ? "premières réussites autonomes, à consolider" : "en cours d’apprentissage"}${s.due ? " · rappel prévu le " + new Date(s.due).toLocaleDateString("fr-FR") : ""}</p>`;
+          return `<p>${mastered(s, id) ? "🌷" : ready(s, id) ? "🌿" : "🌱"} <strong>${skills.find((x) => x.id === id).name}</strong> — ${mastered(s, id) ? "preuves variées et rappels espacés" : ready(s, id) ? "premières réussites autonomes, à consolider" : "en cours d’apprentissage"}${s.due ? " · rappel prévu le " + new Date(s.due).toLocaleDateString("fr-FR") : ""}</p>`;
         })
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"

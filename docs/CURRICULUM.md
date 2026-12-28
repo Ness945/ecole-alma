@@ -9,6 +9,8 @@ Base documentaire consultée le 18 octobre 2026 : [programmes et horaires offici
 | Questionner le monde | Vivant/non-vivant, saisons, jours et mois, observation libre d’une plante | Activités d’introduction, sans validation scientifique automatisée d’observations |
 | Anglais | Quatre couleurs, quatre animaux et nombres de 1 à 10 écoutés puis reconnus | Voix système nécessaire ; reconnaissance uniquement, aucune mesure de prononciation |
 
+Le tableau ci-dessus décrit le socle initial de 30 notions. Depuis la version 0.18, 58 notions s’y ajoutent (88 au total), dont en français le futur et le passé composé des verbes en -er, les pronoms, les homophones, le féminin et le pluriel ; en mathématiques les tables, le partage, les retenues, les longueurs, masses et durées, la symétrie et les solides ; en questionner le monde le corps, la matière, l’espace et le passé ; et l’enseignement « Vivre ensemble ». La liste complète est dans [CONTENT.md](CONTENT.md). Toujours absents : dictée, production libre, fractions, centimes et lecture de l’heure à la minute.
+
 ## Prérequis implémentés
 
 - Nom → déterminant → adjectif → accord.

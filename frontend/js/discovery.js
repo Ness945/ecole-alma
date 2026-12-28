@@ -475,8 +475,8 @@ export const dateFr = (t) =>
 export function missionLevel(state, skill) {
   const s = state.skills[skill];
   if (!s || !s.evidence.length) return "none";
-  if (mastered(s)) return "mastered";
-  if (ready(s)) return "ready";
+  if (mastered(s, skill)) return "mastered";
+  if (ready(s, skill)) return "ready";
   return s.evidence.some((e) => e.correct && !e.assisted && !e.skip)
     ? "started"
     : "trying";

@@ -306,7 +306,7 @@ export function parentPlanner(state) {
         score = pct(recent);
       const diff = old.length === 10 ? score - pct(old) : null;
       const s = state.skills[id];
-      return `<tr><th>${name}</th><td>${score} % (${recent.length})</td><td>${diff === null ? "—" : (diff > 0 ? "+" : "") + diff + " pts"}</td><td>${mastered(s) ? "Acquis" : ready(s) ? "À consolider" : "En cours"}</td></tr>`;
+      return `<tr><th>${name}</th><td>${score} % (${recent.length})</td><td>${diff === null ? "—" : (diff > 0 ? "+" : "") + diff + " pts"}</td><td>${mastered(s, id) ? "Acquis" : ready(s, id) ? "À consolider" : "En cours"}</td></tr>`;
     })
     .join("");
   return `<section class="panel planner"><h2>Les priorités de la semaine</h2>

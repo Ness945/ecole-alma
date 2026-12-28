@@ -65,6 +65,17 @@ const solidBank = parseBank([
   "Combien d’arêtes a un cube ?|12|6|8|Un cube a 12 arêtes (les bords).",
 ]);
 
+// Ajouter ou enlever une dizaine, y compris quand on franchit une centaine (90 + 10, 195 + 10, 103 − 10).
+export function tensHint(n, ans) {
+  const plus = ans > n,
+    rule = plus ? "Ajouter 10, c’est ajouter une dizaine." : "Enlever 10, c’est enlever une dizaine.",
+    calc = `${n} ${plus ? "+" : "−"} 10 = ${ans}.`;
+  if (Math.floor(n / 100) === Math.floor(ans / 100)) return `${rule} ${calc}`;
+  return plus
+    ? `${rule} Avec 10 dizaines, on fait une centaine : ${calc}`
+    : `${rule} S’il n’y a plus de dizaine, on échange une centaine contre 10 dizaines : ${calc}`;
+}
+
 export function mathsExercise(q, id, seed, turn, r, tier = 1) {
   const choice = q.type === "choice";
   const num = (answer, hint, spread) => {
@@ -109,7 +120,7 @@ export function mathsExercise(q, id, seed, turn, r, tier = 1) {
       q.answer = fmt(sorted);
       q.accepted = [sorted.join(" "), sorted.join(","), sorted.join(" ; "), sorted.join(";"), sorted.join(" - "), sorted.join("-")];
       q.options = [q.answer, fmt([...sorted].reverse()), fmt([sorted[1], sorted[0], ...sorted.slice(2)])];
-      q.hint = `Compare d’abord les dizaines. ${asc ? "Le plus petit d’abord" : "Le plus grand d’abord"} : ${q.answer}.`;
+      q.hint = `Compare d’abord les ${tier === 2 ? "centaines, puis les dizaines" : "dizaines"}. ${asc ? "Le plus petit d’abord" : "Le plus grand d’abord"} : ${q.answer}.`;
       return true;
     }
     case "evenodd": {
@@ -127,10 +138,10 @@ export function mathsExercise(q, id, seed, turn, r, tier = 1) {
       const ans = { "+10": n + 10, "−10": n - 10, "+100": n + 100, "−100": n - 100, "+9": n + 9, "−9": n - 9 }[kind];
       q.prompt = `Combien font ${n} ${kind[0]} ${kind.slice(1)} ?`;
       num(ans, {
-        "+10": `Ajouter 10 : le chiffre des dizaines monte de 1. ${n} → ${ans}.`,
-        "−10": `Enlever 10 : le chiffre des dizaines baisse de 1. ${n} → ${ans}.`,
-        "+100": `Ajouter 100 : le chiffre des centaines monte de 1. ${n} → ${ans}.`,
-        "−100": `Enlever 100 : le chiffre des centaines baisse de 1. ${n} → ${ans}.`,
+        "+10": tensHint(n, ans),
+        "−10": tensHint(n, ans),
+        "+100": `Ajouter 100, c’est ajouter une centaine. ${n} + 100 = ${ans}.`,
+        "−100": `Enlever 100, c’est enlever une centaine. ${n} − 100 = ${ans}.`,
         "+9": `Ajouter 9, c’est ajouter 10 puis enlever 1 : ${n} + 10 = ${n + 10}, puis − 1 = ${ans}.`,
         "−9": `Enlever 9, c’est enlever 10 puis ajouter 1 : ${n} − 10 = ${n - 10}, puis + 1 = ${ans}.`,
       }[kind], [1, 10, 9]);

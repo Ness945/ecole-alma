@@ -44,7 +44,7 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (n.length >= 2 && isNum && na === n[0]) return slip("copy", "Recopie le nombre de la consigne", "Relis la question : que cherche-t-on ?");
       return null;
     case "mental10":
-      if (isNum && Number(x) && Math.abs(na - Number(x)) === 10) return slip("off10", "Se trompe d’une dizaine", "Pour +10 ou −10, seul le chiffre des dizaines change.");
+      if (isNum && Number(x) && Math.abs(na - Number(x)) === 10) return slip("off10", "Se trompe d’une dizaine", "Ajouter 10, c’est ajouter une dizaine. Enlever 10, c’est en enlever une. Dix dizaines font une centaine.");
       if (isNum && Number(x) && Math.abs(na - Number(x)) === 1) return slip("off1", "Se trompe de 1 (+9 / −9)", "Ajouter 9, c’est ajouter 10 puis enlever 1.");
       return null;
     case "plural":

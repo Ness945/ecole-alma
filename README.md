@@ -32,7 +32,7 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 **Nouveau — Ma chambre (0.9) :** une pièce à décorer (48 objets : murs, sol, lit, tapis, fenêtre, lumières, étagères, bureau, jouets, décor, plantes), plusieurs choix par catégorie. Voir [le détail](docs/ROOM.md).
 
-**Nouveau — le Grand Livre des Lucioles (0.8) :** une histoire de 100 chapitres en 5 livres, chapitres au choix (même pour une notion jamais vue) et masqués une fois terminés, entraînement « encore des défis » après une leçon, jardin extensible jusqu'à 24 parcelles avec plantes à faire fleurir, 5 compagnons à adopter et nouveaux décors de château. Voir [le détail](docs/STORY.md).
+**Nouveau — le Grand Livre des Lucioles (0.8) :** une histoire de 160 chapitres en 8 livres (100 en 5 livres à l’origine), chapitres au choix (même pour une notion jamais vue) et masqués une fois terminés, entraînement « encore des défis » après une leçon, jardin extensible jusqu'à 24 parcelles avec plantes à faire fleurir, 5 compagnons à adopter et nouveaux décors de château. Voir [le détail](docs/STORY.md).
 
 **Nouveau — « À la découverte de tes pouvoirs » (0.6, enrichi en 0.7) :** un bilan de départ ludique en quatre petites explorations (nombres et calcul, lecture, mots et phrases, repères et mesures), avec aides, « Je ne sais pas encore » / « Je ne l’ai pas appris », reprise exacte, récompense de participation unique et rapport parent prudent avec recommandations vers les leçons et missions, impression/export et évolution entre deux bilans. Ce n’est pas un diagnostic et il ne modifie pas la maîtrise. Voir [le fonctionnement du bilan](docs/DISCOVERY.md).
 
@@ -44,13 +44,13 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 - Royaume en perspective et avatar en SVG local, Luna, aventure du pont et quatre pièces accessibles progressivement.
 - Missions de 12 défis, mini-missions/découvertes de 5 défis, prolongées au besoin dans une limite de 16 défis ; durée variable, aucun chronomètre imposé.
-- 30 notions avec leçons : ajout des centaines, comparaisons, compléments, doubles/moitiés, monnaie, heures/demi-heures, formes, verbe, sujet, présent des verbes réguliers en -er, être, avoir, jours/mois et nombres anglais.
+- 88 notions avec leçons (mathématiques 31, français 26, questionner le monde 18, anglais 8, vivre ensemble 5), dont : ajout des centaines, comparaisons, compléments, doubles/moitiés, monnaie, heures/demi-heures, formes, verbe, sujet, présent des verbes réguliers en -er, être, avoir, jours/mois et nombres anglais.
 - Compréhension : 24 courts textes ; problèmes : six modèles à valeurs variables ; phrases : 12 exemples. Les nouvelles missions évitent les 20 derniers exemples de la notion lorsque la banque le permet. Voir [le contenu et ses limites](docs/CONTENT.md).
 - Choix, saisie courte, manipulation des dizaines/unités et reconstruction de phrases au toucher ou au clavier.
 - Consignes vocales, indices, « Je ne sais pas », confiance facultative, corrections expliquées et proposition de pause.
 - Statut scolaire indépendant des preuves ; reconnaissance, manipulation, production, transfert et mémoire séparés.
 - Prérequis, priorité aux rappels anciens, découverte sans mélange précoce et intervalles de révision progressifs.
-- Jardin à huit parcelles, garde-robe et compagnons simples, boutique en pièces de jeu, sans paiement réel ni mécanique punitive.
+- Jardin de 8 parcelles au départ, extensible jusqu’à 24, garde-robe et compagnons simples, boutique en pièces de jeu, sans paiement réel ni mécanique punitive.
 - Sauvegarde après chaque action, reprise de mission et de saisie, export/import JSON validé.
 - Ressources locales mises en cache par un service worker ; manifest PWA.
 
@@ -60,7 +60,7 @@ Sur le PC, le service worker fonctionne à `localhost`. Sur une tablette du mêm
 
 Après un premier chargement réussi et l’activation du service worker, les missions locales fonctionnent sans réseau. Les voix de synthèse dépendent du navigateur et des voix installées ; leur fonctionnement hors ligne n’est pas garanti. Un mode aide adulte est prévu pour les mots anglais, avec marquage « avec aide ».
 
-Les sauvegardes sont propres au navigateur, au profil et à l’adresse complète, port inclus. Elles ne sont pas synchronisées. Exporter régulièrement, notamment avant un changement d’appareil ou d’adresse. L’import valide le fichier avant remplacement et télécharge une copie de la progression actuelle. Ne pas vider les données du navigateur sans export.
+Les sauvegardes sont propres au navigateur, au profil et à l’adresse complète, port inclus. Par défaut, elles ne sont pas synchronisées. Une [synchronisation chiffrée facultative](docs/SYNC.md) entre appareils s’active dans l’espace parent. Exporter régulièrement, notamment avant un changement d’appareil ou d’adresse. L’import valide le fichier avant remplacement et télécharge une copie de la progression actuelle. Ne pas vider les données du navigateur sans export.
 
 ## Vérifier
 
@@ -75,7 +75,7 @@ Le test navigateur facultatif nécessite Playwright et Microsoft Edge : démarre
 
 Le catalogue couvre une partie du programme de CE1. Le bilan général échantillonne huit notions en mathématiques et en français. Les bilans par matière restent disponibles pour les autres notions. Les résultats servent à choisir les exercices suivants et restent à confronter au travail en classe.
 
-Le moteur conserve une définition prudente de la maîtrise. Une compétence dont le contenu ne couvre pas encore toutes les dimensions ne reçoit pas artificiellement le statut « maîtrisée ». Les dates de rappel guident l’ordre des séances, sans obligation de revenir à une date donnée. Aucun diagnostic médical ou psychologique.
+Le moteur conserve une définition prudente de la maîtrise. Une notion devient « Acquis » après des réussites sans aide dans tous les types de réponses que ses missions proposent, sur au moins trois jours, avec un rappel réussi trois jours plus tard ou davantage. Les dates de rappel guident l’ordre des séances, sans obligation de revenir à une date donnée. Aucun diagnostic médical ou psychologique.
 
 L’IA n’est pas connectée. `.env.example` réserve uniquement l’emplacement d’une future configuration serveur. Aucune clé ni donnée personnelle ne part sur Internet.
 

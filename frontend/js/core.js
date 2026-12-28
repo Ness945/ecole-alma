@@ -78,32 +78,52 @@ export function evidence(s, dimension) {
     (e) => e.dimension === dimension && !e.assisted && !e.skip,
   );
 }
-export function ready(s) {
-  return ["recognition", "production"].every(
-    (d) =>
-      new Set(
-        evidence(s, d)
-          .slice(-5)
-          .filter((e) => e.correct)
-          .map((e) => e.fingerprint),
-      ).size >= 2,
-  );
+// Types de réponses que les missions proposent vraiment pour chaque notion.
+// Par défaut : reconnaître et produire. On n'exige jamais une preuve qu'aucun exercice ne permet d'apporter.
+const MISSION_DIMENSIONS = {
+  number: ["recognition", "manipulation", "production"],
+  problem: ["transfer"],
+  problem2: ["recognition", "transfer"],
+  agreement: ["production"],
+  clock: ["production"],
+  sentence: ["manipulation"],
+};
+for (const id of ["multiplication", "money", "present_er", "etre", "avoir"])
+  MISSION_DIMENSIONS[id] = ["recognition", "production", "transfer"];
+for (const id of ["living", "colors", "animals", "english_numbers", "symmetry", "sentence_types", "pronoun", "homophones", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth", "matter", "electricity", "materials", "past", "space_loc", "sky", "environment", "france", "emc_rules", "emc_respect", "emc_feelings", "emc_safety", "emc_rights"])
+  MISSION_DIMENSIONS[id] = ["recognition"];
+export const missionDimensions = (id) => MISSION_DIMENSIONS[id] || ["recognition", "production"];
+// Réussites sans aide parmi les cinq derniers essais de chaque type demandé.
+function solid(s, wanted) {
+  return wanted.every((d) => {
+    const good = evidence(s, d).slice(-5).filter((e) => e.correct),
+      examples = new Set(good.map((e) => e.fingerprint)).size;
+    // Un seul type de réponse : on demande plus de réussites, pour écarter la chance.
+    return wanted.length === 1 ? good.length >= 4 && examples >= 3 : examples >= 2;
+  });
 }
-export function mastered(s) {
+export function ready(s, id) {
+  const all = missionDimensions(id),
+    base = ["recognition", "production"];
+  return solid(s, base.every((d) => all.includes(d)) ? base : all);
+}
+// Exemples différents réussis sans aide au moins trois jours après une première réussite.
+function remembered(s) {
+  const good = s.evidence.filter((e) => e.correct && !e.assisted && !e.skip);
+  return new Set(
+    good
+      .filter((e) => e.dimension === "memory" || good.some((p) => e.at - p.at >= 3 * DAY && p.fingerprint !== e.fingerprint))
+      .map((e) => e.fingerprint),
+  ).size;
+}
+export function mastered(s, id) {
   return (
-    ready(s) &&
-    ["recognition", "manipulation", "production", "transfer", "memory"].every(
-      (d) =>
-        new Set(
-          evidence(s, d)
-            .slice(-5)
-            .filter((e) => e.correct)
-            .map((e) => e.fingerprint),
-        ).size >= 2,
-    ) &&
+    ready(s, id) &&
+    solid(s, missionDimensions(id)) &&
+    remembered(s) >= 2 &&
     new Set(
       s.evidence
-        .filter((e) => e.correct && !e.assisted)
+        .filter((e) => e.correct && !e.assisted && !e.skip)
         .map((e) => Math.floor(e.at / DAY)),
     ).size >= 3
   );
@@ -111,7 +131,7 @@ export function mastered(s) {
 export function missing(state, id) {
   return skills
     .find((s) => s.id === id)
-    .pre.filter((p) => !ready(state.skills[p]));
+    .pre.filter((p) => !ready(state.skills[p], p));
 }
 export function eligible(state) {
   return skills.filter((s) => state.skills[s.id].status === "seen");
@@ -167,7 +187,8 @@ export function record(state, id, result, now = Date.now()) {
   const slim = { ...e };
   for (const k of DETAIL_KEYS) delete slim[k];
   s.evidence.push(slim);
-  if (memory && result.dimension === "production")
+  const all = missionDimensions(id);
+  if (memory && (result.dimension === "production" || (!all.includes("production") && result.dimension === all.at(-1))))
     s.evidence.push({ ...slim, dimension: "memory" });
   s.evidence = s.evidence.slice(-200);
   if (!result.skip) {
@@ -181,9 +202,9 @@ export function record(state, id, result, now = Date.now()) {
       s.due = now + DAY;
     }
   }
-  s.level = mastered(s)
+  s.level = mastered(s, id)
     ? 5
-    : ready(s)
+    : ready(s, id)
       ? evidence(s, "transfer").some((e) => e.correct)
         ? 4
         : 3

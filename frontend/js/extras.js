@@ -60,7 +60,7 @@ export const stickers = [
   ["av", "👑", "Bien habillée", "4 accessoires portés en même temps", (s) => Object.values(s.rpg.equipped).filter(Boolean).length >= 4],
   ["col", "🛍️", "Collectionneuse", "20 objets dans la collection", (s) => s.rpg.owned.length >= 20],
   ["sk3", "🎯", "Trois pouvoirs", "3 notions bien comprises", (s) => Object.values(s.skills).filter((k) => k.level >= 3).length >= 3],
-  ["sk5", "💎", "Maîtrise", "Une notion maîtrisée", (s) => Object.values(s.skills).some((k) => mastered(k))],
+  ["sk5", "💎", "Maîtrise", "Une notion maîtrisée", (s) => Object.entries(s.skills).some(([id, k]) => mastered(k, id))],
   ["mem", "🧠", "Mémoire d’éléphant", "Réussir une notion revue des jours plus tard", (s) => s.history.some((e) => e.dimension === "memory" && e.correct)],
   ["day", "☀️", "Défi du jour", "Réussir le défi du jour", (s) => s.daily?.done === true],
 ].map(([id, icon, name, how, test]) => ({ id, icon, name, how, test }));

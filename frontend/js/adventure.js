@@ -37,7 +37,7 @@ export const bridgeCount = (state) =>
   stages.filter((_, i) => stageDone(state, i)).length;
 export function nextStage(state) {
   const n = stages.findIndex((_, i) => !stageDone(state, i));
-  return n === 2 && !ready(state.skills.noun) ? 1 : n;
+  return n === 2 && !ready(state.skills.noun, "noun") ? 1 : n;
 }
 export function createAdventure(state, seed, uuid, now = Date.now()) {
   if (state.session) throw Error("Une mission est déjà en cours.");

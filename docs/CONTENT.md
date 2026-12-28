@@ -1,4 +1,8 @@
-# Contenu étendu — version 0.4
+# Contenu étendu
+
+L’application compte aujourd’hui 88 notions dans cinq matières (voir « Programme CE1 élargi » plus bas).
+
+## Version 0.4
 
 30 notions réparties en quatre matières. Chaque nouvel ajout possède une leçon, un exemple à révéler et des exercices : centaines, comparaisons, compléments à 10/20, doubles, moitiés, monnaie, heures/demi-heures, formes ; verbe, sujet, présent régulier en -er, être, avoir ; jours/mois ; nombres anglais de 1 à 10.
 
