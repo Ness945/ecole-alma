@@ -1,5 +1,6 @@
 import { skills, chapters, items } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
+import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
 import {
   marketView,
   marketTeaser,
@@ -47,6 +48,7 @@ import {
   evidence,
   easeFor,
   recallFor,
+  dayKey,
 } from "./core.js";
 import { exercise, check, nearCheck, diagnostic, explain, selectExercise } from "./exercises.js";
 import { exercise as legacyExercise } from "./exercises-v03.js";
@@ -116,7 +118,9 @@ let state,
   storageError = "",
   picked = "flower",
   lessonId = null,
-  parentUnlocked = false;
+  parentUnlocked = false,
+  poemGame = null,
+  poemDraft = null;
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -232,7 +236,8 @@ function speak(text, lang = "fr-FR") {
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem"].map((r) => [r, "missions"])),
+  "poem-game": "poem",
 };
 function homeHeader() {
   return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
@@ -364,7 +369,7 @@ function album() {
   );
 }
 function discover() {
-  return page("J’apprends", learnExtras(state) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+  return page("J’apprends", (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -739,7 +744,7 @@ function parent() {
         })
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"
-    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
+    }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>${poemParentPanel(state, poemDraft)}${parentPlanner(state)}${evaluationParentView(state)}${followupView(state)}${syncPanel()}${weekPanel()}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}<section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section><h2>Notions et prérequis</h2><div class="parent-grid">${skills
       .map((s) => {
         const p = state.skills[s.id];
         return `<section class="skill-row"><div class="skill-top"><h3>${s.icon} ${s.name}</h3><select data-status="${s.id}" aria-label="Statut scolaire : ${s.name}" ${state.session ? "disabled" : ""}>${[
@@ -794,6 +799,8 @@ function render() {
         pal: () => page("Mon compagnon", petView(state)),
         market: () => marketView(state),
         words: () => wordMenu(state),
+        poem: () => page("Ma poésie", poemMenu(state)),
+        "poem-game": () => poemGame ? page(poemGames[poemGame.kind].title, poemView(poemGame)) : page("Ma poésie", poemMenu(state)),
         'word-game': () => wordView(state),
         discovery: () => discoveryView(state),
         "discovery-parent": discoveryParentPage,
@@ -967,6 +974,43 @@ app.addEventListener("click", (e) => {
     toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
     return;
   }
+  if (a.startsWith("poem-")) {
+    if (a === "poem-listen") return speak(poemOf(state).text);
+    if (a === "poem-remove") {
+      if (!confirm("Retirer cette poésie ? Les jeux utiliseront « Le petit nuage ».")) return;
+      removePoem(state);
+      poemDraft = null;
+      poemGame = null;
+      persist();
+      return render();
+    }
+    if (a === "poem-open") {
+      poemGame = null;
+      return go("poem");
+    }
+    if (a === "poem-start") {
+      poemGame = newPoemGame(state, b.dataset.game);
+      if (!poemGame) return toast("Cette poésie est trop courte pour ce jeu. Essaie le grand spectacle !");
+      return go("poem-game");
+    }
+    const g = poemGame;
+    if (!g || g.finished) return;
+    if (a === "poem-place") placeOption(g, Number(b.dataset.index));
+    if (a === "poem-slot") touchSlot(g, Number(b.dataset.index));
+    if (a === "poem-reveal") revealWord(g, b.dataset.key);
+    if (a === "poem-hint") poemHint(g);
+    if (a === "poem-next") {
+      window.speechSynthesis?.cancel();
+      nextRound(g);
+      if (g.finished) {
+        logPoem(state, g);
+        g.gift = Boolean(reward(state, { id: `poem:${g.kind}:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+        persist();
+      }
+      return go("poem-game");
+    }
+    return render();
+  }
   if(a.startsWith('words-')){
     if(a==='words-open'){go('words');return;}
     if(a==='words-resume'){go('word-game');return;}
@@ -1101,7 +1145,7 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (["missions", "kingdom", "adventures", "rooms", "legacy-outfits"].includes(a)) {
+  if (["missions", "kingdom", "adventures", "poem", "rooms", "legacy-outfits"].includes(a)) {
     go(a);
     return;
   }
@@ -1714,6 +1758,15 @@ app.addEventListener("submit", (e) => {
   if (e.target.id === "answer-form")
     answer(document.querySelector("#answer-input").value);
   if (e.target.id === "disc-form") discoverySubmit(discoveryCtx());
+  if (e.target.id === "poem-form") {
+    const problem = savePoem(state, Object.fromEntries(new FormData(e.target)));
+    if (problem) return toast(problem);
+    poemDraft = null;
+    poemGame = null;
+    if (persist()) toast("La poésie est enregistrée. Elle est prête dans « J’apprends ».");
+    render();
+    return;
+  }
   if (e.target.id === "gate-form") {
     if (document.querySelector("#gate").value.trim() === "56") {
       parentUnlocked = true;
@@ -1730,6 +1783,8 @@ app.addEventListener("input", (e) => {
     }else{g.draft=e.target.value;g.attempted=false;g.feedback='';}
     persist();
   }
+  // Le texte en cours de saisie survit aux autres réglages de la page.
+  if (e.target.form?.id === "poem-form") poemDraft = Object.fromEntries(new FormData(e.target.form));
   if (e.target.id === "answer-input") {
     state.session.draft = e.target.value;
     persist();

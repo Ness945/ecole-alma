@@ -1,6 +1,6 @@
 # Feuille de route
 
-> Mise à jour 0.20.2. Déjà livrés depuis la rédaction des étapes ci-dessous : 88 notions (futur, passé composé, tables, mesures, géométrie, problèmes en deux étapes), cinq paliers de difficulté en calcul, bilans distincts des exercices, avatar et boutique, jardin extensible, compagnons, synchronisation chiffrée. Restent notamment les dictées, le calcul posé interactif, les fractions et l’essai sur tablettes réelles.
+> Mise à jour 0.22.0. Livré aussi : accueil illustré à quatre portes, « Ma poésie » (trois jeux et texte saisi par le parent). Déjà livrés depuis la rédaction des étapes ci-dessous : 88 notions (futur, passé composé, tables, mesures, géométrie, problèmes en deux étapes), cinq paliers de difficulté en calcul, bilans distincts des exercices, avatar et boutique, jardin extensible, compagnons, synchronisation chiffrée. Restent notamment les dictées, le calcul posé interactif, les fractions et l’essai sur tablettes réelles.
 
 ## Livré — première version jouable
 

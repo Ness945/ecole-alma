@@ -1,0 +1,176 @@
+.poem-banner {
+  background: linear-gradient(120deg, #e6eef7, #f8e9ee);
+  border-color: #d3dae6;
+}
+.poem-games {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 18px 0;
+}
+.poem-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 14px;
+  background: #fffdf6;
+  color: var(--ink);
+  border: 2px solid #d3dae6;
+  border-radius: 24px;
+  box-shadow: 0 5px 0 #d3dae6;
+}
+.poem-card > span {
+  font-size: 2.8rem;
+}
+.poem-card strong {
+  font-size: 1.2rem;
+}
+.poem-sheet p {
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  line-height: 2.1;
+}
+.poem-say {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.poem-order {
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.poem-slot {
+  background: #f1f4ec;
+  color: var(--ink);
+  border: 2px dashed #a9b8a4;
+  border-radius: 14px;
+  box-shadow: none;
+  min-height: 50px;
+  padding: 8px 16px;
+  text-align: left;
+}
+.poem-order .poem-slot {
+  width: 100%;
+}
+.poem-slot.gap {
+  min-width: 130px;
+  min-height: 44px;
+  padding: 2px 12px;
+  text-align: center;
+  line-height: 1.4;
+}
+.poem-slot.next {
+  border-color: #b18b35;
+  background: #fff6d8;
+}
+.poem-slot.good,
+.poem-slot.good:disabled {
+  background: #d7ebd5;
+  color: #275b39;
+  border: 2px solid #8fb894;
+  opacity: 1;
+}
+.poem-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+.poem-pieces.lines {
+  display: grid;
+}
+.poem-piece {
+  background: #fffdf6;
+  color: var(--ink);
+  border: 2px solid #c9b684;
+  border-radius: 16px;
+  min-height: 52px;
+  padding: 10px 20px;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 0 #e2d5ae;
+}
+.poem-veil {
+  background: #dfe5f1;
+  color: #5b6a8a;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  min-height: 44px;
+  min-width: 48px;
+  padding: 0 10px;
+  line-height: 1;
+}
+.poem-page mark {
+  background: #fff0ba;
+  color: inherit;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.poem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.poem-actions button {
+  min-height: 48px;
+}
+.poem-end {
+  text-align: center;
+}
+.poem-end > span {
+  font-size: 4rem;
+}
+.poem-end .poem-actions {
+  justify-content: center;
+}
+.poem-parent label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+}
+.poem-parent input,
+.poem-parent textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: #fffdf6;
+  border: 1px solid #b9c4b2;
+  border-radius: 12px;
+}
+.poem-parent input[type="date"] {
+  width: auto;
+}
+@media (max-width: 650px) {
+  .poem-games {
+    grid-template-columns: 1fr;
+  }
+  .poem-card {
+    padding: 14px;
+  }
+  .poem-slot.gap {
+    min-width: 96px;
+  }
+}
+/* Sur tablette, l'effet de survol reste collé après un toucher et ressemble à une bonne réponse. */
+@media (hover: none) {
+  #app .poem-piece:hover,
+  #app .poem-card:hover {
+    background: #fffdf6;
+    border-color: #c9b684;
+  }
+  #app .poem-slot:not(.next, .good):hover {
+    background: #f1f4ec;
+    border-color: #a9b8a4;
+  }
+  #app .poem-slot.next:hover {
+    background: #fff6d8;
+    border-color: #b18b35;
+  }
+}

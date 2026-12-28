@@ -1,6 +1,7 @@
 // Synchronisation facultative et chiffrée entre appareils.
 // Le « code famille » ne quitte jamais l'appareil : on en dérive (PBKDF2) un identifiant opaque
 // et une clé AES-GCM. Le serveur ne reçoit que du texte chiffré.
+import { mergePoems } from "./poetry.js";
 import { validate } from "./core.js";
 
 export const SYNC_KEY = "academie.sync.v1";
@@ -102,6 +103,7 @@ export function mergeStates(local, remote) {
   out.completed = union(newer.completed, older.completed);
   out.inventory = union(newer.inventory, older.inventory);
   if (out.rpg && older.rpg) out.rpg.owned = union(newer.rpg.owned, older.rpg.owned);
+  mergePoems(out, newer, older);
   try {
     return validate(out);
   } catch {
