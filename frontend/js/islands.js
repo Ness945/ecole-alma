@@ -1,9 +1,9 @@
 // Les repères sont aussi des points de passage protégés lors de la décoration.
 export const islands = {
-  lagoon: { name:"Baie des perles", short:"Ma plage", gem:"Perle", spots:[[2,3],[13,5],[4,10]] },
-  grove: { name:"Bois des lucioles", short:"Mon bois", gem:"Ambre", spots:[[13,3],[2,8],[11,10]] },
-  frost: { name:"Mont Flocon", short:"Ma montagne", gem:"Cristal", spots:[[4,4],[12,3],[13,10]] },
-  sky: { name:"Île des songes", short:"Mes nuages", gem:"Étoile", spots:[[2,6],[11,3],[6,10]] }
+  lagoon: { ground:"#e9cd8c", name:"Baie des perles", short:"Ma plage", gem:"Perle", spots:[[2,3],[13,5],[4,10]] },
+  grove: { ground:"#8cc748", name:"Bois des lucioles", short:"Mon bois", gem:"Ambre", spots:[[13,3],[2,8],[11,10]] },
+  frost: { ground:"#cbe0ea", name:"Mont Flocon", short:"Ma montagne", gem:"Cristal", spots:[[4,4],[12,3],[13,10]] },
+  sky: { ground:"#ecd4de", name:"Île des songes", short:"Mes nuages", gem:"Étoile", spots:[[2,6],[11,3],[6,10]] }
 };
 export const countFound = (w,id) => islands[id].spots.filter((_,i)=>w.found?.includes(id+i)).length;
 export const validFinds = Object.entries(islands).flatMap(([id,v])=>v.spots.map((_,i)=>id+i));

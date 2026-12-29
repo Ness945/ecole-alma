@@ -19,7 +19,7 @@ const tales=[
 ];
 const dishes=[
   ["Gâteau aux fraises","cake",["Farine","Œuf","Fraises"],"Enfourner"],
-  ["Compote de pommes","berry",["Pommes","Eau","Cannelle"],"Faire mijoter"],
+  ["Compote de fraises","berry",["Fraises","Eau","Cannelle"],"Faire mijoter"],
   ["Soupe de potiron","pumpkin",["Potiron","Eau","Crème"],"Mixer"]
 ];
 const skies=[

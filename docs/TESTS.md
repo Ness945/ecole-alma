@@ -1,5 +1,9 @@
 # Vérification de la version initiale
 
+## Version 0.34
+
+400 tests unitaires et 36 parcours navigateur. Nouveaux : `islands.test.js`, `furniture.test.js`, `living.test.js` (achats, trésors toujours accessibles, objets sur les meubles, fusion de deux appareils, créations abîmées), `living-browser` (banc, trampoline, lit, dessin, piano, aquarium, étoiles, radio) et `islands-browser` (décor lent, trois trésors, double toucher, chambre agrandie, départ en pleine activité).
+
 ## Version 0.33
 
 390 tests unitaires et 34 parcours navigateur. Nouveaux : `world.test.js` (achats, double toucher, ancien décor rendu une seule fois, deux appareils dont un en 0.32, plantes, bouquets, placements, chemins) et `world-browser` (de l'accueil au bouquet posé, réouverture et hors ligne, en paysage et en portrait). Retirés avec les écrans qu'ils vérifiaient : château, chambre, carte et ancienne garde-robe. Les paragraphes plus bas décrivent les versions de leur époque.

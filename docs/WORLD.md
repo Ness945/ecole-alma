@@ -1,4 +1,4 @@
-# Chez Alma (0.33)
+# Chez Alma et les îles (0.34)
 
 Une maison, un jardin, une seule scène où l'on marche. C'est le seul endroit où l'on décore ; il remplace le château, la chambre, le potager, la garde-robe et la carte à embellir.
 
@@ -9,6 +9,11 @@ Une maison, un jardin, une seule scène où l'on marche. C'est le seul endroit o
 - **Décorer** : un seul bouton, un seul tiroir, dans la scène. Aperçu sur place, socle vert ou rouge, prix, solde après achat, puis valider. Déplacer, ranger, reposer : gratuit. Un objet ne peut jamais fermer un passage.
 - **Trois activités** : planter et arroser (la fleur s'ouvre un autre jour ou après une mission, rien ne meurt) ; composer un bouquet de trois fleurs, à poser sur la table ou la fenêtre ; lancer la balle au compagnon. Aucune ne rapporte de pièces.
 - **Compagnon** : celui de « Mon village » ; un œuf avant l'éclosion. « Lui apprendre » ouvre ses leçons.
+- **Mes îles** : plage, bois, montagne, nuages. Trois trésors par île, trouvés avec la flèche ; les trois réunis, ses pas sèment des étoiles. Neuf objets à acheter par île.
+- **Jouer** : la liste de ce qui s'utilise là où elle est. S'asseoir, dormir et choisir un rêve, piano et radio, aquarium, dessin sur chevalet, cuisine, étoiles à relier, paires, histoires à deux fins, balançoire, trampoline, mangeoire. Aucune ne rapporte ni ne coûte de pièces.
+- **Poser sur un meuble** : table ronde, bureau, table de jardin. Un objet par plateau ; il suit le meuble, et retourne dans la collection si on range le meuble.
+- **Agrandir** : gratuit, une fois, cinq unités de plus à droite.
+- Les consignes de promenade sont muettes ; « ? » les lit à voix haute.
 - Lavande, rose et fleur-étoile s'ouvrent à la 3e, à la 6e et à la 10e mission.
 
 ## Porte-monnaie et anciens achats
@@ -19,7 +24,7 @@ Aucune nouvelle monnaie, et aucune migration à exécuter : **le solde se calcul
 
 L'ancien décor (achats et cadeaux, `legacy-shop.js`) reste dans la sauvegarde comme une archive. Recharger, restaurer une copie ou ouvrir un second appareil redonne donc le même solde. Un appareil resté en 0.32 peut encore acheter dans l'ancien château : le prix sort des pièces et la valeur revient, le solde ne bouge pas. Les graines suivent la même règle.
 
-`state.world` : `owned`, `wear`, `wall`, `placed`, `plants`, `bouquets`, `sown`, `off` (lampes éteintes), `told` (annonce faite), `walked`. `cleanWorld` écarte ce qui est abîmé. Entre deux appareils, les achats sont réunis, le dernier choix l'emporte pour chaque objet, une plante garde son plus bel état. Si deux appareils ont dépensé les mêmes pièces, les deux objets restent et la dette est effacée.
+`state.world` : `owned`, `wear`, `wall`, `placed`, `plants`, `bouquets`, `sown`, `off` (lampes éteintes), `told` (annonce faite), `walked`, `found` (trésors), `large` (chambre agrandie), `drawing` (12 × 12 couleurs), `song` (96 notes au plus), `record` (sauts). `cleanWorld` écarte ce qui est abîmé. Entre deux appareils, les achats sont réunis, le dernier choix l'emporte pour chaque objet, une plante garde son plus bel état, les trésors s'additionnent, le meilleur record reste, dessin et mélodie suivent le dernier changement. Si deux appareils ont dépensé les mêmes pièces, les deux objets restent et la dette est effacée.
 
 Les anciennes adresses internes (`kingdom`, `castle`, `room`, `garden`, `avatar`…) mènent au nouveau lieu (`MOVED`, app.js).
 
@@ -32,7 +37,12 @@ Les anciennes adresses internes (`kingdom`, `castle`, `room`, `garden`, `avatar`
 | `world-view.js` | Canvas 2D : décor, profondeur, marche, compagnon, lumière, caméra |
 | `world-ui.js` | touchers, actions, tiroir, activités |
 | `world-atlas.js` | découpes des objets, écrit par `pack.py` |
+| `islands.js` | îles, trésors et leurs objets |
+| `living.js`, `living-view.js` | activités des meubles, poses assises et couchées |
+| `extra-atlas.js`, `living-atlas.js` | découpes des îles et des meubles, écrites par `pack-extra.py` et `living.py` |
 | `legacy-shop.js` | prix de l'ancien décor |
+
+Quand on change de lieu, l'écran reste fermé jusqu'à ce que le décor soit prêt (trois secondes au plus) ; un papier peint en cours de chargement laisse l'ancien en place.
 
 La scène vit aussi derrière l'accueil. Elle s'arrête quand une autre page est ouverte ou que l'écran s'éteint.
 
@@ -48,8 +58,10 @@ Tout est à nous : modelé par script puis rendu en images avec Blender (`tools/
     python places.py SORTIE/b garden            # garden, door0, door1, door2, room:creme…
     python pack.py SORTIE ../../frontend/assets/world ../../frontend/js/world-atlas.js
 
+Les îles, le grand jardin, la grande chambre, les trophées, les meubles animés et les poses viennent de `studio.py`, `shores.py`, `wide.py`, `treasures.py`, `gems.py`, `living.py` et `rest.py`.
+
 Ajouter un objet : une fonction dans `props.py`, un rendu, `pack.py`, puis une ligne dans `catalog`.
 
 ## Vérifications
 
-`tests/world.test.js` et `tests/world-browser.mjs` (parcours complet en 1280 × 800 et 800 × 1200, `SHOTS=<dossier>` pour les captures).
+`tests/world.test.js` et `tests/world-browser.mjs` (parcours complet en 1280 × 800 et 800 × 1200, `SHOTS=<dossier>` pour les captures). Îles et meubles : `islands.test.js`, `furniture.test.js`, `living.test.js`, `islands-browser.mjs` et `living-browser.mjs`.

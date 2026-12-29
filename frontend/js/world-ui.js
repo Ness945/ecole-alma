@@ -110,13 +110,13 @@ function purse(from) {
   if(islands[view.scene]){ $(".w-title span").textContent=islands[view.scene].name;return; }
   $(".w-title span").textContent = name && name !== "Aventurière" ? name : "moi";
 }
-function say(text, ms = 3800) {
+function say(text, ms = 3800, aloud = false) {
   const b = $(".w-bubble");
   b.textContent = text;
   b.hidden = false;
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => (b.hidden = true), ms);
-
+  if (aloud && st().settings.sound) ctx.speak(text);
 }
 /* Première visite : la valeur de l'ancien décor est annoncée une fois. Elle était déjà dans le solde. */
 function welcome() {
@@ -542,7 +542,8 @@ function helpHere(force=false){
     "Touche ton lit pour dormir, ou choisis une activité dans « Jouer ».":
     view.scene==="out"?"Touche le banc pour t’asseoir avec ton compagnon. Ouvre « Jouer » pour découvrir les activités du jardin.":
     countFound(world(st()),view.scene)===3?"Marche pour semer des étoiles ou touche « Décorer » pour aménager ton île.":"Trouve les 3 trésors avec la flèche. Touche « Décorer » pour aménager ton île.";
-  say(msg,5700);
+  // Muet pendant la promenade ; « ? » le lit à voix haute, pour qui ne lit pas encore tout.
+  say(msg,5700,force);
 }
 function expansion(){
   if(view.scene!=="in"||world(st()).large||busy||tray)return;

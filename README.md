@@ -26,6 +26,8 @@ Une mission terminée apporte des étoiles de participation, deux graines et dix
 
 ## Fonctionnalités présentes
 
+**Mes îles et la maison vivante (0.34)** : quatre îles à explorer, trois trésors dans chacune, une chambre qu'on agrandit, et des meubles qui servent : piano, chevalet, cuisine, lit, télescope, trampoline. Voir [les règles](docs/WORLD.md).
+
 **Chez Alma (0.33)** : un petit monde 2D remplace l'ancien château, la chambre, le potager et la carte à embellir. On marche au doigt ou aux flèches, on entre dans la maison, on décore à l'endroit même, on plante, on compose un bouquet, on lance la balle au compagnon. La valeur de tous les anciens objets revient dans le porte-monnaie. [Fonctionnement et images](docs/WORLD.md).
 
 **Espace parent refondu (0.32)** : quatre onglets, Aujourd'hui, École et devoirs, Ses progrès et Réglages. Autant de poésies, de dictées, de lectures et d'exercices que nécessaire, chacun avec son échéance ; un bilan de la semaine qui montre ses preuves. Les anciennes sauvegardes sont reprises sans double. Voir [docs/TASKS.md](docs/TASKS.md).

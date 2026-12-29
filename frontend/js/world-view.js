@@ -239,10 +239,11 @@ export function createView(getState) {
   view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
   view.palJump = () => { pal.hop = Math.floor(pal.hop) + 0.05; };
   /* Passage d'un lieu à l'autre : le rond se referme sur elle, puis s'ouvre dans l'autre lieu. */
+  const backdrop = (wall, to = view.scene) => (islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
   view.travel = (to, then) => {
     if (iris) return;
     view.stop();
-    iris = { t: 0, to, then };
+    iris = { t: 0, to, then, wait: 0 };
   };
   view.setScene = (to, x, y, dir) => {
     view.toy=null;view.fx=[];
@@ -399,12 +400,12 @@ export function createView(getState) {
   function draw(dt) {
     const t = last / 1000, w = world(st()), s = S(), out = view.scene === "out", b = scenes[view.scene].view;
     g.imageSmoothingQuality = "medium";
-    g.fillStyle = out ? "#5d9a45" : "#3b2a3d";
+    g.fillStyle = islands[view.scene]?.ground ?? (out ? "#5d9a45" : "#3b2a3d");
     g.fillRect(0, 0, canvas.width, canvas.height);
     const wall=itemOf(view.wall??w.wall).art;
-    const bg=pic(islands[view.scene]?"ile-"+view.scene:out?"grand-jardin":(w.large?"grande-":"maison-")+wall);
-
-    if (!bg) return;
+    // Le temps qu'un papier peint arrive, on garde l'ancien : jamais d'écran vide.
+    const key = view.scene + b.w, bg = pic(backdrop(wall)) ?? (view.lastBack?.key === key ? view.lastBack.bg : null);
+    if (bg) view.lastBack = { key, bg };
     if (bg) g.drawImage(bg, (b.x - view.cam.x) * s, (b.y - view.cam.y) * s, b.w * s, b.h * s);
     if (out) {
       const d = Math.hypot(me.x - 5, me.y - 4.3), leaf = view.home ? null : d < 0.8 ? "porte-2" : d < 1.55 ? "porte-1" : null;
@@ -509,8 +510,10 @@ export function createView(getState) {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; view.cam = null; }
     if (iris) {
       const before = iris.t;
-      iris.t += dt / 0.42;
-      if (before < 1 && iris.t >= 1) { const i = iris; iris.to(); i.then?.(); }
+      // L'écran reste fermé tant que le décor d'arrivée n'est pas là, trois secondes au plus.
+      if (iris.there && iris.wait < 3 && !pic(backdrop(itemOf(world(st()).wall).art))) iris.wait += dt;
+      else iris.t += dt / 0.42;
+      if (before < 1 && iris.t >= 1) { const i = iris; i.t = 1; i.there = true; i.to(); i.then?.(); }
       if (iris.t >= 2) iris = null;
     }
     const before = Math.floor((me.gone / STRIDE) * 2);
