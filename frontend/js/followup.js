@@ -54,6 +54,18 @@ export const tipFor = (id) => TIPS[id] || (subjectOf(id) === "Mathématiques" ? 
 export function errorOf(e) {
   if (e.correct) return null;
   if (e.skip || e.error === "dont_know") return { code: "help", label: "A demandé de l'aide (« Je ne sais pas »)" };
+  const known = {
+    operation: "Choisit une autre opération",
+    unit: "Se trompe d’unité dans la réponse",
+    alignment: "Range mal les unités et les dizaines en colonne",
+    exchange: "Échange une dizaine sans en avoir besoin, ou l’oublie",
+    reading_info: "Ne retrouve pas une information du texte",
+    reading_order: "Mélange l’ordre des événements de l’histoire",
+    reading_pronoun: "Ne sait pas de qui parle « il », « elle » ou « ils »",
+    reading_infer: "Ne devine pas ce que le texte laisse comprendre",
+    reading_word: "Se trompe sur le sens d’un mot dans l’histoire",
+  }[e.error];
+  if (known) return { code: e.error, label: known };
   const a = String(e.answer ?? "").trim(),
     x = String(e.expected ?? "").trim();
   if (e.answer !== undefined && a === "") return { code: "empty", label: "Pas de réponse" };

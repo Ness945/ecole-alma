@@ -28,6 +28,7 @@ const general = [
   "problem", "addition", "subtract", "neighbors", "problem",
   "etre", "avoir", "reading", "etre", "avoir",
 ];
+export const inGeneral = (id) => general.includes(id);
 export const generalQueue = (state) => general.filter((id) => state.skills[id].status !== "not_seen");
 export function conjugationQueue(state) {
   const verbs = ["present_er", "etre", "avoir", "present_er", "avoir", "present_er", "etre", "present_er"]

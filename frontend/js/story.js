@@ -1,4 +1,4 @@
-// Le Grand Livre des Lucioles : logique des chapitres (100 chapitres, 5 livres).
+// Le Grand Livre des Lucioles : logique des chapitres (160 chapitres, 8 livres).
 // Les chapitres 1 à 3 sont les trois parties du pont (adventure.js) ; les suivants
 // sont des missions de 6 défis sur le petit pouvoir du chapitre.
 import {

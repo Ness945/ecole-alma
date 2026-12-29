@@ -344,7 +344,7 @@ function build(q) {
       const who = step("De qui parle la phrase ?", c.subject, [c.verb], `On parle de « ${c.subject} ».`), what = step(`Que fait « ${lower(c.subject)} » ?`, c.verb, [c.subject], `L’action, c’est « ${c.verb} ».`);
       return q.skill === "verb"
         ? [who, { ...what, wrong: [c.subject, ...c.subject.split(" ").slice(-1)] }]
-        : [step("Quel mot dit l’action ?", c.verb, [c.subject.split(" ").at(-1)], `L’action, c’est « ${c.verb} ».`), step(`Qui est-ce qui ${c.verb} ? Garde tous les mots.`, c.subject, [c.subject.split(" ").at(-1), c.verb].filter((x) => x !== c.subject), `C’est « ${c.subject} », avec le petit mot devant.`)];
+        : [step("Quel mot dit l’action ?", c.verb, [c.subject.split(" ").at(-1)], `L’action, c’est « ${c.verb} ».`), step(`Qui fait l’action « ${c.verb} » ? Garde tous les mots.`, c.subject, [c.subject.split(" ").at(-1), c.verb].filter((x) => x !== c.subject), `C’est « ${c.subject} », avec le petit mot devant.`)];
     }
     case "noun": case "determiner": case "adjective": {
       const g = nounGroup(q);

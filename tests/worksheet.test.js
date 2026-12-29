@@ -71,7 +71,8 @@ test("les calculs du corrigé sont justes, et posés quand il y a une retenue ou
 test("les schémas restent, en noir sur blanc", () => {
   for (const id of ["clock", "shapes", "grid", "data"])
     for (const q of makeSheet([{ id, tier: 1 }], 12).questions) {
-      assert.match(q.figure, id === "data" ? /<table/ : /<svg/);
+      // Une question sur les formes peut se passer de dessin (« Quelle forme n'a aucun coin ? »), jamais en parler sans le montrer.
+      if (id !== "shapes" || /cette (forme|figure)/i.test(q.prompt)) assert.match(q.figure, id === "data" ? /<table/ : /<svg/);
       assert.deepEqual([...new Set(q.figure.match(/#[0-9a-f]{3,6}/g) ?? [])].filter((c) => !["#fff", "#111"].includes(c)), []);
     }
 });

@@ -246,7 +246,7 @@ function draw(q) {
       if (!c) return "";
       const no = /^[aeiouyéèêâîôûh]/i.test(c.verb) ? "n’" : "ne ";
       return tags([[c.subject, "qui ?", q.skill === "subject"], [c.verb, "fait quoi ?", q.skill === "verb"]]) +
-        say(c.verb.includes(" ") ? `Qui est-ce qui ${esc(c.verb)} ? C’est « ${esc(c.subject)} ».` : `Je dis le contraire : « ${esc(c.subject)} ${no}<b>${esc(c.verb)}</b> pas ». Le verbe est au milieu, et le sujet est devant.`);
+        say(c.verb.includes(" ") ? `Qui fait l’action « ${esc(c.verb)} » ? C’est « ${esc(c.subject)} ».` : `Je dis le contraire : « ${esc(c.subject)} ${no}<b>${esc(c.verb)}</b> pas ». Le verbe est au milieu, et le sujet est devant.`);
     }
     case "present_er": case "etre": case "avoir": case "irregular": case "futur": case "passe_compose": {
       const c = conjugation(q);

@@ -69,6 +69,28 @@ export function slim(state) {
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
 const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "dictation", "dictationLog", "offscreen", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+// Deux jardins cultivés chacun de son côté : le plus grand terrain, et chaque plante payée reste en terre.
+function bothGardens(local, remote, out) {
+  const other = same(out.garden, local.garden) ? remote : local,
+    garden = [...out.garden],
+    levels = [...(out.gardenLevels ?? garden.map(() => 0))];
+  while (garden.length < other.garden.length) (garden.push(null), levels.push(0));
+  const homeless = [];
+  other.garden.forEach((id, i) => {
+    const lv = other.gardenLevels?.[i] ?? 0;
+    if (!id) return;
+    if (!garden[i]) ((garden[i] = id), (levels[i] = lv));
+    else if (garden[i] === id) levels[i] = Math.max(levels[i], lv);
+    else homeless.push([id, lv]);
+  });
+  for (const [id, lv] of homeless) {
+    const i = garden.indexOf(null);
+    if (i < 0) break;
+    garden[i] = id;
+    levels[i] = lv;
+  }
+  return [garden, levels];
+}
 function threeWay(out, local, remote, base) {
   // Un seul appareil a changé cette donnée : son choix l'emporte. Les deux : la règle générale (déjà dans « out »).
   const pick = (l, r, b, both) => (same(l, r) || same(r, b) ? l : same(l, b) ? r : both);
@@ -84,7 +106,7 @@ function threeWay(out, local, remote, base) {
   out.rpg.coins = count(local.rpg.coins, remote.rpg.coins, base.rpg.coins);
   for (const k of ["stars", "seeds"]) out[k] = count(local[k], remote[k], base[k]);
   const plot = (s) => [s.garden, s.gardenLevels];
-  const [garden, levels] = pick(plot(local), plot(remote), plot(base), plot(out));
+  const [garden, levels] = pick(plot(local), plot(remote), plot(base), bothGardens(local, remote, out));
   set(out, "garden", garden);
   set(out, "gardenLevels", levels);
   if (local.village && remote.village) {
@@ -158,6 +180,9 @@ export function mergeStates(local, remote, base = null) {
   const [m, n] = [local.session, remote.session];
   if (m && n && m.id === n.id) out.session = structuredClone(m.index > n.index || (m.index === n.index && m.answered) ? m : n);
   if (out.session && !(m && n && m.id === n.id) && out.completed.includes(out.session.id)) out.session = null;
+  // Une mission rangée d'un côté et finie de l'autre ne revient pas.
+  out.parked ??= structuredClone(older.parked);
+  if (!out.parked || out.completed.includes(out.parked.id) || out.parked.id === out.session?.id) delete out.parked;
   mergePoems(out, newer, older);
   mergeHomework(out, newer, older);
   mergeImposed(out, newer, older);

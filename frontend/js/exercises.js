@@ -100,6 +100,11 @@ function calculationSteps(x, y, subtract) {
 
 // ease = true : l'enfant vient d'échouer deux fois sur cette notion. Nombres plus petits, matériel visible
 // (niveau 1) et, pour les autres notions, un petit coup de pouce affiché d'emblée (q.support).
+// Les couleurs et les animaux de la leçon d'anglais, dans l'ordre où elle les présente.
+export const ENGLISH = {
+  colors: [["red", "rouge"], ["blue", "bleu"], ["green", "vert"], ["yellow", "jaune"], ["black", "noir"], ["white", "blanc"], ["pink", "rose"], ["purple", "violet"], ["brown", "marron"], ["grey", "gris"], ["orange", "orange"]],
+  animals: [["cat", "chat"], ["dog", "chien"], ["rabbit", "lapin"], ["bird", "oiseau"], ["fish", "poisson"], ["horse", "cheval"], ["cow", "vache"], ["duck", "canard"], ["mouse", "souris"], ["frog", "grenouille"], ["bear", "ours"], ["crab", "crabe"]],
+};
 export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, options = {}) {
   const r = rng(seed), g = group(seed);
   let a = ease ? 1 + Math.floor(r() * 4) : 2 + Math.floor(r() * 8),
@@ -353,36 +358,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
     }
     case "colors":
     case "animals": {
-      const v =
-        id === "colors"
-          ? [
-              ["red", "rouge"],
-              ["blue", "bleu"],
-              ["green", "vert"],
-              ["yellow", "jaune"],
-              ["black", "noir"],
-              ["white", "blanc"],
-              ["pink", "rose"],
-              ["purple", "violet"],
-              ["brown", "marron"],
-              ["grey", "gris"],
-              ["orange", "orange"],
-            ]
-          : [
-              ["cat", "chat"],
-              ["dog", "chien"],
-              ["rabbit", "lapin"],
-              ["bird", "oiseau"],
-              ["fish", "poisson"],
-              ["horse", "cheval"],
-              ["cow", "vache"],
-              ["duck", "canard"],
-              ["mouse", "souris"],
-              ["frog", "grenouille"],
-              ["bear", "ours"],
-              ["crab", "crabe"],
-            ];
-      if (old) v.length = 4;
+      const v = ENGLISH[id].slice(0, old ? 4 : undefined);
       // Écouter puis comprendre, ou retrouver le mot anglais. « orange » s'écrit pareil : écoute seulement.
       const n = v.length, k = seed % (old ? 4 : id === "colors" ? 2 * n - 1 : 2 * n),
         selected = v[k % n], back = k >= n;

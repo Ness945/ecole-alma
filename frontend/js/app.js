@@ -60,7 +60,8 @@ import {
   recallFor,
   dayKey,
 } from "./core.js";
-import { exercise, check, nearCheck, diagnostic, explain, selectExercise } from "./exercises.js";
+import { keepCopy, listCopies, readCopy } from "./backups.js";
+import { ENGLISH, exercise, check, nearCheck, diagnostic, explain, selectExercise } from "./exercises.js";
 import { exercise as legacyExercise } from "./exercises-v03.js";
 import {
   shop,
@@ -276,6 +277,7 @@ function persist() {
   try {
     if (fatal) return false;
     settleImposed(state);
+    dailyCopy();
     state.modified = Date.now();
     save(localStorage, state);
     syncSoon();
@@ -374,8 +376,55 @@ function allowedWhileLocked() {
   if (route === "lesson") return pending(state).some((i) => i.skills.includes(lessonId));
   return route === "mission" && Boolean(state.session?.imposed);
 }
+// Copies de secours du jour (backups.js) : la première partie de la journée garde l'état de la veille.
+let copies = null, copiedDay = "";
+function dailyCopy() {
+  if (fatal || copiedDay === dayKey()) return;
+  copiedDay = dayKey();
+  keepCopy(copiedDay, state).catch(() => {});
+}
+function rescuePanel() {
+  if (!copies) {
+    copies = [];
+    listCopies().then((list) => {
+      copies = list;
+      if (list.length && (fatal || (route === "parent" && parentTab === "settings"))) render();
+    }).catch(() => {});
+  }
+  if (!copies.length) return "";
+  return `<section class="panel settings rescue"><h2>Copies de secours</h2><p>L’application garde seule une copie par jour sur cet appareil, pendant sept jours. En cas de souci, vous pouvez revenir à l’une d’elles.</p><ul>${copies
+    .map((c) => `<li>${new Date(c.day + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} : ${c.missions} aventure${c.missions > 1 ? "s" : ""}, ⭐ ${c.stars} ${button("Revenir à cette copie", "copy-restore", "small", `data-day="${c.day}"`)}</li>`)
+    .join("")}</ul></section>`;
+}
+// Remplace toute la progression, après avoir téléchargé celle qui va partir.
+function replaceState(imported) {
+  // Sauvegarde illisible : c'est le texte d'origine qu'il faut garder, pas l'état vide affiché.
+  download(fatal ? localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || "" : JSON.stringify(state), "academie-avant-import.json");
+  fatal = "";
+  state = imported;
+  // La sauvegarde importée ne descend pas du dernier échange.
+  localStorage.removeItem(MEMO_KEY);
+  upgradeDiscovery(state);
+  resetDiscoveryScreen();
+  poemGame = teacher = dictation = play = activityGame = null;
+  persist();
+  render();
+}
+// Une révision imposée passe devant la mission en cours, qui attend son retour sans rien perdre.
+function park() {
+  const s = state.session;
+  if (!s || s.imposed) return;
+  if (s.index < s.queue.length) state.parked = s;
+  state.session = null;
+}
+function unpark() {
+  if (!state.parked || state.session || locked() || fatal) return;
+  state.session = state.parked;
+  delete state.parked;
+  persist();
+}
 function startImposed() {
-  if (state.session && !state.session.imposed && locked()) state.session = null;
+  if (locked()) park();
   if (state.session) return go("mission");
   const queue = imposedQueue(state, state.settings.length ?? 12);
   if (!queue.length) return go("home");
@@ -385,7 +434,7 @@ const home = () => gardenHome(state, locked());
 const kingdom = () => page("Mon royaume", kingdomView(state, townLinks(state)));
 const adventures = () => page("Mon aventure", storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
 function questionOptions(s) {
-  return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general" };
+  return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general", oldBank: s.questionBank !== 28 };
 }
 function current() {
   const s = state.session;
@@ -400,6 +449,8 @@ function current() {
     s.questionEase = s.mode !== "general" && s.mode !== "bilan" && easeFor(state, id);
     s.questionTier = s.mode === "general" ? probeTier(state, id, s.id) : s.mode === "bilan" ? 1 : tierFor(state, id);
     s.questionPerson = personFor(state, s, id);
+    // Une question déjà posée avant la mise à jour garde son énoncé ; les suivantes viennent des nouvelles listes.
+    s.questionBank = 28;
     s.questionSeed = selectExercise(
       id,
       seed,
@@ -558,7 +609,7 @@ function lesson() {
   const seen = state.skills[lessonId].status === "seen";
   return page(
     skill.name,
-    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${locked() ? button("Retour à ma révision →", "imposed-start", "primary") : button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session && !locked() ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
+    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${locked() ? "" : button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${locked() ? button("Retour à ma révision →", "imposed-start", "primary") : button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session && !locked() ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les missions", "missions", "quiet")}</section>`,
   );
 }
 function bookPage() {
@@ -657,7 +708,7 @@ function feedbackHtml(s, q) {
   // Deux erreurs récentes sur un calcul : proposer de le comprendre en jouant.
   const again = state.history.filter((e) => e.skill === q.skill).slice(-4).filter((e) => !e.correct).length >= 2;
   const game = !again ? "" : ["subtract", "sub_borrow"].includes(q.skill) ? "hedgehogs" : ["addition", "add_carry"].includes(q.skill) ? "frog" : "";
-  return `${lines.slice(0, why).join("<br>")}<br><strong class="right-answer">${lines[at]}</strong>${c?.done ? stepsView(c) : ""}${show}<p>${lines[why]}<br>${lines.slice(at + 1).join("<br>")}</p><p>${button("🔊 Écouter l’explication", "explain-audio", "small")}${game ? ` ${button(`${game === "frog" ? "🐸 Comprendre avec la grenouille" : "🍎 Comprendre avec les hérissons"}`, "play-open", "small", `data-game="${game}"`)}` : ""}</p>`;
+  return `${lines.slice(0, why).join("<br>")}<br><strong class="right-answer">${lines[at]}</strong>${c?.done ? stepsView(c) : ""}${show}<p>${lines[why]}<br>${lines.slice(at + 1).join("<br>")}</p><p>${button("🔊 Écouter l’explication", "explain-audio", "small")}${game && !locked() ? ` ${button(`${game === "frog" ? "🐸 Comprendre avec la grenouille" : "🍎 Comprendre avec les hérissons"}`, "play-open", "small", `data-game="${game}"`)}` : ""}</p>`;
 }
 // Après une erreur : dire clairement que ce n'est pas ça, pourquoi, et ce qu'il fallait répondre.
 function wrongFeedback(q, value, skip, d) {
@@ -1000,11 +1051,12 @@ function parent() {
     review: () => (state.offscreen?.claimed ? offscreenParentPanel(state) : "") + imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + dictationParentPanel(state, wordsDraft) + poemParentPanel(state, poemDraft) + (state.offscreen?.claimed ? "" : offscreenParentPanel(state)) + worksheetPanel(state) + parentPlanner(state),
     progress: () => summary + weekPanel() + evaluationParentView(state) + followupView(state) + discoveryParentSummary(state) + adventureReport() + learningReport(state),
     lessons,
-    settings: () => syncPanel() + settings,
+    settings: () => syncPanel() + settings + rescuePanel(),
   };
   return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["review", "À réviser"], ["progress", "Ses progrès"], ["lessons", "Les leçons"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>${tabs[parentTab]()}`);
 }
 function render() {
+  if (["home", "missions", "discover", "kingdom", "adventures"].includes(route)) unpark();
   if (locked() && !allowedWhileLocked()) {
     route = "imposed";
     toast("Termine d’abord ta révision, et tout s’ouvrira.");
@@ -1016,7 +1068,7 @@ function render() {
   if (fatal) {
     body = page(
       "Préservons ta sauvegarde",
-      `<div class="panel"><p>${esc(fatal)}</p>${button("Télécharger la sauvegarde brute", "export-raw")}</div>`,
+      `<div class="panel"><p>${esc(fatal)}</p>${button("Télécharger la sauvegarde brute", "export-raw")} ${button("Importer une sauvegarde", "import", "primary")}<input type="file" id="import-file" accept="application/json,.json" hidden></div>${rescuePanel()}`,
     );
   } else
     body =
@@ -1643,8 +1695,8 @@ app.addEventListener("click", (e) => {
       lessonId === "english_numbers"
         ? "one, two, three, four, five, six, seven, eight, nine, ten"
         : lessonId === "colors"
-          ? "red, blue, green, yellow"
-          : "cat, dog, rabbit, bird",
+          ? ENGLISH.colors.map((x) => x[0]).join(", ")
+          : ENGLISH.animals.map((x) => x[0]).join(", "),
       "en-GB",
     );
     return;
@@ -1823,8 +1875,11 @@ app.addEventListener("click", (e) => {
   if (a === "bilan-start") {
     const batch = batchById(b.dataset.batch);
     if (!batch || state.session) return go(state.session ? "mission" : "bilan");
-    for (const id of batch.skills) if (state.skills[id].status !== "seen") state.skills[id].status = "seen";
-    start("bilan", null, 5, [...batch.skills]);
+    // Ce que le parent a marqué « Pas encore abordé » n'est ni demandé, ni réactivé.
+    const list = batch.skills.filter((id) => state.skills[id].status !== "not_seen");
+    if (!list.length) return toast("Ces leçons n’ont pas encore été vues en classe. Choisis une autre série.");
+    for (const id of list) state.skills[id].status = "seen";
+    start("bilan", null, 5, list);
     return;
   }
   if (a === "general-start" || a === "conjugation-start" || a === "personal-start") {
@@ -2165,8 +2220,19 @@ app.addEventListener("click", (e) => {
   if (a === "export") {
     state.settings.lastExport = Date.now();
     persist();
-    download(JSON.stringify(state, null, 2), "academie-sauvegarde.json");
+    download(JSON.stringify(state), "academie-sauvegarde.json");
     return;
+  }
+  if (a === "copy-restore") {
+    if (!parentUnlocked && !fatal) return;
+    return void readCopy(b.dataset.day)
+      .then((c) => {
+        const old = validate(JSON.parse(c.text));
+        if (!confirm("Revenir à cette copie ? La progression actuelle sera d’abord téléchargée, puis remplacée sur cet appareil.")) return;
+        replaceState(old);
+        toast("La copie est restaurée.");
+      })
+      .catch(() => toast("Cette copie ne peut pas être lue."));
   }
   if (a === "export-raw") {
     download(
@@ -2236,8 +2302,8 @@ app.addEventListener("submit", (e) => {
   if (e.target.id === "imposed-form") {
     const problem = impose(state, imposedDraft ?? {});
     if (problem) return toast(problem);
-    // La mission en cours laisse la place ; les réponses déjà données restent dans l'historique.
-    if (state.session && !state.session.imposed) state.session = null;
+    // La mission en cours laisse la place et reprendra ensuite.
+    park();
     imposedDraft = null;
     if (persist()) toast("Le thème est imposé.");
     render();
@@ -2318,6 +2384,12 @@ app.addEventListener("input", (e) => {
   if (e.target.form?.id === "dictation-words") wordsDraft = e.target.value;
   if (e.target.form?.id === "poem-form") poemDraft = Object.fromEntries(new FormData(e.target.form));
   if (e.target.id === "answer-input") {
+    // Elle corrige pendant « Tu es sûre ? » : la question se referme et seule la nouvelle réponse compte.
+    if (asking) {
+      asking = null;
+      app.querySelector(".certainty")?.remove();
+      app.querySelector('[data-action="certainty-back"]')?.remove();
+    }
     state.session.draft = e.target.value;
     persist();
   }
@@ -2369,8 +2441,8 @@ app.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 2000000)
-        throw Error("Fichier trop volumineux (maximum 2 Mo).");
+      if (file.size > 12000000)
+        throw Error("Fichier trop volumineux (maximum 12 Mo).");
       const imported = validate(JSON.parse(await file.text()));
       if (
         !confirm(
@@ -2378,20 +2450,14 @@ app.addEventListener("change", async (e) => {
         )
       )
         return;
-      download(JSON.stringify(state, null, 2), "academie-avant-import.json");
-      state = imported;
-      // La sauvegarde importée ne descend pas du dernier échange.
-      localStorage.removeItem(MEMO_KEY);
-      upgradeDiscovery(state);
-      resetDiscoveryScreen();
-      persist();
-      render();
+      replaceState(imported);
       toast("Sauvegarde importée.");
     } catch (err) {
       toast("Import refusé : " + err.message);
     }
   }
 });
+dailyCopy();
 render();
 if (readConfig(localStorage)) runSync();
 // Récupère aussi ce qu'un autre appareil a envoyé (toutes les 60 s, page visible seulement).
@@ -2401,7 +2467,7 @@ window.addEventListener("online", () => syncSoon(500));
 app.addEventListener(
   "toggle",
   (e) => {
-    if (e.target.tagName === "DETAILS" && e.target.open && state.session) {
+    if (e.target.tagName === "DETAILS" && e.target.open && route === "mission" && state.session && !state.session.answered) {
       state.session.assisted = true;
       persist();
     }

@@ -79,6 +79,7 @@ export function findSheet(code) {
 }
 
 // ───────── De l'exercice à la question de papier ─────────
+const hour = (t) => t.replace(/(\d)h(\d*)$/, (_, h, m) => `${h} h${m ? ` ${m}` : ""}`);
 const tidy = (t) =>
   upper(String(t))
     .replace(/\b([01]) (centaine|dizaine|unité)s/g, "$1 $2")
@@ -144,8 +145,8 @@ function toPaper(q, r) {
     skill: q.skill, kind, prompt, posed, words, number, simple: Boolean(simple) || (q.skill === "data" && number),
     passage: q.passage || (q.skill === "data" ? "Chaque enfant a choisi son fruit préféré. 1 rond = 1 enfant." : ""),
     figure: ["clock", "shapes", "grid"].includes(q.skill) ? ink(q.visual).replaceAll('font-size="16" fill="#111">', q.skill === "grid" ? 'font-size="24" fill="#111">' : 'font-size="18" fill="#111">') : q.skill === "data" ? pictogram(q.visual) : "",
-    options: kind === "choice" ? mix(r, [...q.options].sort()).map((o) => tidy(o)[0].toLowerCase() === o[0].toLowerCase() ? o.replace(/(\d)h$/, "$1 h") : o) : [],
-    answer: q.answer.replace(/(\d)h(\d*)$/, (_, h, m) => `${h} h${m ? ` ${m}` : ""}`), also: kind === "choice" ? [] : also(q), how,
+    options: kind === "choice" ? mix(r, [...q.options].sort()).map((o) => tidy(o)[0].toLowerCase() === o[0].toLowerCase() ? hour(o) : o) : [],
+    answer: hour(q.answer), also: kind === "choice" ? [] : also(q), how,
   };
 }
 // Les questions longues sont moins nombreuses, pour tenir sur une page : à quatre notions, une longue sur deux n'est posée qu'une fois.

@@ -49,22 +49,26 @@ export function validImposed(v) {
 function successes(state, id, since) {
   return state.history.filter((e) => e.skill === id && e.at >= since && e.correct && !e.skip).length;
 }
-export function imposedList(state) {
+// Un thème imposé depuis un appareil dont l'horloge avance : les réussites du jour comptent quand même.
+const since = (at, now) => (at > now + 6e4 ? midnight(now) : at);
+export function imposedList(state, now = Date.now()) {
   return (state.imposed?.items ?? []).map((i) => {
-    const parts = i.skills.map((id) => ({ id, good: i.done ? i.goal : Math.min(i.goal, successes(state, id, i.at)) }));
+    // Une leçon repassée « Pas encore abordé » est mise de côté : elle ne doit ni bloquer, ni valider le thème à elle seule.
+    const active = i.skills.filter((id) => i.done || state.skills[id]?.status === "seen"),
+      parts = active.map((id) => ({ id, good: i.done ? i.goal : Math.min(i.goal, successes(state, id, since(i.at, now))) }));
     const good = parts.reduce((n, p) => n + p.good, 0),
-      total = i.skills.length * i.goal;
-    return { ...i, parts, good, total, done: Boolean(i.done) || good >= total };
+      total = active.length * i.goal;
+    return { ...i, parts, good, total, aside: i.skills.filter((id) => !active.includes(id)), done: Boolean(i.done) || (total > 0 && good >= total) };
   });
 }
-export const pending = (state) => imposedList(state).filter((i) => !i.done);
+export const pending = (state) => imposedList(state).filter((i) => !i.done && i.parts.length);
 const midnight = (now) => new Date(now).setHours(0, 0, 0, 0);
 // Réussites du jour sur les thèmes en mode court, y compris ceux validés dans la journée.
 export function todayGood(state, now = Date.now()) {
   const items = (state.imposed?.items ?? []).filter((i) => i.mode === "day"),
     ids = new Set(items.flatMap((i) => i.skills)),
     // Un thème ajouté dans la journée demande sa propre part.
-    from = Math.max(midnight(now), ...items.map((i) => i.at));
+    from = Math.max(midnight(now), ...items.map((i) => since(i.at, now)));
   return state.history.filter((e) => e.correct && !e.skip && e.at >= from && e.at <= now + 6e4 && ids.has(e.skill)).length;
 }
 // Ce qui ferme vraiment le royaume : les thèmes stricts, et les thèmes courts tant que la part du jour n'est pas faite.
@@ -137,7 +141,7 @@ export function imposedChildView(state, now = Date.now()) {
     : short
       ? `Réussis ${DAY_GOAL} défis, et tout ton royaume s’ouvre pour la journée. Tu peux demander de l’aide à Luna autant que tu veux.`
       : "Finis cette révision, et tout ton royaume s’ouvre à nouveau. Tu peux demander de l’aide à Luna autant que tu veux.";
-  return `<p>${intro}</p>${short ? flowers(good) : ""}${list
+  return `<p>${intro}</p>${short ? flowers(good) + (wall.length ? `<p class="day-left"><strong>Encore ${DAY_GOAL - good} défi${DAY_GOAL - good > 1 ? "s" : ""} à réussir aujourd’hui.</strong></p>` : "") : list.length ? `<p class="day-left"><strong>Encore ${list.reduce((n, i) => n + i.total - i.good, 0)} réussites pour tout ouvrir.</strong> Tu peux faire une pause quand tu veux.</p>` : ""}${list
     .map((i) => {
       const t = themeOf(i.theme);
       return `<section class="panel imposed-card"><h2><span aria-hidden="true">${t.icon}</span> ${t.name}</h2>${bar(i)}<p>${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p><ul>${i.parts
@@ -175,7 +179,7 @@ export function imposedParentPanel(state, draft) {
   }</form>${
     list.length
       ? `<ul class="imposed-list">${list
-          .map((i) => `<li><strong>${themeOf(i.theme).name}</strong> : ${i.done ? "validé 🌸" : `${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}. ${i.mode === "day" ? `Aujourd’hui : ${today} défi${today > 1 ? "s" : ""} sur ${DAY_GOAL}` : "Blocage jusqu’à la validation"}`}<br><small>${i.parts.map((p) => `${skillOf(p.id).name} ${p.good}/${i.goal}`).join(" · ")}</small><br>${b(i.done ? "Retirer de la liste" : "Lever l’obligation", "imposed-lift", `data-theme="${i.theme}"`, "small")}</li>`)
+          .map((i) => `<li><strong>${themeOf(i.theme).name}</strong> : ${i.done ? "validé 🌸" : `${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}. ${i.mode === "day" ? `Aujourd’hui : ${today} défi${today > 1 ? "s" : ""} sur ${DAY_GOAL}` : "Blocage jusqu’à la validation"}`}<br><small>${i.parts.map((p) => `${skillOf(p.id).name} ${p.good}/${i.goal}`).join(" · ")}</small>${i.aside.length ? `<br><small>Mis de côté, car « Pas encore abordé » : ${i.aside.map((id) => skillOf(id).name).join(", ")}.</small>` : ""}<br>${b(i.done ? "Retirer de la liste" : "Lever l’obligation", "imposed-lift", `data-theme="${i.theme}"`, "small")}</li>`)
           .join("")}</ul>`
       : ""
   }</section>`;

@@ -31,7 +31,10 @@ const FILES = [
   "/css/luna-shows.css",
   "/css/games.css",
   "/js/activities.js",
+  "/js/backups.js",
   "/js/posed.js",
+  "/js/reading-tales-data.js",
+  "/css/dictation.css",
   "/css/posed.css",
   "/js/problem-stories.js",
   "/css/problem-stories.css",
@@ -104,7 +107,7 @@ const FILES = [
   "/manifest.webmanifest",
 ];
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(scopedUrl)))),
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(scopedUrl(f), { cache: "reload" }))))),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
@@ -126,7 +129,8 @@ self.addEventListener("fetch", (e) => {
   )
     return;
   e.respondWith(
-    fetch(e.request)
+    // « no-cache » : le navigateur revalide, pour ne jamais mélanger deux versions de l'application.
+    fetch(e.request, { cache: "no-cache" })
       .then((r) => {
         if (r.ok) {
           const copy = r.clone();

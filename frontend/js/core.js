@@ -11,7 +11,7 @@ import { validMarket } from "./market.js";
 import { validWordGame } from './word-workshop.js';
 import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
-import { maxTier, personalizedQueue, validPlacement, generalQueue } from "./progression.js";
+import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -96,7 +96,7 @@ const MISSION_DIMENSIONS = {
 };
 for (const id of ["multiplication", "money", "present_er", "etre", "avoir"])
   MISSION_DIMENSIONS[id] = ["recognition", "production", "transfer"];
-for (const id of ["living", "colors", "animals", "english_numbers", "symmetry", "sentence_types", "clues", "pronoun", "homophones", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth", "matter", "electricity", "materials", "past", "space_loc", "sky", "environment", "france", "emc_rules", "emc_respect", "emc_feelings", "emc_safety", "emc_rights"])
+for (const id of ["living", "colors", "animals", "english_numbers", "symmetry", "sentence_types", "clues", "pronoun", "homophones", "noun_types", "sounds", "synonyms", "antonyms", "word_family", "body", "health", "animals_groups", "diet", "plants", "habitats", "growth", "matter", "electricity", "materials", "past", "space_loc", "sky", "environment", "france", "emc_rules", "emc_respect", "emc_feelings", "emc_safety", "emc_rights"])
   MISSION_DIMENSIONS[id] = ["recognition"];
 export const missionDimensions = (id) => MISSION_DIMENSIONS[id] || ["recognition", "production"];
 // Réussites sans aide parmi les cinq derniers essais de chaque type demandé.
@@ -327,6 +327,56 @@ function separateClues(raw) {
   from.level = from.evidence.length ? levelOf(from, "reading") : 0;
   to.level = levelOf(to, "clues");
 }
+const integer = (x) => Number.isSafeInteger(x) && x >= 0;
+function validSession(raw, s) {
+  if (!s || typeof s !== "object" || typeof s.id !== "string") return false;
+  if (s?.contentRevision !== undefined && s.contentRevision !== 2) return false;
+  if (s?.questionPerson !== undefined && (!integer(s.questionPerson) || s.questionPerson > 3)) return false;
+  if (s?.questionTier !== undefined && (!integer(s.questionTier) || s.questionTier > maxTier(s.queue?.[s.index]))) return false;
+  if (s?.progressive !== undefined && typeof s.progressive !== "boolean") return false;
+  if (
+    s?.questionSeed !== undefined &&
+    (!integer(s.questionSeed) || s.questionSeed > 4294967295)
+  )
+    return false;
+  if (
+    s.adventure !== undefined &&
+    (![0, 1, 2].includes(s.adventure) ||
+      !s.id?.startsWith(`bridge:${s.adventure}:`) ||
+      !Array.isArray(s.queue) ||
+      s.queue.some(
+        (id) => id !== ["number", "noun", "determiner"][s.adventure],
+      ))
+  )
+    return false;
+  if (s && typeof s.id === "string" && !validChapterSession(s)) return false;
+  if (
+    !s ||
+    typeof s.id !== "string" ||
+    !Array.isArray(s.queue) ||
+    s.queue.length < 1 ||
+    s.queue.length > 30 ||
+    (s.mode === "general"
+      ? !s.progressive || s.queue.some((id) => !inGeneral(id))
+      : s.queue.some((id) => !raw.skills[id] || raw.skills[id].status !== "seen")) ||
+    !integer(s.index) ||
+    s.index > s.queue.length ||
+    !integer(s.seed) ||
+    !integer(s.started) ||
+    !["normal", "discovery", "mini", "daily", "review", "bilan", "weak", "mix", "general", "conjugation", "personal"].includes(s.mode) ||
+    typeof s.draft !== "string" ||
+    s.draft.length > 500 ||
+    typeof s.assisted !== "boolean" ||
+    typeof s.feedback !== "string" ||
+    !["", "unsure", "sure", "very"].includes(s.confidence) ||
+    typeof s.answered !== "boolean" ||
+    !Array.isArray(s.order) ||
+    s.order.some((x) => !integer(x) || x > 20)
+  )
+    return false;
+  if (s.questionBank !== undefined && s.questionBank !== 28) return false;
+  return true;
+}
 export function validate(raw) {
   const fail = () => {
     throw Error("Sauvegarde invalide ou version non prise en charge.");
@@ -389,7 +439,6 @@ export function validate(raw) {
   )
     fail();
   const base = fresh();
-  const integer = (x) => Number.isSafeInteger(x) && x >= 0;
   const ids = items.map((x) => x.id);
   const validEvidence = (e) =>
     e &&
@@ -514,53 +563,9 @@ export function validate(raw) {
         !items.some((i) => i.id === raw[key] && i.kind === kind))
     )
       fail();
-  if (raw.session !== null) {
-    const s = raw.session;
-    if (s?.contentRevision !== undefined && s.contentRevision !== 2) fail();
-    if (s?.questionPerson !== undefined && (!integer(s.questionPerson) || s.questionPerson > 3)) fail();
-    if (s?.questionTier !== undefined && (!integer(s.questionTier) || s.questionTier > maxTier(s.queue?.[s.index]))) fail();
-    if (s?.progressive !== undefined && typeof s.progressive !== "boolean") fail();
-    if (
-      s?.questionSeed !== undefined &&
-      (!integer(s.questionSeed) || s.questionSeed > 4294967295)
-    )
-      fail();
-    if (
-      s.adventure !== undefined &&
-      (![0, 1, 2].includes(s.adventure) ||
-        !s.id?.startsWith(`bridge:${s.adventure}:`) ||
-        !Array.isArray(s.queue) ||
-        s.queue.some(
-          (id) => id !== ["number", "noun", "determiner"][s.adventure],
-        ))
-    )
-      fail();
-    if (s && typeof s.id === "string" && !validChapterSession(s)) fail();
-    if (
-      !s ||
-      typeof s.id !== "string" ||
-      !Array.isArray(s.queue) ||
-      s.queue.length < 1 ||
-      s.queue.length > 30 ||
-      (s.mode === "general"
-        ? !s.progressive || JSON.stringify(s.queue) !== JSON.stringify(generalQueue(raw))
-        : s.queue.some((id) => !base.skills[id] || raw.skills[id].status !== "seen")) ||
-      !integer(s.index) ||
-      s.index > s.queue.length ||
-      !integer(s.seed) ||
-      !integer(s.started) ||
-      !["normal", "discovery", "mini", "daily", "review", "bilan", "weak", "mix", "general", "conjugation", "personal"].includes(s.mode) ||
-      typeof s.draft !== "string" ||
-      s.draft.length > 500 ||
-      typeof s.assisted !== "boolean" ||
-      typeof s.feedback !== "string" ||
-      !["", "unsure", "sure", "very"].includes(s.confidence) ||
-      typeof s.answered !== "boolean" ||
-      !Array.isArray(s.order) ||
-      s.order.some((x) => !integer(x) || x > 20)
-    )
-      fail();
-  }
+  if (raw.session !== null && !validSession(raw, raw.session)) fail();
+  // Mission rangée le temps d'une révision imposée : si elle n'est plus lisible, on la laisse partir.
+  if (raw.parked !== undefined && (!raw.parked || !validSession(raw, raw.parked))) delete raw.parked;
   return structuredClone(raw);
 }
 export const LEGACY_KEY = "academie.save.v1";
