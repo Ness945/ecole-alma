@@ -9,6 +9,7 @@ import { approveChallenge, changeChallenge, claimChallenge, offscreenCard, offsc
 import { lunaSteps, newCoaching, stepsView, tryStep } from './luna-steps.js';
 import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
 import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
+import { worksheetAct, worksheetPanel, worksheetView } from "./worksheet.js";
 import { activities, activityCards, activityEnd } from "./activities.js";
 import {
   marketView,
@@ -324,6 +325,7 @@ const DOOR = {
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
   ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity"].map((r) => [r, "missions"])),
   "poem-game": "poem",
+  worksheet: "parent-gate",
   "play-game": "play",
   "teacher-game": "teacher",
 };
@@ -347,7 +349,7 @@ import { coach, mountCoach, mountRoom } from "./manipulation.js";
 const locked = () => !fatal && blocking(state).length > 0;
 // Ce qui reste ouvert pendant une révision imposée : l'accueil, la révision, ses leçons et l'espace parent.
 function allowedWhileLocked() {
-  if (["home", "imposed", "parent", "discovery-parent", "link"].includes(route)) return true;
+  if (["home", "imposed", "parent", "worksheet", "discovery-parent", "link"].includes(route)) return true;
   if (route === "lesson") return pending(state).some((i) => i.skills.includes(lessonId));
   return route === "mission" && Boolean(state.session?.imposed);
 }
@@ -974,7 +976,7 @@ function parent() {
         "",
       )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`;
   const tabs = {
-    review: () => (state.offscreen?.claimed ? offscreenParentPanel(state) : "") + imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + dictationParentPanel(state, wordsDraft) + poemParentPanel(state, poemDraft) + (state.offscreen?.claimed ? "" : offscreenParentPanel(state)) + parentPlanner(state),
+    review: () => (state.offscreen?.claimed ? offscreenParentPanel(state) : "") + imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + dictationParentPanel(state, wordsDraft) + poemParentPanel(state, poemDraft) + (state.offscreen?.claimed ? "" : offscreenParentPanel(state)) + worksheetPanel(state) + parentPlanner(state),
     progress: () => summary + weekPanel() + evaluationParentView(state) + followupView(state) + discoveryParentSummary(state) + adventureReport() + learningReport(state),
     lessons,
     settings: () => syncPanel() + settings,
@@ -1020,6 +1022,7 @@ function render() {
         'word-game': () => wordView(state),
         discovery: () => discoveryView(state),
         "discovery-parent": discoveryParentPage,
+        worksheet: () => (parentUnlocked ? page("Une fiche à imprimer", worksheetView()) : parent()),
         missions: discover,
         bilan: bilanPage,
         rooms: castleRooms,
@@ -1092,11 +1095,19 @@ function go(to) {
     delete state.newRoomGift;
     persist();
   }
-  if (!["parent", "discovery-parent"].includes(to)) parentUnlocked = false;
+  if (!["parent", "worksheet", "discovery-parent"].includes(to)) parentUnlocked = false;
   if(to!=="village"&&to!=="pal")resetTown();
   route = to;
   render();
   scrollTo({ top: 0, behavior: "instant" });
+}
+function sheetDo(action, data) {
+  if (!parentUnlocked) return;
+  const r = worksheetAct(state, action, data);
+  if (r.go) go(r.go);
+  if (r.render) render();
+  if (r.toast) toast(r.toast);
+  if (r.print) window.print();
 }
 function download(text, name) {
   const url = URL.createObjectURL(
@@ -1352,6 +1363,8 @@ app.addEventListener("click", (e) => {
     if (g.phase === "write" && !g.peek) document.querySelector("#dictation-input")?.focus({ preventScroll: true });
     return;
   }
+  if (a.startsWith("sheet-"))
+    return sheetDo(a.slice(6), { ...b.dataset, ids: [...app.querySelectorAll('[name="sheet"]:checked')].map((x) => x.value) });
   if (a.startsWith("offscreen-")) {
     if (a === "offscreen-change") changeChallenge(state);
     if (a === "offscreen-claim") claimChallenge(state);
@@ -2198,6 +2211,7 @@ app.addEventListener("submit", (e) => {
     if (persist()) toast(state.dictation.words.length ? "Les mots sont prêts pour la dictée." : "Luna dictera des mots courants.");
     return render();
   }
+  if (e.target.id === "sheet-form") return sheetDo("find", Object.fromEntries(new FormData(e.target)));
   if (e.target.id === "offscreen-form") {
     const problem = setChallenge(state, new FormData(e.target).get("text"));
     if (problem) return toast(problem);
