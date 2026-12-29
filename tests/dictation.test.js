@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, validate } from "../frontend/js/core.js";
 import { mergeStates } from "../frontend/js/sync.js";
-import { adultStep, dictationParentPanel, dictationView, excuse, hasVoice, logWord, missOf, newDictation, nextWordIn, peekWord, placeTile, saveWords, setMode, skipWord, wordStats, writeWord } from "../frontend/js/dictation.js";
+import { adultStep, dictationReport, dictationView, excuse, hasVoice, logWord, missOf, newDictation, nextWordIn, peekWord, placeTile, saveWords, setMode, skipWord, wordStats, writeWord } from "../frontend/js/dictation.js";
 const seeded = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
 const game = (words, voice = true, s = fresh()) => (assert.equal(saveWords(s, words, 1), ""), newDictation(s, seeded(7), voice));
 const build = (g) => { for (const l of [...g.word].slice(g.placed.length)) placeTile(g, g.tiles.findIndex((x, i) => x === l && !g.placed.includes(i))); };
@@ -64,14 +64,14 @@ test("mal entendu ou tapé à côté : ni faute, ni preuve", () => {
   assert.deepEqual(e, { word: "lune", ok: true, hear: true, slip: true });
   logWord(s, e, 10);
   assert.deepEqual([wordStats(s)[0].real, wordStats(s)[0].row], [0, 0]);
-  assert.match(dictationParentPanel(s), /À revoir :<\/strong> aucun.*Écoute ou saisie difficile :<\/strong> lune \(mal entendu, tapé à côté\)/);
+  assert.match(dictationReport(s), /À revoir :<\/strong> aucun.*Écoute ou saisie difficile :<\/strong> lune \(mal entendu, tapé à côté\)/);
   logWord(s, { word: "lune", ok: true }, 11); logWord(s, { word: "lune", ok: true, hear: true }, 12); logWord(s, { word: "lune", ok: true }, 13);
   assert.equal(wordStats(s)[0].row, 2, "une écoute difficile n'efface pas les réussites");
   // Une vraie faute reste une faute, même après une excuse.
   const h = ready("ballon"); writeWord(h, "balon"); writeWord(h, "ballom"); excuse(h, "slip");
   assert.deepEqual(writeWord(h, "ballon"), { word: "ballon", ok: false, slip: true, miss: "double" });
   logWord(s, { word: "lune", ok: false, miss: "double" }, 14);
-  assert.match(dictationParentPanel(s), /À revoir :<\/strong> lune \(consonne double\)/);
+  assert.match(dictationReport(s), /À revoir :<\/strong> lune \(consonne double\)/);
   validate(structuredClone(s));
 });
 test("dictée par l'adulte : le mot n'est à l'écran qu'à sa demande, et ce n'est pas une aide", () => {

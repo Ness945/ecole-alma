@@ -1,4 +1,4 @@
-import { nextOne, unfold } from "./doors.mjs";
+import { nextOne, unfold, addTask } from "./doors.mjs";
 // Étapes de Luna, « Tu es sûre ? », échauffement, maîtresse, dictée magique, défi sans écran.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -123,10 +123,9 @@ try {
     await unfold(page);
   };
   await parent();
-  await page.locator('#dictation-words textarea').fill("forêt\nl'école");
-  await page.locator("#dictation-words button").click();
+  await addTask(page, "dictation", { words: "forêt\nl'école" });
   assert.deepEqual((await state()).dictation.words, ["forêt", "l’école"]);
-  await page.locator(".dictation-parent").scrollIntoViewIfNeeded();
+  await page.locator(".task-card").first().scrollIntoViewIfNeeded();
   await shot("parent-dictee");
   await act("home").click();
   await page.locator('.garden-door[data-action="missions"]').click();
@@ -157,7 +156,7 @@ try {
   await page.getByText("Un parent va le valider").waitFor();
   const before = (await state()).stars;
   await parent();
-  await page.getByText("Un défi à valider").waitFor();
+  await page.getByText("Défi sans écran annoncé").waitFor();
   await shot("parent-valider-defi");
   await act("offscreen-approve").click();
   assert.equal((await state()).stars, before + 3);

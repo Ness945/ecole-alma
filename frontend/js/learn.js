@@ -2,8 +2,10 @@
 import { skills } from "./content.js";
 import { missing, plan, ready } from "./core.js";
 import { subjects } from "./lessons.js";
-import { homeworkList, homeworkPanel, notebook } from "./notebook.js";
-import { dueText, hasPoem, heardStar, isDueSoon, poemOf } from "./poetry.js";
+import { notebook } from "./notebook.js";
+import { forChild } from "./tasks.js";
+import { homeworkPanel } from "./tasks-ui.js";
+import { dueText, hasPoem, heardStar, poemOf } from "./poetry.js";
 import { reviewQueue, warmupReady } from "./extras.js";
 import { weakQueue } from "./evaluation.js";
 import { currentChallenge, offscreenCard } from "./offscreen.js";
@@ -23,9 +25,11 @@ export function nextStep(state, now = Date.now()) {
   if (state.session && state.session.index < state.session.queue.length)
     return { kind: "resume", icon: "🌸", say: "On reprend là où tu t’étais arrêtée ?", title: "Ta mission t’attend", cta: "Reprendre", action: "resume" };
   if (state.activity && activities[state.activity.id].allowed?.(state, state.activity.game) !== false) return { kind: "activity", icon: "🌸", say: "Ton jeu est resté en pause. On le finit ?", title: activities[state.activity.id].title, cta: "Continuer", action: "act-open", attr: `data-id="${state.activity.id}"` };
-  const work = homeworkList(state).find((h) => !h.done);
-  if (work) return { kind: "homework", icon: "🎒", say: "Tu as un devoir. On commence par lui ?", title: nameOf(work.skill), cta: "Faire mon devoir", action: "homework-start", attr: `data-id="${work.skill}"` };
-  if (isDueSoon(state, new Date(now))) return { kind: "poem", icon: "🪶", say: "On répète ta poésie ?", title: poemOf(state).title, cta: "Ma poésie", action: "poem-open" };
+  // Une poésie ou une dictée déjà travaillée aujourd'hui laisse la place à la suite, jusqu'à demain.
+  const midnight = new Date(now).setHours(0, 0, 0, 0), work = forChild(state, now).find((i) => i.skill || i.last < midnight);
+  if (work?.skill) return { kind: "homework", icon: "🎒", say: "Tu as un devoir. On commence par lui ?", title: work.name, cta: "Faire mon devoir", action: "homework-start", attr: `data-id="${work.skill}"` };
+  if (work?.kind === "poem") return { kind: "poem", icon: "🪶", say: "On répète ta poésie ?", title: work.name, cta: "Ma poésie", action: "task-open", attr: `data-id="${esc(work.id)}"` };
+  if (work) return { kind: "homework", icon: "🎒", say: work.kind === "dictation" ? "On s’entraîne pour ta dictée ?" : "Tu as un devoir. On le regarde ?", title: work.name, cta: work.kind === "dictation" ? "Ma dictée" : "Voir mon devoir", action: "task-open", attr: `data-id="${esc(work.id)}"` };
   // Un seul rappel : celui du compagnon vérifie aussi la page du cahier sur la même leçon.
   const pal = invitation(state, now);
   if (pal?.why === "due") return pal;
@@ -50,11 +54,11 @@ function belongings(state) {
   return `<div class="my-things">${tile("🪶", "Ma poésie", `${hasPoem(state) ? `${esc(poemOf(state).title)}${dueText(state) ? `<br>${dueText(state)}` : ""}` : "L’apprendre en jouant"}${heardStar(state) ? "<br>⭐ Tu l’as récitée à un adulte." : ""}`, "poem-open")}${tile("📔", "Mon cahier", n ? `${n} page${n > 1 ? "s" : ""} à reprendre` : "Tout est réparé", "notebook")}${tile("🗺️", "Mes bilans", "Ce que je sais déjà", "bilan")}</div>`;
 }
 export function learnHome(state) {
-  const work = homeworkList(state), todo = work.some((h) => !h.done), resume = state.session && state.session.index < state.session.queue.length;
+  const todo = forChild(state).length > 0, resume = state.session && state.session.index < state.session.queue.length;
   return `${imposedBanner(state)}${todo && !resume ? homeworkPanel(state) : lunaCard(state)}
 <h2 class="learn-title">Mes matières</h2><div class="subject-tiles">${subjects.map((s) => b(`<span aria-hidden="true">${s.icon}</span><strong>${s.name}</strong>`, "subject", `data-subject="${s.name}"`, `subject-tile ${s.className}`)).join("")}</div>
 <h2 class="learn-title">Je joue avec Luna</h2>${playTeaser(activityCards() + teacherCard() + gameCard("dictation", "🪄", "La dictée magique", "J’écoute et j’écris", "dictation-start") + gameCard("words", "🧩", "L’atelier des mots", "Mots à trous et mots fléchés", "words-open"))}
-<h2 class="learn-title">Mes affaires</h2>${belongings(state)}${todo && resume ? homeworkPanel(state) : ""}${!todo && work.length ? homeworkPanel(state) : ""}${offscreenCard(state)}
+<h2 class="learn-title">Mes affaires</h2>${belongings(state)}${todo && !resume ? "" : homeworkPanel(state)}${offscreenCard(state)}
 <details class="more-missions"><summary>D’autres missions</summary>${learnExtras(state, todo && !resume ? "" : nextStep(state).action)}</details>`;
 }
 // Une page par matière : ce que je travaille, ce que je découvre, puis ce que je sais déjà.

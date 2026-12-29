@@ -1,11 +1,11 @@
 // Cahier à réparer : déduit de l'historique, sans rien ajouter à la sauvegarde.
-// Devoirs : leçons choisies par le parent, avec une date facultative.
 import { skills } from "./content.js";
 import { exampleKey } from "./examples.js";
+import { isDate, listTasks, removeTask, saveTask } from "./tasks.js";
+export { HOMEWORK_GOAL } from "./tasks.js";
 export const REPAIRS = 2;
 // Une page réparée est vérifiée quelques jours plus tard : une réussite sans aide montre que c'est retenu.
 export const CHECK_AFTER = 3 * 864e5;
-export const HOMEWORK_GOAL = 5;
 const skillOf = (id) => skills.find((s) => s.id === id);
 const solo = (e) => e.correct && !e.assisted && !e.skip;
 // Les exemples travaillés pendant une réparation (les quatre derniers suffisent : certaines leçons en ont peu).
@@ -55,71 +55,26 @@ export function repairQueue(state, id = null) {
   return ids.length ? Array.from({ length: ids.length * 2 }, (_, i) => ids[i % ids.length]) : [];
 }
 
-const isDate = (d) => {
-  if (!/^\d{4}-\d\d-\d\d$/.test(d)) return false;
-  const t = new Date(d + "T00:00:00Z");
-  return !Number.isNaN(+t) && t.toISOString().startsWith(d);
-};
-export function validHomework(h) {
-  return (
-    h === undefined ||
-    (!!h &&
-      typeof h === "object" &&
-      Number.isFinite(h.at) &&
-      Array.isArray(h.items) &&
-      h.items.length <= 10 &&
-      new Set(h.items.map((i) => i?.skill)).size === h.items.length &&
-      h.items.every((i) => i && skillOf(i.skill) && (i.due === "" || (typeof i.due === "string" && isDate(i.due))) && Number.isFinite(i.at)))
-  );
-}
+// Les leçons données en devoir (tasks.js), telles que les lisent le cahier, les fiches et Luna.
+export const homeworkList = (state, now) => listTasks(state, now).filter((i) => i.skill).map((i) => ({ ...i, at: i.created })).sort((a, b) => a.done - b.done);
 export function addHomework(state, { skill, due = "" }, at = Date.now()) {
   if (!skillOf(skill)) return "Choisissez une leçon.";
-  const items = (state.homework?.items ?? []).filter((i) => i.skill !== skill);
-  if (items.length >= 10) return "Dix devoirs au maximum : retirez-en un d’abord.";
-  // La choisir en devoir indique que la leçon a été vue en classe.
-  state.skills[skill].status = "seen";
-  state.homework = { at, items: [...items, { skill, due: isDate(due) ? due : "", at }] };
-  return "";
+  return saveTask(state, { kind: "exercise", skill, due: isDate(due) ? due : "" }, at).problem ?? "";
 }
 export function removeHomework(state, skill, at = Date.now()) {
-  if (state.homework) state.homework = { at, items: state.homework.items.filter((i) => i.skill !== skill) };
+  for (const i of homeworkList(state)) if (i.skill === skill) removeTask(state, i.id, at);
 }
-export function mergeHomework(out, newer, older) {
-  if (older.homework && (!newer.homework || older.homework.at > newer.homework.at)) out.homework = structuredClone(older.homework);
-  // Un devoir reçu d'un autre appareil doit pouvoir être joué ici.
-  for (const i of out.homework?.items ?? []) if (out.skills[i.skill]) out.skills[i.skill].status = "seen";
-}
-export function homeworkList(state) {
-  return (state.homework?.items ?? [])
-    .map((i) => {
-      const tries = state.history.filter((e) => e.skill === i.skill && e.at >= i.at && !e.teach),
-        good = new Set(tries.filter(solo).map((e) => e.fingerprint || e.at)).size; // refaire le même exemple ne compte qu'une fois
-      return { ...i, tries: tries.length, good, done: good >= HOMEWORK_GOAL };
-    })
-    .sort((a, b) => a.done - b.done || (a.due || "9").localeCompare(b.due || "9"));
-}
+// L'ancien champ « homework » d'une sauvegarde : vérifié ici, puis repris dans la liste des devoirs.
+export const validHomework = (h) =>
+  h === undefined ||
+  (!!h && typeof h === "object" && Number.isFinite(h.at) && Array.isArray(h.items) && h.items.length <= 10 &&
+    new Set(h.items.map((i) => i?.skill)).size === h.items.length &&
+    h.items.every((i) => i && skillOf(i.skill) && (i.due === "" || isDate(i.due)) && Number.isFinite(i.at)));
 const esc = (x) =>
   String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const b = (text, action, attr = "", cls = "") => `<button class="${cls}" data-action="${action}" ${attr}>${text}</button>`;
-const gauge = (n, total, label) =>
+export const gauge = (n, total, label) =>
   `<span class="gauge" role="img" aria-label="${label}">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "on" : ""}">${i < n ? "🌸" : "🌱"}</i>`).join("")}</span>`;
-function when(due, now = new Date()) {
-  if (!due) return "";
-  const [y, m, d] = due.split("-").map(Number),
-    left = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-  return left < 0 ? "date passée" : left === 0 ? "pour aujourd’hui" : left === 1 ? "pour demain"
-    : `pour ${new Date(y, m - 1, d).toLocaleDateString("fr-FR", left < 7 ? { weekday: "long" } : { weekday: "long", day: "numeric", month: "long" })}`;
-}
-export function homeworkPanel(state) {
-  const list = homeworkList(state);
-  if (!list.length) return "";
-  return `<section class="homework"><p class="eyebrow">MES DEVOIRS</p>${list
-    .map((h) => {
-      const s = skillOf(h.skill);
-      return `<article class="${h.done ? "done" : ""}"><span aria-hidden="true">${s.icon}</span><div><h2>${s.name}</h2><p>${h.done ? "C’est prêt, bravo !" : when(h.due) ? `${when(h.due)[0].toUpperCase()}${when(h.due).slice(1)}` : "Choisi par ton parent"}</p>${gauge(Math.min(h.good, HOMEWORK_GOAL), HOMEWORK_GOAL, `${Math.min(h.good, HOMEWORK_GOAL)} réussites sur ${HOMEWORK_GOAL}`)}</div>${b("La leçon", "lesson", `data-id="${h.skill}"`)}${b(h.done ? "Encore un peu" : "Je m’entraîne", "homework-start", `data-id="${h.skill}"`, "primary")}</article>`;
-    })
-    .join("")}</section>`;
-}
 export function notebookCard(state) {
   const { pages, checks } = notebook(state), n = pages.length;
   if (!n && checks.length)
@@ -144,14 +99,4 @@ export function notebookView(state) {
     return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}<p class="sub">Cette page est là parce que ${p.count > 1 ? `tu t’es trompée ${p.count} fois sur cette notion` : "cette notion t’a posé un problème"}. ${p.good.length ? "Encore une réussite et elle est réparée." : "Deux réussites sur des exemples différents et elle est réparée."}</p>${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
   });
   return `<p>Se tromper aide à apprendre. Choisis une page et répare-la avec deux réussites sans aide.</p>${pages.length > 1 ? `<p>${b("Réparer plusieurs pages", "notebook-all", "", "primary")}</p>` : ""}<div class="notebook-pages">${cards.slice(0, SHOWN).join("")}</div>${cards.length > SHOWN ? `<details class="notebook-more"><summary>Les autres pages (${cards.length - SHOWN})</summary><div class="notebook-pages">${cards.slice(SHOWN).join("")}</div></details>` : ""}${review}${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}${memory}`;
-}
-export function homeworkParentPanel(state) {
-  const list = homeworkList(state), chosen = new Set(list.map((h) => h.skill)), locked = state.session && state.session.index < state.session.queue.length;
-  return `<section class="panel homework-parent"><p class="eyebrow">Mode devoirs</p><h2>La leçon à réviser</h2><p>Choisissez la leçon vue en classe. Elle apparaît en haut de « J’apprends » avec la leçon et un entraînement. Un devoir est prêt après ${HOMEWORK_GOAL} réussites sans aide, sur des exemples différents.</p><form id="homework-form"><label>Leçon <select name="skill"><option value="">Choisir…</option>${[...new Set(skills.map((s) => s.subject))]
-    .map((sub) => `<optgroup label="${esc(sub)}">${skills.filter((s) => s.subject === sub && !chosen.has(s.id)).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</optgroup>`)
-    .join("")}</select></label><label>Pour le (facultatif) <input type="date" name="due"></label><button class="primary">Ajouter ce devoir</button></form>${
-    list.length
-      ? `<ul>${list.map((h) => `<li><strong>${esc(skillOf(h.skill).name)}</strong>${h.due ? `, ${when(h.due)}` : ""} : ${h.tries ? `${h.good} réussite${h.good > 1 ? "s" : ""} sans aide sur ${h.tries} essai${h.tries > 1 ? "s" : ""}` : "pas encore commencé"}${h.done ? ", prêt 🌸" : ""}. ${b("Retirer", "homework-remove", `data-id="${h.skill}"`, "small")}</li>`).join("")}</ul>`
-      : ""
-  }${locked && list.length ? '<p class="sub">Une mission est en cours : l’enfant la terminera avant de commencer ses devoirs.</p>' : ""}</section>`;
 }

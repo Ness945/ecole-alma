@@ -1,5 +1,9 @@
 # Vérification de la version initiale
 
+## Version 0.32
+
+419 tests unitaires et 36 parcours navigateur. Nouveaux : `tasks.test.js` (reprise des anciennes sauvegardes sans double, fusion, priorité, révision justifiée, bilan de la semaine) et `parent-browser` (cinq parcours de l'espace parent, téléphone 390 × 844, tablettes 800 × 1200 et 1280 × 800). `imposed-browser` vérifie aussi qu'un devoir ajouté sur un appareil arrive sur l'autre par le service PHP.
+
 ## Version 0.31
 
 409 tests unitaires et 35 parcours navigateur. Nouveaux : `hamlet.test.js` (achats, sauvegarde, fusion de deux appareils), `scratch.test.js` et `map-browser` (carte et brouillon sur quatre tailles d'écran tactile). `nas-browser` relie deux appareils par le vrai fichier PHP ; il demande PHP et ne tourne pas chez GitHub.

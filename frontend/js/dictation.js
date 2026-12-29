@@ -37,9 +37,9 @@ export function mergeDictation(out, newer, older) {
 }
 // Un essai gêné par l'écoute ou la saisie, sans faute ni aide, ne dit rien de l'orthographe.
 const neutral = (e) => Boolean((e.hear || e.slip) && !e.miss && !e.help);
-export function wordStats(state) {
+export function wordStats(state, words = wordsOf(state)) {
   const log = state.dictationLog ?? [];
-  return wordsOf(state).map((word) => {
+  return words.map((word) => {
     const tries = log.filter((e) => key(e.word) === key(word)), real = tries.filter((e) => !neutral(e)), recent = tries.slice(-2);
     let row = 0;
     for (let i = real.length - 1; i >= 0 && real[i].ok; i--) row++;
@@ -62,6 +62,7 @@ function shuffle(rng, list) {
 export function newDictation(state, rng = Math.random, voice = true) {
   const words = shuffle(rng, wordStats(state)).sort((a, b) => a.row - b.row || a.last - b.last).slice(0, DICTATION_WORDS).map((w) => w.word);
   const g = { words, round: 0, clean: 0, written: 0, mode: voice ? "voice" : "look", trouble: "", finished: false };
+  if (state.dictation?.words.length && state.dictation.task) Object.assign(g, { task: state.dictation.task, title: state.dictation.title });
   deal(g, rng);
   return g;
 }
@@ -203,7 +204,7 @@ export function dictationTeaser(state) {
   const own = state.dictation?.words.length;
   return `<section class="words-banner dictation-banner"><span aria-hidden="true">🪄</span><div><p class="eyebrow">LA DICTÉE MAGIQUE</p><h2>${own ? "Les mots de l’école" : "Écris les mots de Luna"}</h2><p>Écoute, compose avec les lettres, puis écris de mémoire.</p></div>${b("Commencer la dictée →", "start")}</section>`;
 }
-const seat = (g) => `<p class="eyebrow">Mot ${g.round + 1} sur ${g.words.length}</p>`;
+const seat = (g) => `<p class="eyebrow">${g.title ? `${esc(g.title)} · ` : ""}Mot ${g.round + 1} sur ${g.words.length}</p>`;
 const mode = (g, to, text) => b(text, "mode", `data-mode="${to}"`, "quiet");
 function adultView(g) {
   const show = g.adult === "show";
@@ -232,9 +233,10 @@ export function dictationView(g) {
   return `<section class="play-page dictation">${seat(g)}${g.trouble && !solved ? `<p class="notice">${TROUBLE[g.trouble]} Regarde le mot, puis cache-le. Un adulte peut aussi te lire les mots.</p>` : ""}<div class="play-actions">${hear}${solved ? "" : b(g.peek ? "🙈 Cacher le mot" : "👁 Voir le mot", "peek", "", g.peek && writing ? "primary" : "")}</div>${g.peek ? `<p class="dictation-word">${esc(g.word)}</p>` : ""}${body}<p class="play-feedback" role="status">${esc(g.note)}</p>${why}<div class="play-actions">${solved ? b(g.round === g.words.length - 1 ? "Terminer" : "Le mot suivant →", "next", "", "primary") : building && g.placed.length > g.fixed ? b("⌫ Retirer", "back") : ""}</div>${other}</section>`;
 }
 const MISS = { accent: "accent", sign: "trait d’union, apostrophe ou espace", double: "consonne double", silent: "lettre muette" };
-export function dictationParentPanel(state, draft) {
-  const stats = state.dictation?.words.length || state.dictationLog?.length ? wordStats(state).filter((w) => w.tries) : [];
+// Mots sus et mots à revoir : dans « Ses progrès », sous les bilans détaillés.
+export function dictationReport(state) {
+  const stats = state.dictation?.words.length || state.dictationLog?.length ? wordStats(state, [...new Set([...(state.dictation?.words ?? []), ...(state.dictationLog ?? []).map((e) => e.word)])]).filter((w) => w.tries) : [];
   const list = (words, more = () => "") => words.map((w) => esc(w.word) + (more(w) ? ` (${more(w)})` : "")).join(", ");
   const known = stats.filter((w) => w.row >= 2), learning = stats.filter((w) => w.real && w.row < 2), hard = stats.filter((w) => w.hear || w.slip);
-  return `<section class="panel dictation-parent"><p class="eyebrow">Dictée magique</p><h2>Les mots à apprendre</h2><p>Écrivez les mots de l’école, un par ligne ou séparés par des virgules. Sans liste, Luna dicte des mots courants du CE1.</p><form id="dictation-words"><label>Mots <textarea name="words" rows="5" maxlength="900" autocapitalize="none" autocorrect="off">${esc(draft ?? (state.dictation?.words ?? []).join("\n"))}</textarea></label><button class="primary">Enregistrer les mots</button></form>${stats.length ? `<p>🌷 <strong>Sus :</strong> ${list(known) || "pas encore"}.</p><p>🌱 <strong>À revoir :</strong> ${list(learning, (w) => (Object.hasOwn(MISS, w.miss) ? MISS[w.miss] : "")) || "aucun"}.</p>${hard.length ? `<p>👂 <strong>Écoute ou saisie difficile :</strong> ${list(hard, (w) => [w.hear && "mal entendu", w.slip && "tapé à côté"].filter(Boolean).join(", "))}. Ce n’est pas compté comme une faute.</p>` : ""}<p class="sub">Un mot est su après deux dictées de suite écrites de mémoire, sans aide et du premier coup. Réécouter n’est pas une aide.</p>` : ""}</section>`;
+  return `<section class="panel dictation-parent"><h2>Dictée : mots sus et à revoir</h2>${!stats.length ? "<p>Les mots apparaîtront après la première dictée.</p>" : `<p>🌷 <strong>Sus :</strong> ${list(known) || "pas encore"}.</p><p>🌱 <strong>À revoir :</strong> ${list(learning, (w) => (Object.hasOwn(MISS, w.miss) ? MISS[w.miss] : "")) || "aucun"}.</p>${hard.length ? `<p>👂 <strong>Écoute ou saisie difficile :</strong> ${list(hard, (w) => [w.hear && "mal entendu", w.slip && "tapé à côté"].filter(Boolean).join(", "))}. Ce n’est pas compté comme une faute.</p>` : ""}<p class="sub">Un mot est su après deux dictées de suite écrites de mémoire, sans aide et du premier coup. Réécouter n’est pas une aide.</p>`}</section>`;
 }

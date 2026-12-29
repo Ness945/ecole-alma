@@ -1,4 +1,4 @@
-import { door, nextOne } from "./doors.mjs";
+import { door, nextOne, tab } from "./doors.mjs";
 // Défi du jour, rappel de Luna, cadeau de chambre, album, bilan parent, réglages, rappel de sauvegarde.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -120,7 +120,7 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
-  await page.locator('[data-tab="progress"]').click();
+  await tab(page, "progress");
   await page.getByText("Cette semaine", { exact: true }).waitFor();
   assert.ok(await page.locator(".week-bars div").count() === 7);
   await page.locator('[data-tab="settings"]').click();

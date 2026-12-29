@@ -1,4 +1,4 @@
-import { door, nextOne } from "./doors.mjs";
+import { door, nextOne, addTask } from "./doors.mjs";
 // Explication dessinée après une erreur, cahier à réparer et mode devoirs.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -39,11 +39,9 @@ async function run([width, height]) {
   await page.locator("#gate").fill("56");
   await page.locator("#gate-form button").click();
   for (const id of ["tables", "sub_borrow"]) {
-    await page.locator('#homework-form [name="skill"]').selectOption(id);
-    if (id === "sub_borrow") await page.locator('#homework-form [name="due"]').fill("2099-01-08");
-    await page.locator("#homework-form button").click();
+    await addTask(page, "exercise", { skill: id, ...(id === "sub_borrow" ? { due: "2099-01-08" } : {}) });
   }
-  assert.deepEqual((await state()).homework.items.map((i) => i.skill), ["tables", "sub_borrow"]);
+  assert.deepEqual((await state()).tasks.items.map((i) => i.skill), ["tables", "sub_borrow"]);
   await page.reload();
   await door(page, "missions");
   await page.getByText("MES DEVOIRS").waitFor();
@@ -75,6 +73,7 @@ async function run([width, height]) {
       const s = JSON.parse(localStorage.getItem("academie.save.v2"));
       s.session = null;
       s.skills[id].status = "seen";
+      delete s.tasks;
       s.homework = { at: Date.now(), items: [{ skill: id, due: "", at: Date.now() }] };
       localStorage.setItem("academie.save.v2", JSON.stringify(s));
     }, id);

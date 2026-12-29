@@ -1,4 +1,4 @@
-import { unfold } from "./doors.mjs";
+import { unfold, tab } from "./doors.mjs";
 // Le passage au papier : choix du parent, fiche, corrigé, numéro de version et impression réelle (PDF).
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ async function open([width, height], seedState) {
   await page.locator('[data-action="parent-gate"]').first().click();
   await page.locator("#gate").fill("56");
   await page.locator("#gate-form button").click();
-  await unfold(page);
+  await tab(page, "school");
   await page.locator(".sheet-parent").waitFor();
   return page;
 }

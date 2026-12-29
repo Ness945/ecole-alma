@@ -1,4 +1,4 @@
-import { nextOne, openLesson } from "./doors.mjs";
+import { nextOne, openLesson, tab } from "./doors.mjs";
 // Usage: node tests/browser.mjs <chemin-du-module-playwright>
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -135,7 +135,7 @@ try {
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
-  await page.locator('[data-tab="lessons"]').click();
+  await tab(page, "school");
   await page.locator('[data-lessons="Français"] > summary').click();
   await page.locator('[data-status="noun"]').selectOption("seen");
   await page.locator('[data-tab="settings"]').click();

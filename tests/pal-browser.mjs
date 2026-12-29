@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
+import { tab } from "./doors.mjs";
 import { CLOCK, MISSES, find, game, handle, later, lesson, missed, pupil, save, seed, solution, total, typeIt, why } from "./pal-play.mjs";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright"), url = process.argv[3] || "http://localhost:4173", shots = process.env.SHOTS;
 const browser = await launch(chromium), errors = [];
@@ -226,6 +227,7 @@ const cases = {
     const page = await device();
     await start(page);
     await parent(page);
+    await tab(page, "progress");
     const card = page.locator(".pal-why");
     assert.equal(await card.count(), 1);
     const text = await card.innerText();

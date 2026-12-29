@@ -36,3 +36,21 @@ export async function openLesson(page, id, subject = "Mathématiques") {
   for (const fold of await page.locator(".course-fold:not([open]) > summary").all()) await fold.click();
   await page.locator(`.course-card[data-id="${id}"]`).click();
 }
+// Espace parent : va dans un onglet, rubriques ouvertes.
+export async function tab(page, id) {
+  await page.locator(`.parent-tabs [data-tab="${id}"]`).click();
+  await unfold(page);
+}
+// Ajoute un devoir comme le ferait le parent. fields : { title, text, words, author, due, skill }
+export async function addTask(page, kind, fields) {
+  if (!(await page.locator('.parent-tabs [data-tab="school"][aria-pressed="true"]').count())) await page.locator('.parent-tabs [data-tab="school"]').click();
+  await page.locator(".task-add").click();
+  await page.locator(`[data-action="task-kind"][data-kind="${kind}"]`).click();
+  for (const [name, value] of Object.entries(fields)) {
+    const field = page.locator(`#task-form [name="${name}"]`);
+    if (name === "skill") await field.selectOption(value);
+    else await field.fill(value);
+  }
+  await page.locator("#task-form button.primary").click();
+  await page.locator(".task-add").waitFor();
+}

@@ -1,4 +1,4 @@
-import { nextOne } from "./doors.mjs";
+import { nextOne, unfold, tab, addTask } from "./doors.mjs";
 // Thème imposé : tout est bloqué jusqu'à validation, puis tout s'ouvre. Code parent. Reprise sur un second appareil par le service du NAS.
 import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
@@ -46,10 +46,11 @@ let php;
 try {
   const page = await device();
   await open(page);
-  for (const t of ["progress", "lessons", "settings", "review"]) {
+  for (const t of ["today", "progress", "settings", "school"]) {
     await act(page, "parent-tab", `[data-tab="${t}"]`).click();
     await flat(page, t);
   }
+  await unfold(page);
   const theme = page.locator('#imposed-form [name="theme"]');
   await theme.selectOption("add");
   await page.getByText("24 bonnes réponses").waitFor();
@@ -98,6 +99,7 @@ try {
   await page.getByRole("heading", { name: "Mon royaume", exact: true }).waitFor();
   // Mode court : cinq défis réussis ouvrent le royaume, même si le thème n'est pas fini.
   await open(page);
+  await tab(page, "school");
   await theme.selectOption("add");
   await page.locator("#imposed-form button.primary").click();
   await act(page, "home").click();
@@ -163,6 +165,8 @@ try {
     assert.equal((await state(other)).settings.pin, "2580");
     // Le téléphone impose un thème : la tablette se bloque toute seule à l'accueil.
     await open(other, "2580");
+    await addTask(other, "poem", { title: "Venue du téléphone", text: "Un vers ici\nUn vers là" });
+    await tab(other, "school");
     await other.locator('#imposed-form [name="theme"]').selectOption("english");
     await flat(other, "thèmes sur téléphone");
     await other.locator("#imposed-form button.primary").click();
@@ -170,6 +174,7 @@ try {
     await act(page, "home").click();
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.locator(".garden-door.locked").first().waitFor({ timeout: 15000 });
+    assert.equal((await state(page)).tasks.items[0].title, "Venue du téléphone", "le devoir ajouté sur le téléphone arrive sur la tablette");
     await flat(other, "téléphone");
   }
   assert.deepEqual(errors, []);

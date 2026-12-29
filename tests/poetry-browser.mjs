@@ -1,4 +1,4 @@
-import { door, unfold } from "./doors.mjs";
+import { door, unfold, tab } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -27,16 +27,17 @@ try {
     await act("parent-gate").click();
     await page.locator("#gate").fill("56");
     await page.locator("#gate-form button").click();
-    await unfold(page);
-    const form = page.locator("#poem-form");
+    await tab(page, "school");
+    await page.locator(".task-add").click();
+    await page.locator('[data-kind="poem"]').click();
+    const form = page.locator("#task-form");
     const due = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 7); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); });
     await form.locator('[name="title"]').fill("Ma ronde");
     await form.locator('[name="due"]').fill(due);
     await form.locator('[name="text"]').fill(text.join("\n"));
     await page.locator('[data-tab="settings"]').click();
     await page.locator("#motion").click();
-    await page.locator('[data-tab="review"]').click();
-    await unfold(page);
+    await tab(page, "school");
     assert.equal(await form.locator('[name="title"]').inputValue(), "Ma ronde");
     assert.equal((await form.locator('[name="text"]').inputValue()).split("\n").length, 12);
     await shot("parent");

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { door, nextOne, openLesson } from "./doors.mjs";
+import { door, nextOne, openLesson, tab } from "./doors.mjs";
 import { launch } from "./browser-launch.mjs";
 
 const OLD = "a865ca3", root = fileURLToPath(new URL("../", import.meta.url)), now = join(root, "frontend");
@@ -153,7 +153,7 @@ try {
   await act(page, "parent-gate").click();
   await page.locator("#gate").fill("56");
   await page.locator("#gate-form button").click();
-  await act(page, "parent-tab", '[data-tab="review"]').click();
+  await tab(page, "school");
   await page.locator('#imposed-form [name="theme"]').selectOption("times");
   for (const id of ["multiplication", "sharing"]) await page.locator(`#imposed-form [value="${id}"]`).uncheck();
   await page.locator('#imposed-form [value="strict"]').check();

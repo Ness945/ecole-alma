@@ -2,7 +2,7 @@
 // Le « code famille » ne quitte jamais l'appareil : on en dérive (PBKDF2) un identifiant opaque
 // et une clé AES-GCM. Le serveur ne reçoit que du texte chiffré.
 import { mergePoems } from "./poetry.js";
-import { mergeHomework } from "./notebook.js";
+import { mergeTasks } from "./tasks.js";
 import { mergeImposed } from "./imposed.js";
 import { mergeDictation } from "./dictation.js";
 import { mergeOffscreen } from "./offscreen.js";
@@ -70,7 +70,7 @@ export function slim(state) {
   const { history, skills, ...rest } = state;
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
-const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "tasks", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
 // Deux jardins cultivés chacun de son côté : le plus grand terrain, et chaque plante payée reste en terre.
 function bothGardens(local, remote, out) {
   const other = same(out.garden, local.garden) ? remote : local,
@@ -186,7 +186,7 @@ export function mergeStates(local, remote, base = null) {
   out.parked ??= structuredClone(older.parked);
   if (!out.parked || out.completed.includes(out.parked.id) || out.parked.id === out.session?.id) delete out.parked;
   mergePoems(out, newer, older);
-  mergeHomework(out, newer, older);
+  mergeTasks(out, newer, older);
   mergeImposed(out, newer, older);
   mergeDictation(out, newer, older);
   mergeOffscreen(out, newer, older);

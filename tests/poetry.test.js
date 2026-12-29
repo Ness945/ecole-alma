@@ -4,7 +4,7 @@ import { fresh, validate } from "../frontend/js/core.js";
 import { mergeStates } from "../frontend/js/sync.js";
 import {
   defaultPoem, daysLeft, hasPoem, hiddenWords, isDueSoon, logPoem, newPoemGame, nextRound,
-  hearPoem, placeOption, poemHint, poemMenu, poemOf, poemParentPanel, poemView, removePoem, revealWord,
+  hearPoem, placeOption, poemHint, poemMenu, poemOf, poemReport, poemView, removePoem, revealWord,
   savePoem, splitWord, stanzas, touchSlot, versesOf, wasHeard,
 } from "../frontend/js/poetry.js";
 
@@ -90,7 +90,7 @@ test("ponctuation, apostrophes et texte hostile", () => {
   assert.equal(splitWord("arc-en-ciel…").word, "arc-en-ciel");
   assert.equal(splitWord("!").word, "");
   const s = fresh(); savePoem(s, { title: '"><img src=x>', text: "<b>Un chat</b> dort\n<script>rêve</script> encore", due: "" });
-  const html = poemMenu(s) + poemParentPanel(s) + ["order", "words", "show"].map((k) => { const g = newPoemGame(s, k); return poemView(g); }).join("");
+  const html = poemMenu(s) + poemReport(s) + ["order", "words", "show"].map((k) => { const g = newPoemGame(s, k); return poemView(g); }).join("");
   assert.doesNotMatch(html, /<img|<script|<b>/);
 });
 test("saisie, date, suppression et ancienne sauvegarde", () => {
@@ -107,7 +107,8 @@ test("saisie, date, suppression et ancienne sauvegarde", () => {
   assert.equal(isDueSoon(s, new Date(2027, 0, 4)), true);
   assert.equal(isDueSoon(s, new Date(2027, 0, 5)), false);
   const again = validate(structuredClone(s));
-  assert.deepEqual(again.poem, s.poem);
+  assert.deepEqual({ ...again.poem, task: 0 }, { ...s.poem, task: 0 });
+  assert.equal(again.tasks.items.length, 1);
   assert.throws(() => validate({ ...structuredClone(s), poem: { ...s.poem, due: "2027-02-31" } }));
   assert.throws(() => validate({ ...structuredClone(s), poemLog: [{ game: "x" }] }));
   removePoem(s, 9);
@@ -190,7 +191,7 @@ test("« Je l'ai entendue réciter » : un constat daté, sans gain ni maîtrise
   hearPoem(s, true, 10 * day + 1000);
   assert.deepEqual(s.poem.heard.map((h) => h.alone), [true], "le même jour, le dernier choix remplace");
   for (const k of ["stars", "seeds", "completed", "skills", "history", "rpg"]) assert.deepEqual(s[k], before[k]);
-  assert.match(poemMenu(s), /Tu l’as récitée à un adulte/); assert.match(poemParentPanel(s), /Le petit nuage, toute seule/);
+  assert.match(poemMenu(s), /Tu l’as récitée à un adulte/); assert.match(poemReport(s), /Le petit nuage, toute seule/);
   savePoem(s, { title: "Hiver", text: "Il neige\nIl vente", due: "" }, 20 * day);
   assert.equal(s.poem.heard.length, 1); assert.equal(wasHeard(s), false);
   hearPoem(s, false, 21 * day); savePoem(s, { title: "Hiver", text: "Il neige,\nIl vente !", due: "" }, 22 * day);

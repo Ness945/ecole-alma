@@ -1,5 +1,5 @@
 // Dictée magique et constats du parent : voix simulée, voix absente, adulte qui lit, excuses, sorties, récitation, défi.
-import { door, unfold } from "./doors.mjs";
+import { door, unfold, tab } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -51,7 +51,7 @@ try {
       await page.locator("#dictation-input").waitFor();
     };
     const send = async (text) => { await page.locator("#dictation-input").fill(text); await page.locator("#dictation-form button").click(); };
-    const words = async (list) => { await page.locator("#dictation-words textarea").fill(list); await page.locator("#dictation-words button").click(); };
+    const words = async (list) => { await page.locator('.parent-tabs [data-tab="school"]').click(); await page.locator(".task-add").click(); await page.locator('[data-kind="dictation"]').click(); await page.locator('#task-form [name="words"]').fill(list); await page.locator("#task-form button.primary").click(); };
     const said = () => page.evaluate(() => window.__said);
     await page.goto(url);
     await page.evaluate(async () => { const s = (await import("/js/core.js")).fresh(); s.settings.motion = false; s.settings.sound = true; localStorage.setItem("academie.save.v2", JSON.stringify(s)); });
@@ -137,6 +137,7 @@ try {
     await page.reload();
     await style();
     await parent();
+    await tab(page, "progress");
     await page.getByText("forêt (accent)").waitFor();
     await page.getByText("plume (mal entendu)").waitFor();
     const before = await state();
@@ -145,6 +146,7 @@ try {
     assert.equal(after.poem.heard.length, 1);
     for (const k of ["stars", "seeds", "completed", "skills", "history", "rpg"]) assert.deepEqual(after[k], before[k]);
     await shot("parent");
+    await page.locator('.parent-tabs [data-tab="today"]').click();
     await act("offscreen-approve").click();
     assert.equal((await state()).stars, before.stars + 3);
     await act("home").click();

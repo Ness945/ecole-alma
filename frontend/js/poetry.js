@@ -298,8 +298,8 @@ const oncePerDay = (list) => {
   for (const h of [...list].sort((a, b) => a.at - b.at || Number(a.alone) - Number(b.alone))) days.set(`${h.text}|${dayKey(h.at)}`, h);
   return [...days.values()].sort((a, b) => a.at - b.at || (a.text < b.text ? -1 : 1)).slice(-40).map((h) => ({ ...h }));
 };
-export function hearPoem(state, alone, at = Date.now()) {
-  const p = poemOf(state), heard = { title: p.title, text: textKey(p), alone: Boolean(alone), at };
+export function hearPoem(state, alone, at = Date.now(), p = poemOf(state)) {
+  const heard = { title: p.title, text: textKey(p), alone: Boolean(alone), at };
   // Date nulle : la poésie offerte ne remplacera jamais un texte saisi sur un autre appareil.
   state.poem ??= { title: "", text: "", due: "", at: 0 };
   state.poem.heard = oncePerDay([...(state.poem.heard ?? []), heard]);
@@ -401,16 +401,18 @@ export function poemTeaser(state) {
   const p = poemOf(state);
   return `<section class="words-banner poem-banner"><span aria-hidden="true">🪶</span><div><p class="eyebrow">MA POÉSIE</p><h2>${esc(p.title)}</h2><p>${dueText(state) || "Trois jeux pour l’apprendre par cœur."}</p>${heardStar(state)}</div>${b("Apprendre ma poésie →", "open")}</section>`;
 }
-export function poemMenu(state) {
+// others : les autres poésies données en devoir, pour passer de l'une à l'autre.
+export function poemMenu(state, others = []) {
   const p = poemOf(state);
-  return `<div class="poem-page">${dueText(state) ? `<p class="notice">${dueText(state)}</p>` : ""}<div class="poem-games">${Object.entries(
+  const choice = others.length ? `<nav class="poem-choice" aria-label="Mes autres poésies">${others.map((o) => `<button data-action="task-open" data-id="${esc(o.id)}">🪶 ${esc(o.name)}</button>`).join("")}</nav>` : "";
+  return `<div class="poem-page">${choice}${dueText(state) ? `<p class="notice">${dueText(state)}</p>` : ""}<div class="poem-games">${Object.entries(
     poemGames,
   )
     .map(
       ([id, g]) =>
         `<button class="poem-card" data-action="poem-start" data-game="${id}"><span aria-hidden="true">${g.icon}</span><strong>${g.title}</strong><small>${g.short}</small></button>`,
     )
-    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2>${heardStar(state)}<p>${stanzas(p).map((s) => s.map(esc).join("<br>")).join("</p><p>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
+    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2>${p.author ? `<p class="sub">${esc(p.author)}</p>` : ""}${heardStar(state)}<p>${stanzas(p).map((s) => s.map(esc).join("<br>")).join("</p><p>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
 }
 function slot(g, i, cls = "") {
   const o = g.placed[i],
@@ -460,11 +462,11 @@ export function poemView(g) {
   const last = g.round === g.rounds.length - 1;
   return `<div class="poem-page"><p class="eyebrow">${esc(g.title)} · ${g.round + 1} sur ${g.rounds.length}</p>${g.kind === "show" ? stage(g) : board(g)}<p class="word-feedback" role="status">${g.feedback}</p><div class="poem-actions">${g.kind === "show" ? b(g.round ? "J’ai récité !" : "J’ai lu !", "next", "", "primary") : g.solved ? b(last ? "Terminer" : "La suite →", "next", "", "primary") : ""}${g.solved || (g.kind === "show" && !g.round) ? "" : b("💡 Aide de Luna", "hint")}</div></div>`;
 }
-export function poemParentPanel(state, draft) {
-  const p = draft ?? (hasPoem(state) ? state.poem : { title: "", text: "", due: "" });
+// Ce que les jeux et les récitations montrent : dans « Ses progrès », sous les bilans détaillés.
+export function poemReport(state) {
   const log = (state.poemLog ?? []).slice(-5).reverse(), heard = (state.poem?.heard ?? []).slice(-5).reverse();
   const day = (at) => new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  return `<section class="panel poem-parent"><p class="eyebrow">Poésie de l’école</p><h2>La poésie à apprendre</h2><p>Copiez le texte avec un vers par ligne et une ligne vide entre les strophes. Il sert aux trois jeux de « Ma poésie » et reste dans la sauvegarde.</p><form id="poem-form"><label>Titre <input name="title" type="text" maxlength="80" value="${esc(p.title)}"></label><label>À savoir pour le <input name="due" type="date" value="${esc(p.due)}"></label><label>Texte <textarea name="text" rows="9" maxlength="3000">${esc(p.text)}</textarea></label><div class="poem-actions"><button class="primary">Enregistrer la poésie</button>${hasPoem(state) ? b("Retirer cette poésie", "remove", 'type="button"') : ""}</div></form><h3>Je l’ai entendue réciter</h3><p>« ${esc(poemOf(state).title)} », aujourd’hui :</p><div class="poem-actions">${b("Avec un peu d’aide", "heard", 'data-alone="0"')}${b("Toute seule", "heard", 'data-alone="1"')}</div>${heard.length ? `<ul>${heard.map((h) => `<li>${day(h.at)} : ${esc(h.title)}, ${h.alone ? "toute seule" : "avec un peu d’aide"}.</li>`).join("")}</ul>` : ""}<p class="sub">C’est votre constat, gardé à part des jeux. L’enfant voit une petite étoile, sans autre gain.</p>${
+  return `<section class="panel poem-parent"><h2>Poésie : jeux et récitations</h2><h3>Je l’ai entendue réciter</h3><p>« ${esc(poemOf(state).title)} », aujourd’hui :</p><div class="poem-actions">${b("Avec un peu d’aide", "heard", 'data-alone="0"')}${b("Toute seule", "heard", 'data-alone="1"')}</div>${heard.length ? `<ul>${heard.map((h) => `<li>${day(h.at)} : ${esc(h.title)}, ${h.alone ? "toute seule" : "avec un peu d’aide"}.</li>`).join("")}</ul>` : ""}<p class="sub">C’est votre constat, gardé à part des jeux. L’enfant voit une petite étoile, sans autre gain.</p>${
     log.length
       ? `<h3>Les jeux</h3><ul>${log.map((e) => `<li>${day(e.at)} : ${poemGames[e.game].title}, ${esc(e.title)}. ${e.helped ? "Avec de l’aide" : e.errors ? `Sans aide, ${e.errors} essai${e.errors > 1 ? "s" : ""} à reprendre` : "Sans aide"}.</li>`).join("")}</ul><p class="sub">Pour « Le grand spectacle », l’enfant indique avoir récité : l’application n’écoute pas.</p>`
       : ""

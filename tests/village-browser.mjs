@@ -1,4 +1,4 @@
-import { door, unfold } from "./doors.mjs";
+import { door, unfold, tab } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -112,7 +112,7 @@ try {
   await tap("parent-gate");
   await page.fill("#gate", "56");
   await page.locator("#gate-form button").tap();
-  await unfold(page);
+  await tab(page, "school");
   await page.selectOption('[data-school-day="0"]', "reading");
   assert.equal((await state()).village.week[0], "reading");
   await tap("home");

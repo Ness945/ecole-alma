@@ -14,6 +14,7 @@ import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
 import { cleanHamlet } from "./hamlet.js";
+import { adoptTasks } from "./tasks.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -434,6 +435,8 @@ export function validate(raw) {
   if (!validImposed(raw.imposed)) fail();
   if (!validDictation(raw.dictation) || !validDictationLog(raw.dictationLog) || !validOffscreen(raw.offscreen)) fail();
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
+  // Devoirs : l'ancienne poésie, les anciens mots et les anciennes leçons rejoignent la liste.
+  adoptTasks(raw);
   // Une partie en pause devenue illisible ne doit jamais bloquer la sauvegarde.
   if (!validActivity(raw.activity)) delete raw.activity;
   const pal = cleanPal(raw.pal);

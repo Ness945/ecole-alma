@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, record, validate } from "../frontend/js/core.js";
 import { mergeStates } from "../frontend/js/sync.js";
-import { addHomework, homeworkList, homeworkPanel, homeworkParentPanel, HOMEWORK_GOAL, notebook, notebookCard, notebookView, removeHomework, repairQueue } from "../frontend/js/notebook.js";
+import { addHomework, homeworkList, HOMEWORK_GOAL, notebook, notebookCard, notebookView, removeHomework, repairQueue } from "../frontend/js/notebook.js";
+import { homeworkPanel, schoolPanel } from "../frontend/js/tasks-ui.js";
 let clock = 1e12;
 const play = (s, id, correct, extra = {}) => {
   s.skills[id].status = "seen";
@@ -67,21 +68,21 @@ test("devoirs : ajout, progression, retrait et sauvegarde", () => {
   assert.equal(s.skills.sub_borrow.status, "seen");
   for (let i = 0; i < HOMEWORK_GOAL; i++) { assert.equal(homeworkList(s)[0].done, false); play(s, "sub_borrow", true); }
   assert.equal(homeworkList(s)[0].done, true);
-  assert.match(homeworkPanel(s), /C’est prêt/);
-  assert.match(homeworkParentPanel(s), /5 réussites sans aide sur 5 essais/);
-  assert.deepEqual(validate(structuredClone(s)).homework, s.homework);
+  assert.match(homeworkPanel(s, clock), /C’est prêt/);
+  assert.match(schoolPanel(s, null, clock), /Terminés \(1\)/);
+  assert.deepEqual(validate(structuredClone(s)).tasks, s.tasks);
   assert.throws(() => validate({ ...structuredClone(s), homework: { at: 1, items: [{ skill: "x", due: "", at: 1 }] } }));
   removeHomework(s, "sub_borrow");
   assert.deepEqual(homeworkList(s), []);
   assert.ok(validate(structuredClone(s)) && validate(fresh()));
 });
-test("devoirs : le choix le plus récent gagne entre deux appareils", () => {
+test("devoirs : ceux des deux appareils sont gardés", () => {
   const a = fresh(), b = fresh();
   a.modified = 9; b.modified = 3;
   addHomework(a, { skill: "noun" }, 100);
   addHomework(b, { skill: "clock" }, 200);
   for (const m of [mergeStates(a, b), mergeStates(b, a)]) {
-    assert.deepEqual(m.homework.items.map((i) => i.skill), ["clock"]);
+    assert.deepEqual(homeworkList(m).map((i) => i.skill), ["noun", "clock"]);
     assert.equal(m.skills.clock.status, "seen");
   }
 });

@@ -26,6 +26,8 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 ## Fonctionnalités présentes
 
+**Espace parent refondu (0.32)** : quatre onglets, Aujourd'hui, École et devoirs, Ses progrès et Réglages. Autant de poésies, de dictées, de lectures et d'exercices que nécessaire, chacun avec son échéance ; un bilan de la semaine qui montre ses preuves. Les anciennes sauvegardes sont reprises sans double. Voir [docs/TASKS.md](docs/TASKS.md).
+
 **Brouillon et carte vivante (0.31)** : sur chaque calcul, une feuille pour poser, dessiner ou manipuler des cubes. Sur l'accueil, six lieux à toucher et à embellir avec les pièces gagnées. [Brouillon](docs/SCRATCH.md), [carte](docs/MAP.md).
 
 **Alma devient maîtresse (0.30)** : le compagnon montre une copie avec une erreur, l'enfant la trouve, fait le geste, explique, puis essaie seule si elle veut. Six leçons (soustraction avec échange, addition avec retenue, dizaines et unités, pluriel, accord de l'adjectif, présent en -er). Trois jours plus tard, un problème neuf sans méthode : réussi seule, le compagnon sait refaire le geste dans son village. Son carnet garde chaque méthode, et l'espace parent explique « Pourquoi Luna propose ça ? ». [Fonctionnement](docs/TEACHING.md). Démonstration à profil inventé : `node tools/essai.mjs demo`.

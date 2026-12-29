@@ -1,14 +1,17 @@
 import { skills, chapters, items } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
-import { hearPoem, isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
+import { hearPoem, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemReport, poemView, revealWord, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
 import { lunaShows } from './luna-shows.js';
 import { chooseTeacher, hintTeacher, newTeacher, nextSheet, teacherCard, teacherMenu, teacherView } from './teacher.js';
-import { adultStep, dictationParentPanel, dictationTeaser, dictationView, excuse, hasVoice, logWord, newDictation, nextWordIn, peekWord, placeTile, saveWords, setMode, skipWord, takeTile, writeWord } from './dictation.js';
-import { approveChallenge, changeChallenge, claimChallenge, offscreenCard, offscreenParentPanel, refuseChallenge, setChallenge } from './offscreen.js';
+import { adultStep, dictationReport, dictationView, excuse, hasVoice, logWord, newDictation, nextWordIn, peekWord, placeTile, setMode, skipWord, takeTile, writeWord } from './dictation.js';
+import { approveChallenge, changeChallenge, claimChallenge, currentChallenge, offscreenParentPanel, refuseChallenge, setChallenge } from './offscreen.js';
 import { lunaSteps, newCoaching, stepsView, tryStep } from './luna-steps.js';
 import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
-import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
+import { addHomework, homeworkList, notebookView, repairQueue } from './notebook.js';
+import { claimTask, listTasks, markTask, openTask, openTasks, removeTask, saveTask, settleTasks, taskOf } from "./tasks.js";
+import { draftOf, schoolPanel, taskPage, todayPanel } from "./tasks-ui.js";
+import { weekBoard } from "./week-proof.js";
 import { worksheetAct, worksheetPanel, worksheetView } from "./worksheet.js";
 import { activities, activityCards, activityEnd } from "./activities.js";
 import {
@@ -137,16 +140,16 @@ let state,
   picked = "flower",
   lessonId = null,
   parentUnlocked = false,
-  parentTab = "review",
+  parentTab = "today",
   imposedDraft = null,
   rescue = null,
   poemGame = null,
-  poemDraft = null,
+  taskDraft = null,
+  taskId = "",
   play = null,
   playGame = "hedgehogs",
   teacher = null,
   dictation = null,
-  wordsDraft = null,
   asking = null,
   activityId = "posed",
   activityGame = null;
@@ -284,6 +287,7 @@ function persist() {
   try {
     if (fatal) return false;
     settleImposed(state);
+    settleTasks(state);
     settlePal(state);
     dailyCopy();
     state.modified = Date.now();
@@ -354,7 +358,7 @@ window.speechSynthesis?.addEventListener?.("voiceschanged", () => dictation && h
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "pal-book", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject", "task"].map((r) => [r, "missions"])),
   "poem-game": "poem",
   "word-game": "words",
   market: "adventures",
@@ -419,7 +423,7 @@ function replaceState(imported) {
   localStorage.removeItem(MEMO_KEY);
   upgradeDiscovery(state);
   resetDiscoveryScreen();
-  poemGame = teacher = dictation = play = activityGame = null;
+  poemGame = teacher = dictation = play = activityGame = taskDraft = null;
   persist();
   render();
 }
@@ -1050,11 +1054,19 @@ function weekPanel() {
 const backupNote = () => exportDue(state)
   ? `<div class="backup-note" role="note"><span>💾 Pensez à garder une copie de la progression.</span>${button("Exporter", "export", "small secondary")}${button("Plus tard", "export-later", "small quiet")}</div>`
   : "";
+const otherPoems = () => openTasks(state).filter((i) => i.kind === "poem" && i.id !== state.poem?.task);
+// Ce qui remonte dans « Aujourd'hui » : seulement ce qui attend un geste du parent.
+function parentAlerts() {
+  const out = [], [mood, words] = syncBadge();
+  if (state.offscreen?.claimed) out.push(`<div class="alert" role="note"><span>🏡 Défi sans écran annoncé : ${esc(currentChallenge(state).text)}</span>${button("Valider le défi", "offscreen-approve", "small")}${button("Pas encore fait", "offscreen-refuse", "small quiet")}</div>`);
+  if (mood === "error") out.push(`<div class="alert" role="note"><span>🔴 ${esc(words)}</span>${button("Voir les réglages", "parent-tab", "small", 'data-to="settings"')}</div>`);
+  return [...out, backupNote()].filter(Boolean);
+}
 function parent() {
   if (!parentUnlocked) return gatePanel();
   const recent = state.history.slice(-12),
     touched = [...new Set(recent.map((e) => e.skill))];
-  const summary = `<section class="panel"><p class="eyebrow">Le carnet de voyage</p><h2>${state.completed.length} aventures, à son rythme.</h2><p>Les étoiles récompensent la participation. La maîtrise repose sur des preuves distinctes et espacées ; les notions non abordées ne sont jamais des faiblesses.</p>${
+  const summary = `<section class="panel travel-report"><p class="eyebrow">Le carnet de voyage</p><h2>${state.completed.length} aventures, à son rythme.</h2><p>Les étoiles récompensent la participation. La maîtrise repose sur des preuves distinctes et espacées ; les notions non abordées ne sont jamais des faiblesses.</p>${
       touched
         .map((id) => {
           const s = state.skills[id];
@@ -1063,8 +1075,8 @@ function parent() {
         .join("") ||
       "<p>Aucune réponse pour le moment. Indiquez les notions déjà travaillées ou commencez par une découverte.</p>"
     }<p class="sub">Prochaine mission : ${[...new Set(plan(state, 5))].map((id) => skills.find((x) => x.id === id).name).join(", ") || "une découverte choisie ensemble"}.</p></section>`;
-  const settings = `<section class="panel settings"><h2>Code parent</h2><p>${state.settings.pin ? "Votre code à quatre chiffres protège cet espace." : "Pour l’instant, cet espace s’ouvre avec un calcul. Choisissez un code que votre enfant ne connaît pas."}</p><form id="pin-form"><label>${state.settings.pin ? "Nouveau code" : "Code"} (4 chiffres) <input name="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="primary">Enregistrer</button> ${state.settings.pin ? button("Retirer le code", "pin-clear", "small", 'type="button"') : ""}</form></section><section class="panel settings"><h2>Profil et sauvegardes</h2><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section>`;
-  const lessons = () => `<h2>Notions et prérequis</h2>${[...new Set(skills.map((s) => s.subject))].map((sub, k) => `<details class="course-fold" name="lessons" ${sub === openSubject ? "open" : ""} data-lessons="${sub}"><summary>${sub} (${skills.filter((s) => s.subject === sub).length} leçons)</summary><div class="parent-grid">${skills.filter((s) => s.subject === sub)
+  const settings = `<section class="panel settings"><h2>Code parent</h2><p>${state.settings.pin ? "Votre code à quatre chiffres protège cet espace." : "Pour l’instant, cet espace s’ouvre avec un calcul. Choisissez un code que votre enfant ne connaît pas."}</p><form id="pin-form"><label>${state.settings.pin ? "Nouveau code" : "Code"} (4 chiffres) <input name="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="primary">Enregistrer</button> ${state.settings.pin ? button("Retirer le code", "pin-clear", "small", 'type="button"') : ""}</form></section><section class="panel settings"><h2>Séances, voix et affichage</h2><label>Longueur d’une mission <select id="length">${[[5, "Courte · 5 défis"], [8, "Moyenne · 8 défis"], [12, "Longue · 12 défis"]].map(([n, t]) => `<option value="${n}" ${(state.settings.length ?? 12) === n ? "selected" : ""}>${t}</option>`).join("")}</select></label><label><input type="checkbox" id="sound-on" ${state.settings.sound ? "checked" : ""}> Voix et sons</label><label><input type="checkbox" id="slow" ${state.settings.slow ? "checked" : ""}> Voix plus lente</label><label><input type="checkbox" id="textsize" ${state.settings.textSize === "large" ? "checked" : ""}> Texte plus grand</label><label><input type="checkbox" id="motion" ${state.settings.motion ? "checked" : ""}> Animations douces</label><label>Nom du royaume <input id="profile-name" type="text" maxlength="40" value="${esc(state.name)}"></label></section><section class="panel settings"><h2>Sauvegarde</h2><div class="row">${button("Exporter la sauvegarde JSON", "export")}${button("Importer une sauvegarde", "import")}<input type="file" id="import-file" accept="application/json,.json" hidden></div><p class="sub">Sauvegarde locale à cet appareil et à cette adresse. Exportez régulièrement pour changer de navigateur ou de tablette. L’import remplace la progression ; une copie de l’état actuel est téléchargée avant remplacement.</p></section>`;
+  const lessons = () => `<section class="lessons-parent"><h2>Notions vues en classe et leçons</h2><p>Indiquez ce qui a été vu en classe. « Pas encore abordé » écarte la leçon des missions et des bilans.</p>${[...new Set(skills.map((s) => s.subject))].map((sub, k) => `<details class="course-fold" name="lessons" ${sub === openSubject ? "open" : ""} data-lessons="${sub}"><summary>${sub} (${skills.filter((s) => s.subject === sub).length} leçons)</summary><div class="parent-grid">${skills.filter((s) => s.subject === sub)
       .map((s) => {
         const p = state.skills[s.id];
         return `<section class="skill-row"><div class="skill-top"><h3>${s.icon} ${s.name}</h3><select data-status="${s.id}" aria-label="Statut scolaire : ${s.name}" ${state.session ? "disabled" : ""}>${[
@@ -1095,14 +1107,15 @@ function parent() {
       })
       .join(
         "",
-      )}</div></details>`).join("")}<p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`;
+      )}</div></details>`).join("")}<p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p></section>`;
   const tabs = {
-    review: () => digestPanel(state) + backupNote() + (state.offscreen?.claimed ? offscreenParentPanel(state) : "") + imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + dictationParentPanel(state, wordsDraft) + poemParentPanel(state, poemDraft) + (state.offscreen?.claimed ? "" : offscreenParentPanel(state)) + worksheetPanel(state) + parentPlanner(state),
-    progress: () => summary + weekPanel() + evaluationParentView(state) + followupView(state) + discoveryParentSummary(state) + adventureReport() + learningReport(state),
-    lessons,
-    settings: () => syncPanel() + settings + rescuePanel(),
+    today: () => todayPanel(state, { alerts: parentAlerts() }),
+    school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
+    progress: () => `${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
+    settings: () => settings + syncPanel() + rescuePanel(),
   };
-  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["review", "À réviser"], ["progress", "Ses progrès"], ["lessons", "Les leçons"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>${tabs[parentTab]()}`);
+  const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";
+  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["today", "Aujourd’hui"], ["school", "École et devoirs"], ["progress", "Ses progrès"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><div class="parent-space">${badge}${tabs[parentTab]()}</div>`);
 }
 // Le bouton qui vient de servir garde le focus quand la page se redessine.
 function heldButton() {
@@ -1147,8 +1160,9 @@ function render() {
         teacher: () => page("Je suis la maîtresse", teacherMenu()),
         "teacher-game": () => page("Je suis la maîtresse", teacher ? teacherView(teacher) : teacherMenu()),
         dictation: () => (dictation ? page("La dictée magique", dictationView(dictation)) : discover()),
-        poem: () => page("Ma poésie", poemMenu(state)),
-        "poem-game": () => poemGame ? page(poemGames[poemGame.kind].title, poemView(poemGame)) : page("Ma poésie", poemMenu(state)),
+        poem: () => page("Ma poésie", poemMenu(state, otherPoems())),
+        task: () => (listTasks(state).some((i) => i.id === taskId) ? page("Mon devoir", taskPage(listTasks(state).find((i) => i.id === taskId))) : discover()),
+        "poem-game": () => poemGame ? page(poemGames[poemGame.kind].title, poemView(poemGame)) : page("Ma poésie", poemMenu(state, otherPoems())),
         'word-game': () => wordView(state),
         discovery: () => discoveryView(state),
         "discovery-parent": discoveryParentPage,
@@ -1216,7 +1230,7 @@ function scratchFill() {
 }
 // Espace parent : l'essentiel d'abord, le reste replié sous son titre. Un panneau ouvert le reste.
 const openFolds = new Set();
-const FOLDS = ["general-panel", "map-report", "fluency-report", "follow-report", "disc-parent-summary", "adventure-report", "attempts-report", "dictation-parent", "poem-parent", "offscreen-parent", "sheet-parent", "planner"];
+const FOLDS = ["lessons-parent", "imposed-parent", "digest", "pal-why", "travel-report", "week-panel", "week-report", "general-panel", "map-report", "fluency-report", "follow-report", "disc-parent-summary", "adventure-report", "attempts-report", "dictation-parent", "poem-parent", "offscreen-parent", "sheet-parent", "planner"];
 function foldParent() {
   if (route !== "parent" || !parentUnlocked) return;
   for (const key of FOLDS) {
@@ -1233,9 +1247,10 @@ function foldParent() {
   }
 }
 const FOLD_TITLES = {
+  "lessons-parent": "Notions vues en classe et leçons", "imposed-parent": "Imposer un thème", digest: "En bref, sur deux semaines", "pal-why": "Pourquoi Luna propose ça ?", "travel-report": "Le carnet de voyage", "week-panel": "Les défis jour par jour", "week-report": "Rapport de la semaine",
   "general-panel": "Bilan général : 20 défis en maths et en français", "map-report": "Carte des petits pouvoirs", "fluency-report": "Rapidité et difficulté",
   "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
-  "dictation-parent": "Dictée : les mots à apprendre", "poem-parent": "Poésie de l’école", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
+  "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
 // Château 3D : chargé à la demande ; sans WebGL (ou en cas d'erreur) le dessin SVG de secours reste affiché.
 async function upgradeCastles() {
@@ -1250,6 +1265,55 @@ async function upgradeCastles() {
   } catch (e) {
     console.warn("Château 3D indisponible, dessin de secours conservé", e);
   }
+}
+function newDictationGame() {
+  dictation = newDictation(state, Math.random, canSay());
+  if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
+}
+// Un devoir s'ouvre sur son propre contenu ; une dictée commencée se poursuit au même mot.
+function taskDo(what, { id, kind }) {
+  if (what === "open") {
+    const i = openTask(state, id);
+    if (!i) return go("missions");
+    persist();
+    if (i.kind === "poem") {
+      poemGame = null;
+      return go("poem");
+    }
+    if (i.kind === "dictation") {
+      if (dictation?.task !== id || dictation.finished) newDictationGame();
+      return go("dictation");
+    }
+    taskId = id;
+    return go("task");
+  }
+  if (what === "listen") return speak(taskOf(state, id)?.text ?? "");
+  if (what === "claim") {
+    claimTask(state, id);
+    persist();
+    return render();
+  }
+  if (!parentUnlocked) return;
+  const form = ["new", "kind", "edit", "cancel"].includes(what);
+  if (what === "new") taskDraft = taskDraft && !taskDraft.kind ? taskDraft : { kind: "" };
+  if (what === "kind") taskDraft = { kind, title: "", due: "", text: "", author: "", words: "", skill: "" };
+  if (what === "edit") taskDraft = draftOf(taskOf(state, id));
+  if (what === "cancel") taskDraft = null;
+  if (what === "done") markTask(state, id, true);
+  if (what === "reopen") markTask(state, id, false);
+  if (what === "remove") {
+    if (!confirm(`Supprimer « ${listTasks(state).find((i) => i.id === id)?.name ?? "ce devoir"} » ? Les essais déjà faits restent dans ses progrès.`)) return;
+    removeTask(state, id);
+    if (taskDraft?.id === id) taskDraft = null;
+  }
+  if (form) parentTab = "school";
+  else if (persist()) toast({ done: "Devoir terminé.", reopen: "Le devoir est de nouveau à faire.", remove: "Le devoir est supprimé." }[what]);
+  render();
+  if (form && what !== "cancel") {
+    const panel = app.querySelector("#task-panel");
+    panel?.scrollIntoView({ block: "start" });
+    panel?.querySelector("input, textarea, .task-kinds button")?.focus({ preventScroll: true });
+  } else if (what === "cancel") app.querySelector(".task-add")?.focus({ preventScroll: true });
 }
 function discoveryCtx() {
   return {
@@ -1441,7 +1505,7 @@ app.addEventListener("click", (e) => {
     toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
     return;
   }
-  if (["notebook-start", "notebook-all", "homework-start"].includes(a)) {
+  if (["notebook-start", "notebook-all", "homework-start", "revise-start"].includes(a)) {
     if (state.session && state.session.index < state.session.queue.length) {
       toast("Tu as une mission en cours. Termine-la d’abord, puis reviens ici.");
       return go("mission");
@@ -1449,13 +1513,14 @@ app.addEventListener("click", (e) => {
     state.session = null;
     const id = b.dataset.id;
     const queue = a === "homework-start"
-      ? state.homework?.items.some((i) => i.skill === id) && state.skills[id].status === "seen" ? Array(6).fill(id) : []
-      : repairQueue(state, a === "notebook-start" ? id : null);
+      ? homeworkList(state).some((i) => i.skill === id) && state.skills[id].status === "seen" ? Array(6).fill(id) : []
+      : a === "revise-start" ? (state.skills[id]?.status === "seen" ? Array(4).fill(id) : []) : repairQueue(state, a === "notebook-start" ? id : null);
     return queue.length ? start("normal", null, 5, queue) : go("missions");
   }
   if (a === "parent-tab") {
-    parentTab = b.dataset.tab;
+    parentTab = b.dataset.tab ?? b.dataset.to;
     render();
+    if (!b.closest(".parent-tabs")) scrollTo({ top: 0, behavior: "instant" });
     return app.querySelector(`[data-tab="${parentTab}"]`)?.focus({ preventScroll: true });
   }
   if (a === "pin-rescue") {
@@ -1489,11 +1554,8 @@ app.addEventListener("click", (e) => {
     toast("C’est prêt : Luna le proposera dès l’accueil.");
     return render();
   }
-  if (a === "homework-remove") {
-    removeHomework(state, b.dataset.id);
-    persist();
-    return render();
-  }
+  if (a === "today-mission") return start();
+  if (a.startsWith("task-")) return taskDo(a.slice(5), b.dataset);
   if (a === "step-answer" || a === "step-skip") {
     if (!state.session?.answered || !guiding(state.session)) return;
     if (a === "step-skip") coaching.skipped = true;
@@ -1600,8 +1662,7 @@ app.addEventListener("click", (e) => {
   }
   if (a.startsWith("dictation-")) {
     if (a === "dictation-start") {
-      dictation = newDictation(state, Math.random, canSay());
-      if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
+      newDictationGame();
       go("dictation");
       return sayWord();
     }
@@ -1663,17 +1724,9 @@ app.addEventListener("click", (e) => {
   }
   if (a.startsWith("poem-")) {
     if (a === "poem-listen") return speak(poemOf(state).text);
-    if (a === "poem-remove") {
-      if (!confirm("Retirer cette poésie ? Les jeux utiliseront « Le petit nuage ».")) return;
-      removePoem(state);
-      poemDraft = null;
-      poemGame = null;
-      persist();
-      return render();
-    }
     if (a === "poem-heard") {
       if (!parentUnlocked) return;
-      hearPoem(state, b.dataset.alone === "1");
+      hearPoem(state, b.dataset.alone === "1", Date.now(), b.dataset.id ? taskOf(state, b.dataset.id) : undefined);
       if (persist()) toast("C’est noté. Une petite étoile apparaît sur sa poésie.");
       return render();
     }
@@ -2509,12 +2562,17 @@ app.addEventListener("submit", (e) => {
     }
     return showDictation();
   }
-  if (e.target.id === "dictation-words") {
-    const problem = saveWords(state, new FormData(e.target).get("words"));
+  if (e.target.id === "task-form") {
+    const again = Boolean(taskDraft.id), { problem, id } = saveTask(state, { ...taskDraft, ...Object.fromEntries(new FormData(e.target)) });
     if (problem) return toast(problem);
-    wordsDraft = null;
-    if (persist()) toast(state.dictation.words.length ? "Les mots sont prêts pour la dictée." : "Luna dictera des mots courants.");
-    return render();
+    taskDraft = null;
+    poemGame = null;
+    if (persist()) toast(again ? "Le devoir est modifié." : "Le devoir est ajouté.");
+    render();
+    const card = app.querySelector(`.task-card[data-id="${CSS.escape(id)}"]`);
+    card?.scrollIntoView({ block: "nearest" });
+    card?.querySelector("button")?.focus({ preventScroll: true });
+    return;
   }
   if (e.target.id === "sheet-form") return sheetDo("find", Object.fromEntries(new FormData(e.target)));
   if (e.target.id === "offscreen-form") {
@@ -2522,22 +2580,6 @@ app.addEventListener("submit", (e) => {
     if (problem) return toast(problem);
     if (persist()) toast("Le défi est proposé dans « J’apprends ».");
     return render();
-  }
-  if (e.target.id === "homework-form") {
-    const problem = addHomework(state, Object.fromEntries(new FormData(e.target)));
-    if (problem) return toast(problem);
-    if (persist()) toast("Le devoir est ajouté en haut de « J’apprends ».");
-    render();
-    return;
-  }
-  if (e.target.id === "poem-form") {
-    const problem = savePoem(state, Object.fromEntries(new FormData(e.target)));
-    if (problem) return toast(problem);
-    poemDraft = null;
-    poemGame = null;
-    if (persist()) toast("La poésie est enregistrée. Elle est prête dans « J’apprends ».");
-    render();
-    return;
   }
   if (e.target.id === "pin-form") {
     const pin = new FormData(e.target).get("pin").trim();
@@ -2550,6 +2592,7 @@ app.addEventListener("submit", (e) => {
   if (e.target.id === "gate-form") {
     if (document.querySelector("#gate").value.trim() === (rescue ? String(rescue[0] * rescue[1]) : state.settings.pin ?? "56")) {
       parentUnlocked = true;
+      parentTab = "today";
       rescue = null;
       render();
     } else toast("Ce n’est pas la réponse attendue. Demande à un adulte.");
@@ -2572,8 +2615,7 @@ app.addEventListener("input", (e) => {
   }
   // Le texte en cours de saisie survit aux autres réglages de la page.
   if (e.target.id === "dictation-input" && dictation) dictation.draft = e.target.value;
-  if (e.target.form?.id === "dictation-words") wordsDraft = e.target.value;
-  if (e.target.form?.id === "poem-form") poemDraft = Object.fromEntries(new FormData(e.target.form));
+  if (e.target.form?.id === "task-form") Object.assign(taskDraft, Object.fromEntries(new FormData(e.target.form)));
   if (e.target.id === "answer-input") {
     // Elle corrige pendant « Tu es sûre ? » : la question se referme et seule la nouvelle réponse compte.
     if (asking) {
@@ -2609,6 +2651,11 @@ app.addEventListener("change", async (e) => {
     render();
     app.querySelector(`#imposed-form [name="${name}"]${["skills", "mode"].includes(name) ? `[value="${value}"]` : ""}`)?.focus({ preventScroll: true });
     return;
+  }
+  if (e.target.id === "sound-on") {
+    state.settings.sound = e.target.checked;
+    persist();
+    render();
   }
   if (e.target.id === "motion") {
     state.settings.motion = e.target.checked;

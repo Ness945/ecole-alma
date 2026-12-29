@@ -1,6 +1,6 @@
 // Parcours navigateur de « À la découverte de tes pouvoirs ».
 // Usage : node tests/discovery-browser.mjs [chemin/playwright] [url]   (serveur : npm start, http://localhost:4173/)
-import { door, unfold } from "./doors.mjs";
+import { door, unfold, tab } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -264,7 +264,7 @@ try {
     await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
-    await unfold(page);
+    await tab(page, "progress");
     await act(page, "disc-parent").click();
     assert.match(await page.locator('.disc-row[data-skill="number"]').innerText(), /Depuis le bilan précédent/);
     await context.close();
