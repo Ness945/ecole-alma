@@ -1,7 +1,11 @@
 // La scène de « Chez Alma » : images, caméra, marche, compagnon, lumière. Elle montre l'état, elle ne le change jamais.
+import { islands, countFound } from "./islands.js";
+import { ATLAS as EXTRA } from "./extra-atlas.js";
+import { LIVING } from "./living-atlas.js";
+import { resident,details,seatHeights } from "./living-view.js";
 import { ATLAS } from "./world-atlas.js";
 import { itemOf, looks, styleOf, world, flowerOf } from "./world-data.js";
-import { scenes, grid, route, slide, nearest, open, flood, plotAt, CELL, PAL_HOME } from "./world-map.js";
+import { roomSize, scenes, grid, route, slide, nearest, open, flood, plotAt, CELL, PAL_HOME } from "./world-map.js";
 import { village, growth, colors } from "./village.js";
 const TILT = (40 * Math.PI) / 180;
 export const SIN = Math.sin(TILT), COS = Math.cos(TILT);
@@ -99,7 +103,7 @@ function palSheet({ kind, color }) {
 }
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic("objets"), a = ATLAS[art];
+  const s = pic(LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
   const k = scale / PPU;
   if (alpha < 1) g.globalAlpha *= alpha;
@@ -120,17 +124,18 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await image("objets").ready;
+  await Promise.all([image("objets").ready,image("collection").ready,image("living").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = ATLAS[art];
+  const a = LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
   drawItem(g, art, px, py, k * PPU);
+  if(art==="swing")details(g,art,px,py,k*PPU,{motion:false},{},drawItem);
 }
 
 export function createView(getState) {
@@ -142,7 +147,7 @@ export function createView(getState) {
   const st = () => getState(), placed = () => (view.ghost ? { ...world(st()).placed, [view.ghost.id]: view.ghost.bouquet ? { r: "" } : { r: "" } } : world(st()).placed);
   view.placed = placed;
   view.grid = () => {
-    const key = view.scene + JSON.stringify(placed());
+    const key = view.scene + scenes[view.scene].w + JSON.stringify(placed());
     if (cachedGrid?.key !== key) cachedGrid = { key, g: grid(view.scene, placed()) };
     return cachedGrid.g;
   };
@@ -240,6 +245,7 @@ export function createView(getState) {
     iris = { t: 0, to, then };
   };
   view.setScene = (to, x, y, dir) => {
+    view.toy=null;view.fx=[];
     view.scene = to;
     [me.x, me.y, me.dir] = [x, y, dir];
     [pal.x, pal.y] = to === "in" ? [x + 0.55, y - 0.1] : [x + 0.7, y + 0.3];
@@ -262,14 +268,26 @@ export function createView(getState) {
   };
   function wanted() {
     const W = canvas.width, H = canvas.height, b = scenes[view.scene].view, tall = H > W;
-    let s = view.scene === "out" ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
+    let s = view.scene !== "in" ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
+    if(islands[view.scene]&&!view.pad)s=Math.max(W/(tall?8.3:13.9),H/10.25);
     if (view.home) s = Math.max(W / (tall ? 9.6 : 13.6), H / 10.25, W / 15.8);
     const drawer = view.pad ? (view.pad * W) / (canvas.clientWidth || W) : 0, vw = W / s, vh = (H - drawer) / s;
-    let fx = me.x, fy = me.y * SIN - 0.55;
+    let fx = me.x, fy = me.y * SIN - (islands[view.scene]&&!drawer?1.27:.55);
     if (view.ghost && !view.ghost.bouquet) [fx, fy] = [view.ghost.x * 0.6 + me.x * 0.4, view.ghost.y * SIN * 0.8 + (me.y * SIN) * 0.2 - 0.85];
+    if(view.ghost?.on && slot(view.ghost.on)){
+      const [x,y,h]=slot(view.ghost.on);
+      fx=x;fy=y*SIN-h*COS-.28;
+    }
     if (view.wall) fy = -0.4;
+    if(st().world?.large && view.scene==="in"&&!tall&&!view.closer)s=Math.min(W/15.1,H/6.65);
     if (view.closer) s *= 1.45;
     if (view.home) [fx, fy] = tall ? [7.5, 3.6] : [7.6, 2.55];
+    const a=view.activity;
+    if(a){
+      const size=a.id==="fish"?2.9:a.id==="lit"?4.4:5.35;
+      s=Math.max(s,Math.min(W/size,(H-drawer)/(a.id==="fish"?2.0:3.35)));
+      fx=a.x;fy=a.y*SIN-(a.base||0)*COS-(a.id==="lit"?.46:a.id==="fish"?.3:a.id==="jump"?1.03:.7);
+    }
     const VW = W / s, VH = (H - drawer) / s, pin = (c, size, lo, span) => (size >= span ? lo + (span - size) / 2 : clamp(c - size / 2, lo, lo + span - size));
     return { s, x: pin(fx, VW, b.x + 0.02, b.w - 0.04), y: pin(fy, VH, b.y + 0.02, b.h - 0.04) };
   }
@@ -301,6 +319,15 @@ export function createView(getState) {
     if (behind) carry();
     g.drawImage(sheet, f * GIRL.w, d * GIRL.h, GIRL.w, GIRL.h, X(me.x) - GIRL.x * q, Y(me.y) - (GIRL.y / GIRL.h) * h, GIRL.w * q, h);
     if (!behind) carry();
+  }
+  function drawResident(){
+    const a=view.activity,src=pic("poses"),k=lookOf(st());
+    if(!a||!src)return drawGirl();
+    const drawStanding=(x,y,h,f)=>{
+      const sheet=girlSheet(k)??view.lastSheet,q=S()/GIRL.p;
+      if(sheet)g.drawImage(sheet,f*GIRL.w,0,GIRL.w,GIRL.h,X(x)-GIRL.x*q,Y(y,h)-GIRL.y*q,GIRL.w*q,GIRL.h*q);
+    };
+    resident({g,s:S(),X,Y,v:view,k,src,item:drawItem,drawStanding,blink});
   }
   function drawPal() {
     const sheet = palSheet(palOf(st()));
@@ -337,43 +364,56 @@ export function createView(getState) {
     for (let i = 0; i < 5; i++) { const q = (t * 0.16 + i / 5) % 1; g.globalAlpha = 0.42 * Math.sin(q * Math.PI); g.fillStyle = "#fff"; g.beginPath(); g.arc(X(6.7 + Math.sin(q * 5 + i) * 0.12 + q * 0.55), Y(2.15, 4.75 + q * 1.5), S() * (0.08 + q * 0.2), 0, 7); g.fill(); }
     g.globalAlpha = 1;
   }
-  const night = () => { const h = view.hour ?? new Date().getHours() + new Date().getMinutes() / 60, d = h < 12 ? clamp((8.2 - h) / 1.4, 0, 1) : clamp((h - 16.8) / 2, 0, 1); return ease(d); };
+  const night = () => { if(view.activity?.night)return 1;const h = view.hour ?? new Date().getHours() + new Date().getMinutes() / 60, d = h < 12 ? clamp((8.2 - h) / 1.4, 0, 1) : clamp((h - 16.8) / 2, 0, 1); return ease(d); };
   function lights() {
-    const n = night(), out = view.scene === "out", dark = out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
-    for (const [id, p] of Object.entries(placed())) { const l = itemOf(id)?.light; if (l && p.r === view.scene && !w.off[id]) on.push([p.x, p.y, ...l]); }
-    if (view.ghost && itemOf(view.ghost.id)?.light) on.push([view.ghost.x, view.ghost.y, ...itemOf(view.ghost.id).light]);
+    const n = night(), out = view.scene === "out", dark = islands[view.scene] ? n*.23 : out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
+    for (const [id, p] of Object.entries(placed())) { const l = itemOf(id)?.light; if (l && p.r === view.scene && !w.off[id]) on.push([p.x, p.y, ...l]);if(l&&p.on&&slot(p.on)&&!w.off[id]){const [x,y,h]=slot(p.on);on.push([x,y,h+l[0],l[1],l[2]]);} }
+    if(view.ghost?.on&&slot(view.ghost.on)&&itemOf(view.ghost.id)?.light){const [x,y,h]=slot(view.ghost.on),[dh,r,c]=itemOf(view.ghost.id).light;on.push([x,y,h+dh,r,c]);}
+    if (view.ghost && !view.ghost.on && itemOf(view.ghost.id)?.light) on.push([view.ghost.x, view.ghost.y, ...itemOf(view.ghost.id).light]);
     if (out && n > 0.05) for (const x of [3.3, 5, 6.7]) on.push([x, 4.15, x === 5 ? 1.2 : 0.9, 1.5, "255,205,120"]);
     if (dark < 0.02) return;
     const W = Math.ceil(canvas.width / 6), H = Math.ceil(canvas.height / 6);
     if (!shade || shade.width !== W || shade.height !== H) shade = paper(W, H);
     const c = shade.getContext("2d");
     c.globalCompositeOperation = "copy";
-    c.fillStyle = `rgba(${out ? "28,30,84" : "46,30,74"},${dark})`;
+    c.fillStyle = `rgba(${out || islands[view.scene] ? "28,30,84" : "46,30,74"},${dark})`;
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = "destination-out";
     const spot = (ctx, k, [x, y, h, r], stops) => { const px = X(x) * k, fy = Y(y) * k, R = r * S() * k; ctx.save(); ctx.translate(px, fy); ctx.scale(1, SIN * 1.12); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, R); stops.forEach((s, i) => q.addColorStop(i / (stops.length - 1), s)); ctx.fillStyle = q; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.restore(); };
     for (const l of on) spot(c, 1 / 6, l, ["#000f", "#000d", "#0007", "#0000"]);
-    if (!out) spot(c, 1 / 6, [6.6, 1.6, 0, 2.4], [`rgba(0,0,0,${0.75 * (1 - n)})`, `rgba(0,0,0,${0.35 * (1 - n)})`, "#0000"]);
+    if (view.scene==="in") for(const windowX of (w.large?[6.6,11.5]:[6.6])) spot(c, 1 / 6, [windowX, 1.6, 0, 2.4], [`rgba(0,0,0,${0.75 * (1 - n)})`, `rgba(0,0,0,${0.35 * (1 - n)})`, "#0000"]);
     g.drawImage(shade, 0, 0, canvas.width, canvas.height);
     g.globalCompositeOperation = "soft-light";
     for (const l of on) spot(g, 1, l, [`rgba(${l[4]},.95)`, `rgba(${l[4]},.55)`, `rgba(${l[4]},0)`]);
     g.globalCompositeOperation = "source-over";
-    for (const [x, y, h, , c2] of on) { const R = S() * 0.55, q = g.createRadialGradient(X(x), Y(y, h), 0, X(x), Y(y, h), R); q.addColorStop(0, `rgba(${c2},.55)`); q.addColorStop(1, `rgba(${c2},0)`); g.fillStyle = q; g.fillRect(X(x) - R, Y(y, h) - R, 2 * R, 2 * R); }
+    for (const [x, y, h, , c2] of on) { const R = S() * 0.55, q = g.createRadialGradient(X(x), Y(y, h), 0, X(x), Y(y, h), R); q.addColorStop(0, `rgba(${c2},${.16+n*.39})`); q.addColorStop(1, `rgba(${c2},0)`); g.fillStyle = q; g.fillRect(X(x) - R, Y(y, h) - R, 2 * R, 2 * R); }
   }
-  function slot(on) { if (on === "rebord") return RIM; const t = view.ghost?.id === "table" ? view.ghost : placed().table; return t && (t.r === "in" || view.ghost?.id === "table") ? [t.x, t.y - 0.02, itemOf("table").top] : null; }
+  function slot(on) {
+    if(on==="rebord")return view.scene==="in"?RIM:null;
+    const it=itemOf(on);
+    if(!it?.top || it.tab!==view.scene)return null;
+    const t=view.ghost?.id===on?view.ghost:placed()[on];
+    return t&&(t.r===view.scene||t===view.ghost)?[t.x,t.y-.02,it.top]:null;
+  }
   view.slot = slot;
   function draw(dt) {
     const t = last / 1000, w = world(st()), s = S(), out = view.scene === "out", b = scenes[view.scene].view;
     g.imageSmoothingQuality = "medium";
     g.fillStyle = out ? "#5d9a45" : "#3b2a3d";
     g.fillRect(0, 0, canvas.width, canvas.height);
-    const wall = itemOf(view.wall ?? w.wall).art, bg = pic(out ? "jardin" : "maison-" + wall) ?? (out ? null : view.lastRoom);
-    if (!out && bg) view.lastRoom = bg;
+    const wall=itemOf(view.wall??w.wall).art;
+    const bg=pic(islands[view.scene]?"ile-"+view.scene:out?"grand-jardin":(w.large?"grande-":"maison-")+wall);
+
+    if (!bg) return;
     if (bg) g.drawImage(bg, (b.x - view.cam.x) * s, (b.y - view.cam.y) * s, b.w * s, b.h * s);
     if (out) {
       const d = Math.hypot(me.x - 5, me.y - 4.3), leaf = view.home ? null : d < 0.8 ? "porte-2" : d < 1.55 ? "porte-1" : null;
       if (leaf && pic(leaf)) g.drawImage(pic(leaf), (4.2 - view.cam.x) * s, (0.9 - view.cam.y) * s, 1.6 * s, 2.2 * s);
     }
+    const furniture=(id,it,x,y,alpha=1,preview=false)=>{
+      drawItem(g,id==="fish"?"tank":it.art,x,y,s,alpha);
+      details(g,id,x,y,s,view,w,drawItem,preview);
+    };
     const list = [], put = (y, f) => list.push([y, f]), all = placed(), flat = [];
     if (out) {
       put(4.6, () => { const under = me.y < 4.5 && me.y > 1.2 && Math.abs(me.x - 12.6) < 1.9; view.tree = (view.tree ?? 1) + ((under ? 0.45 : 1) - (view.tree ?? 1)) * Math.min(1, dt * 6); drawItem(g, "arbre", X(12.6), Y(4.6), s, view.tree); });
@@ -388,16 +428,29 @@ export function createView(getState) {
         if (p.s) put(y, () => { g.save(); g.translate(X(x), Y(y, 0.08)); g.rotate(sway); drawItem(g, p.s === 2 ? "fleur_" + p.k : "pousse", 0, 0, s * k * (p.s === 1 ? 1.35 : 1.05)); g.restore(); });
       }
       if (view.hole !== undefined && view.hole !== null) { const [x, y] = plotAt(view.hole); flat.push(() => { drawItem(g, "sec", X(x), Y(y, 0.05), s * 1.25); oval(x, y, 0.1, "#3f2618", 0.09); }); }
-    } else put(PAL_HOME[1] - 0.12, () => drawItem(g, "coussin", X(PAL_HOME[0]), Y(PAL_HOME[1] - 0.05), s));
+    } else if (view.scene==="in") put(PAL_HOME[1] - 0.12, () => drawItem(g, "coussin", X(PAL_HOME[0]), Y(PAL_HOME[1] - 0.05), s));
     for (const [id, p] of Object.entries(all)) {
       const it = itemOf(id);
-      if (p.r === view.scene) it.flat ? flat.push(() => drawItem(g, it.art, X(p.x), Y(p.y), s)) : put(p.y, () => drawItem(g, it.art, X(p.x), Y(p.y), s));
-      if (!out && w.bouquets[id] && slot(p.on)) { const [x, y, h] = slot(p.on); put(y + 0.03, () => drawBouquet(g, w.bouquets[id].f, X(x), Y(y, h), s * 0.92)); }
+      const support=p.on && it && slot(p.on);
+      const [px,py,base]=support||[p.x,p.y,0];
+      if (support || p.r === view.scene) it.flat ? flat.push(() => drawItem(g, it.art, X(px), Y(py), s)) : put(py+(support ? .045 : 0), () => {
+        const toy=view.toy;
+        if(!toy||toy.id!==id)return furniture(id,it,X(px),Y(py,base));
+        const q=Math.min(1,(view.now-toy.start)/(toy.height>1?1600:820));
+        const lift=Math.sin(q*Math.PI)*toy.height;
+        g.save();g.translate(X(px),Y(py,base+lift));g.rotate(Math.sin(q*4*Math.PI)*.11);
+        drawItem(g,it.art,0,0,s);g.restore();
+        if(q>=1)view.toy=null;
+      });
+      if (view.scene==="in" && w.bouquets[id] && slot(p.on)) { const [x, y, h] = slot(p.on); put(y + 0.03, () => drawBouquet(g, w.bouquets[id].f, X(x), Y(y, h), s * 0.92)); }
     }
     const gh = view.ghost;
     if (gh) {
       const it = itemOf(gh.id);
-      if (gh.bouquet) { const q = slot(gh.on); if (q) put(q[1] + 0.05, () => drawBouquet(g, gh.bouquet, X(q[0]), Y(q[1], q[2]), s * 0.92)); }
+      if (gh.on && !gh.bouquet && slot(gh.on)) {
+        const [x,y,h]=slot(gh.on);
+        put(y+.05,()=>furniture(gh.id,it,X(x),Y(y,h+.025),1,true));
+      } else if (gh.bouquet) { const q = slot(gh.on); if (q) put(q[1] + 0.05, () => drawBouquet(g, gh.bouquet, X(q[0]), Y(q[1], q[2]), s * 0.92)); }
       else {
         flat.push(() => {
           // Grille discrète et socle vert ou rouge : on voit tout de suite si l'objet tient là.
@@ -408,18 +461,36 @@ export function createView(getState) {
           g.fillStyle = gh.ok ? "#6fe08a88" : "#ff5a4f88"; g.strokeStyle = gh.ok ? "#f4fff2" : "#fff0ee"; g.lineWidth = s * 0.035; g.setLineDash([s * 0.12, s * 0.08]);
           g.beginPath(); g.roundRect(X(gh.x) - W / 2, Y(gh.y) - H / 2, W, H, s * 0.16); g.fill(); g.stroke(); g.setLineDash([]);
         });
-        const lift = view.motion ? 0.05 + Math.sin(t * 4) * 0.02 : 0.05, f = () => drawItem(g, it.art, X(gh.x), Y(gh.y, lift), s, gh.ok ? 1 : 0.6);
+        const lift = view.motion ? 0.05 + Math.sin(t * 4) * 0.02 : 0.05, f = () => furniture(gh.id,it,X(gh.x),Y(gh.y,lift),gh.ok?1:.6,true);
         it.flat ? flat.push(f) : put(gh.y, f);
       }
     }
     if (view.mark) { const m = view.mark, q = view.motion ? (m.t % 0.9) / 0.9 : 0.5; m.t += dt; flat.push(() => { g.lineWidth = s * 0.04; g.strokeStyle = `rgba(255,255,255,${0.95 - q * 0.75})`; g.beginPath(); g.ellipse(X(m.x), Y(m.y), s * (0.12 + q * 0.2), s * (0.12 + q * 0.2) * SIN, 0, 0, 7); g.stroke(); oval(m.x, m.y, 0.085, "#ffcf4a"); }); if (!me.path.length) view.mark = null; }
     flat.forEach((f) => f());
-    put(me.y, drawGirl);
-    put(pal.y + 0.001, drawPal);
+    const act=view.activity;
+    if(act&&Object.hasOwn(seatHeights,act.id))put(act.y+.1,drawResident);
+    else put(me.y,drawGirl);
+    if(!act?.friend)put(pal.y + 0.001, drawPal);
+    else put(act.y+.12,()=>{const sheet=palSheet(palOf(st())),q=s/PAL.p;if(sheet)g.drawImage(sheet,0,0,PAL.w,PAL.h,X(act.x+.41)-PAL.x*q,Y(act.y+.07,.396)-PAL.y*q,PAL.w*q,PAL.h*q);});
     if (view.ball) { const o = view.ball; put(o.y, () => { oval(o.x, o.y, 0.09, "#26313a44"); drawItem(g, "balle", X(o.x), Y(o.y, o.h), s); }); }
     if (view.drop) { const o = view.drop; put(o.y + 0.02, () => { g.fillStyle = "#6b4a2b"; g.beginPath(); g.ellipse(X(o.x), Y(o.y, o.h), s * 0.035, s * 0.05, 0.4, 0, 7); g.fill(); }); }
     list.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
     if (out && view.motion) drawAir(t);
+    if(islands[view.scene]){
+      for(const {at:[x,y],key} of scenes[view.scene].spots) if(!w.found.includes(key))
+        {
+          const px=X(x),py=Y(y,.15)+(view.motion?Math.sin(t*3+x)*s*.055:0);
+          const glow=g.createRadialGradient(px,py-.25*s,0,px,py-.25*s,.57*s);
+          glow.addColorStop(0,"#fff6a9");glow.addColorStop(1,"#fff7b100");g.fillStyle=glow;
+          g.fillRect(px-.6*s,py-.86*s,s*1.2,s*1.2);
+          drawItem(g,"gem-"+view.scene,px,py,s);
+        }
+      if(view.motion) for(let j=0;j<42;j++){
+        const snow=view.scene==="frost", x=(j*5.31+t*.12)%16,y=snow?(j*3.1+t*.48)%13:6+j%7+Math.sin(j+t)*.55;
+        g.fillStyle=view.scene==="grove"?"#fff99a":"#ffffffaa";
+        g.beginPath();g.arc(X(x),Y(y),s*(.019+.013*Math.sin(t*2+j)),0,7);g.fill();
+      }
+    }
     lights();
     drawFx(dt);
     if (iris) {
@@ -432,6 +503,7 @@ export function createView(getState) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     view.now = now;
+    roomSize(st().world?.large);
     const r = Math.min(window.devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(2.6e6 / (canvas.clientWidth * canvas.clientHeight * r * r || 1))), W = Math.round(canvas.clientWidth * r * k), H = Math.round(canvas.clientHeight * r * k);
     if (!W || !H) return;
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; view.cam = null; }
@@ -446,8 +518,8 @@ export function createView(getState) {
     if (me.pose > 0 && (me.pose -= dt) <= 0) { me.pose = 0; const f = me.posed; me.posed = null; f?.(); }
     idle = me.walking || view.ghost ? 0 : idle + dt;
     blink = blink < 0 ? 2 + Math.random() * 3 : blink - dt;
-    if (me.walking && Math.floor((me.gone / STRIDE) * 2) !== before) { if (view.motion) { view.burst("poussiere", me.x, me.y, 0.02, 1); if ((view.wear ?? world(st()).wear).outfit === "fee") view.burst("etoile", me.x, me.y, 0.5, 2); } view.onStep?.(); }
-    stepPal(dt);
+    if (me.walking && Math.floor((me.gone / STRIDE) * 2) !== before) { if (view.motion) { view.burst("poussiere", me.x, me.y, 0.02, 1); if ((view.wear ?? world(st()).wear).outfit === "fee" || (islands[view.scene] && countFound(world(st()),view.scene)===3)) view.burst("etoile", me.x, me.y, 0.5, 2); } view.onStep?.(); }
+    if(!view.activity?.friend)stepPal(dt);
     moveCam(dt);
     draw(dt);
     view.onFrame?.(dt);

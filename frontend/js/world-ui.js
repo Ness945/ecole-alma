@@ -1,7 +1,7 @@
 // « Chez Alma » côté gestes : toucher pour marcher, agir sur le décor, décorer, planter, composer, jouer.
 // La scène (world-view.js) dessine ; les règles et les prix sont dans world-data.js. Principes : docs/WORLD.md.
-import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS } from "./world-data.js";
-import { scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
+import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS, fits, available, onTable } from "./world-data.js";
+import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
 import { createView, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, SIN, COS, RIM } from "./world-view.js";
 import { village, friendName, growth } from "./village.js";
 import { dayKey } from "./core.js";
@@ -11,7 +11,10 @@ const ICONS = {
   me: svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-5 4-6.500 7.500-6.500s6.500 1.500 7.500 6.500"/>'), house: svg('<path d="M4 11.500 12 5l8 6.500V20H4z"/><path d="M10 20v-5h4v5"/>'), tree: svg('<circle cx="12" cy="9" r="5.500"/><path d="M12 9v12M9 21h6"/>'), check: svg('<path d="M5 12.500 10 17.500 19.500 7"/>'), close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
 };
 const coin = '<span class="coin-symbol" aria-hidden="true">✦</span>';
-const TABS = { tenue: "Mes tenues", chapeau: "Mes chapeaux", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin" };
+import { actions as uses, living } from "./living.js";
+import { islands,countFound } from "./islands.js";
+
+const TABS = { ...Object.fromEntries(Object.entries(islands).map(([k,v])=>[k,v.name])), tenue: "Mes tenues", chapeau: "Mes chapeaux", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin" };
 let stage, view, hud, ctx, mode = "walk", busy = false, pills = [], pillKey = "", asked = null, tray = null, decor = null, tasks = [], tick = 0, first = 0, bubbleTimer, audio, picked = [];
 const st = () => ctx.state(), $ = (s) => hud.querySelector(s), today = () => dayKey();
 
@@ -64,9 +67,9 @@ export async function paintPortraits(root, state) {
 function build() {
   stage = document.createElement("div");
   stage.className = "world-stage";
-  stage.innerHTML = `<div class="w-hud"><div class="w-top"><button class="w-round" data-w="leave" aria-label="Revenir à l’accueil">${ICONS.home}</button><h2 class="w-title">Chez <span></span></h2><div class="w-purse" title="Mes pièces"></div></div>
+  stage.innerHTML = `<div class="w-hud"><div class="w-top"><button class="w-round" data-w="leave" aria-label="Revenir à l’accueil">${ICONS.home}</button><h2 class="w-title">Chez <span></span></h2><button class="w-help" data-w="help" aria-label="Que faire ici ?">?</button><button class="w-grow" data-w="expand" hidden>Agrandir</button><div class="w-purse" title="Mes pièces"></div></div>
     <div class="w-bubble" role="status" aria-live="polite" hidden></div><div class="w-pills"></div><div class="w-hand" aria-hidden="true" hidden><svg viewBox="0 0 60 70" width="64" height="74"><path d="M24 40V12a6 6 0 0 1 12 0v20l13 4c5 2 7 5 6 10l-3 13c-1 5-4 8-9 8H30c-4 0-7-2-9-5L9 45c-3-5 3-10 8-6z" fill="#fff" stroke="#4a3440" stroke-width="3.500" stroke-linejoin="round"/></svg></div>
-    <button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
+    <button class="w-play" data-w="activities">Jouer</button><button class="w-map" data-w="map"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffdb88" stroke="#573d4a" stroke-width="2"/><path d="M7 25L13 12L25 7L19 20Z" fill="#dc5649"/><circle cx="16" cy="16" r="3" fill="white"/></svg> Mes îles</button><button class="w-guide" data-w="guide" hidden aria-label="Aller au prochain trésor"><b>➜</b><span></span></button><button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
   hud = stage.querySelector(".w-hud");
   view = createView(() => ctx.state());
   view.canvas.setAttribute("role", "img");
@@ -84,10 +87,12 @@ function build() {
   addEventListener("keyup", (e) => view.keys.delete(e.key));
   addEventListener("blur", () => view.keys.clear());
   document.addEventListener("visibilitychange", () => { if (!stage.hidden) document.hidden ? view.pause() : view.start(); });
-  for (const n of ["objets", "jardin", "porte-1", "porte-2", "maison-creme"]) image(n);
+  for (const n of ["objets","poses","living","grand-jardin", "porte-1", "porte-2", "maison-creme"]) image(n);
 }
 const playing = () => stage && !stage.hidden && stage.dataset.mode === "play";
 function closeAll() {
+  if(view.activity)endUse();
+  $(".w-card").classList.remove("archipelago","expand");
   mode = "walk"; busy = false; tray = decor = asked = null; tasks = []; picked = [];
   Object.assign(view, { ghost: null, wear: null, wall: null, closer: false, spin: undefined, pad: 0, hole: null, ball: null, drop: null, wet: null });
   if (view.carry === "ball" || view.carry === "arrosoir") view.carry = null;
@@ -101,15 +106,17 @@ function purse(from) {
   el.setAttribute("aria-label", `${n} pièces`);
   if (from !== undefined && from !== n) { el.classList.remove("paid"); void el.offsetWidth; el.classList.add("paid"); }
   const name = st().name.trim();
+  $(".w-title").innerHTML=islands[view.scene]?"<span></span>":"Chez <span></span>";
+  if(islands[view.scene]){ $(".w-title span").textContent=islands[view.scene].name;return; }
   $(".w-title span").textContent = name && name !== "Aventurière" ? name : "moi";
 }
-function say(text, ms = 3800, aloud = false) {
+function say(text, ms = 3800) {
   const b = $(".w-bubble");
   b.textContent = text;
   b.hidden = false;
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => (b.hidden = true), ms);
-  if (aloud && st().settings.sound) ctx.speak(text);
+
 }
 /* Première visite : la valeur de l'ancien décor est annoncée une fois. Elle était déjà dans le solde. */
 function welcome() {
@@ -123,7 +130,7 @@ function welcome() {
   } else { w.told = true; hint(); }
 }
 function hint() {
-  if (first === 1) say("Touche le chemin pour marcher !", 7000, true);
+  helpHere();
 }
 
 /* Toucher */
@@ -131,6 +138,7 @@ let holding = false, dragging = null;
 const px = (e) => view.toWorld(e.clientX, e.clientY);
 function down(e) {
   if (!playing() || !view.cam || !$(".w-card").hidden) return;
+  if(view.activity){endUse();return;}
   view.canvas.setPointerCapture?.(e.pointerId);
   const p = px(e);
   if (mode === "decor") return decorDown(p);
@@ -152,6 +160,9 @@ function up() { holding = false; if (dragging) decorDrop(); dragging = null; vie
 const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 function key(e) {
   if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(view.activity){view.activity.key(e);return;}
+  if(e.key==="Escape"&&$(".w-card").classList.contains("expand"))return finishExpansion(false);
+  if (e.key === "Escape" && $(".w-card").classList.contains("archipelago")) return backMap();
   if (e.key === "Escape") return void (tray || mode !== "walk" ? act("done") : act("leave"));
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !$(".w-card").hidden) return;
   if (KEYS.includes(e.key)) {
@@ -172,6 +183,23 @@ function walked() {
 function tap(p) {
   const v = p.v, near = (x, y, w, h, low = 0.2) => Math.abs(p.x - x) < w && v > y * SIN - h * COS && v < y * SIN + low, w = world(st()), pal = view.pal;
   walked();
+  for(const [id,o] of Object.entries(w.placed)){
+    const pos=o.on&&view.slot(o.on);
+    if(pos&&itemOf(id)&&near(pos[0],pos[1],itemOf(id).w/2+.1,pos[2]+.83,-.25)){
+      if(uses[id])return visitItem(id);
+      if(toys.has(id))return playToy(id,{x:pos[0],y:pos[1],h:pos[2]});
+      if(itemOf(id).light)return itemActions(id)[0]?.run();
+    }
+  }
+  if(islands[view.scene]){
+    for(const s of scenes[view.scene].spots)if(!w.found.includes(s.key)&&near(...s.at,.5,.95,.18))return visit(s);
+  }
+  for(const [id,o] of Object.entries(w.placed).sort((a,b)=>b[1].y-a[1].y)){
+    const it=itemOf(id);
+    if(o.r!==view.scene||it.flat)continue;
+    const heights={lit:1.75,tabouret:.55,table:.97,terrasse:.96,banc:1.1,fauteuil:1.12,desk:1.04,easel:1.75,feeder:1.99,cuisine:1.92,jump:.96,swing:2.16,piano:1.32,fish:.99,scope:1.74,etagere:1.52,plante:.96,pot:.82};
+    if((uses[id]||toys.has(id)||it.light)&&near(o.x,o.y,it.w/2+.033,heights[id]??Math.max(it.w,it.light?.[0]??0)+.16,Math.max(.15,it.d*SIN/2)))return visitItem(id);
+  }
   if (near(pal.x, pal.y, 0.32, 0.6, 0.12)) return pet();
   if (view.scene === "out") {
     for (let i = 0; i < 8; i++) { const [x, y] = plotAt(i); if (Math.abs(p.x - x) < 0.56 && Math.abs(p.y - y) < 0.56) return visit(scenes.out.spots.find((s) => s.plot === i)); }
@@ -180,16 +208,17 @@ function tap(p) {
     if (near(11.02, 9.95, 0.42, 0.55)) return visit(spot("panier"));
     if (near(14.2, 7.5, 1.35, 0.8)) return visit(spot("massif"));
     if (near(6.42, 8.62, 0.4, 0.45)) { const i = Object.keys(w.plants).find((k) => thirsty(st(), w.plants[k], today())); if (i !== undefined) return visit(scenes.out.spots.find((s) => s.plot === +i)); }
-    if (p.y > 11.75 && Math.abs(p.x - 9.5) < 0.8) return visit(spot("gate"));
-  } else {
+    if (p.y > 15.55 && Math.abs(p.x - 9.5) < 0.8) return visit(spot("gate"));
+  } else if(view.scene==="in"){
     if (near(1.55, 0.7, 0.9, 2.3)) return visit(spot("armoire"));
     if (near(4.5, 5.9, 0.75, 0.05, 0.6)) return visit(spot("exit"));
     for (const [id, o] of Object.entries(w.placed)) {
       const it = itemOf(id);
-      if (o.r !== "in" || (!it.light && !(it.top && bouquetInHand()))) continue;
+      if (o.r !== "in" || (!it.light && !(it.top && bouquetInHand() && available(w, bouquetInHand(), id)))) continue;
       if (near(o.x, o.y, it.w / 2 + 0.1, it.light ? it.light[0] + 0.25 : it.top + 0.2, 0.25)) return visitItem(id);
     }
   }
+  for(const [id,o] of Object.entries(w.placed))if(o.r===view.scene&&itemOf(id)?.flat&&uses[id]&&Math.hypot(p.x-o.x,p.y-o.y)<.79)return visitItem(id);
   view.held = [p.x, p.y];
   view.go(p.x, p.y);
 }
@@ -197,9 +226,41 @@ const spot = (id) => scenes[view.scene].spots.find((s) => s.id === id);
 function visit(s) {
   view.go(...s.use, () => { view.face(s.look); actionsFor(s)[0]?.run(true); });
 }
-function visitItem(id) {
-  const at = besideItem(view.grid(), id, world(st()).placed[id], [view.me.x, view.me.y]);
-  if (at) view.go(...at, () => { view.face(4); itemActions(id)[0]?.run(); });
+function visitItem(id,play=false) {
+  const w=world(st()),p=w.placed[id],parent=p?.on??id,spot=w.placed[parent];
+  if(spot?.r!==view.scene)return;
+  const grid=view.grid(),from=[view.me.x,view.me.y];
+  let at=besideItem(grid,parent,spot,from),dir=4;
+  if(id==="fish"&&!p.on){
+    const reach=flood(grid,...from);
+    for(const side of (view.me.x<spot.x?[-1,1]:[1,-1])){
+      const c=nearest(grid,spot.x+.85*side,spot.y+.38,reach);
+      if(!c)continue;
+      const x=c[0]*CELL,y=c[1]*CELL;
+      if(Math.abs(x-spot.x)>.7&&Math.hypot(x-spot.x,y-spot.y)<1.15){
+        at=[x,y];dir=side===1?5:3;break;
+      }
+    }
+  }
+  if(at)view.go(...at,()=>{view.face(dir);const choices=itemActions(id);((play?null:choices.find(c=>c.label==="Poser le bouquet"))??choices.find(c=>c.label===uses[id])??choices[0])?.run()});
+}
+function endUse(){
+  const old=view.activity;
+  if(!old)return;
+  view.activity=null;old.close();mode="walk";closeTray();
+  view.keys.clear();view.stop();view.face(0);view.unstick();view.canvas.focus({preventScroll:true});
+  if(old.id==="lit")view.burst("etoile",view.me.x,view.me.y,1,7);
+}
+function startUse(id){
+  const w=world(st()),p=w.placed[id];
+  const pos=p?.on?view.slot(p.on):p?.r===view.scene?[p.x,p.y,0]:null;
+  if(!pos||view.activity||busy||decor)return;
+  const [x,y,base]=pos;
+  view.stop();view.keys.clear();holding=false;asked=null;view.toy=null;
+  $(".w-bubble").hidden=true;mode="activity";tray={kind:"activity"};
+  showTray('<div></div>',"life");
+  view.activity=living({id,x,y,base,view,state:st,root:$(".w-tray"),save,tone,finish:endUse,
+    paintThumb:(c,k)=>thumb(c,(g,W,H)=>drawThumb(g,k,W,H))});
 }
 const bouquetInHand = () => view.carry?.id ?? Object.keys(world(st()).bouquets).filter((b) => !isPlaced(st(), b)).at(-1);
 
@@ -207,29 +268,68 @@ const bouquetInHand = () => view.carry?.id ?? Object.keys(world(st()).bouquets).
 function actionsFor(s) {
   const w = world(st());
   const one = (label, run, more = {}) => ({ label, run, x: s.at[0], y: s.at[1], h: 1.1, ...more });
+  if(s.id==="find")return w.found.includes(s.key)?[]:[one("Ramasser",()=>collect(s))];
   if (s.id === "door") return [one("Entrer", enter, { h: 1.75, y: 4.1 })];
   if (s.id === "exit") return [one("Sortir", leaveHouse, { y: 5.5, h: 1.5 })];
-  if (s.id === "gate") return [one("Accueil", () => act("leave"), { y: 11.5, h: 1.3 })];
+  if (s.id === "gate") return [one("Accueil", () => act("leave"), { y: 15.5, h: 1.3 })];
   if (s.id === "armoire") return [one("Me changer", () => openDecor("me"), { h: 2.25 })];
   if (s.id === "massif" || s.id === "atelier") return view.carry?.f ? [] : [one("Faire un bouquet", openBouquet, { h: 1.05 })];
   if (s.id === "panier") return [one("Lancer la balle", startBall, { h: 0.75 })];
   const i = s.plot, p = w.plants[i];
-  if (!p) return seeds(st()) > 0 ? [one("Creuser", () => dig(i), { h: 0.5 })] : [one("Plus de graines", () => say("Une mission te donne deux graines. Reviens les planter ici !", 5000, true), { h: 0.5, quiet: true })];
+  if (!p) return seeds(st()) > 0 ? [one("Creuser", () => dig(i), { h: 0.5 })] : [one("Plus de graines", () => say("Une mission te donne deux graines. Reviens les planter ici !", 5000), { h: 0.5, quiet: true })];
   if (thirsty(st(), p, today())) return [one("Arroser", () => pour(i), { h: p.s ? 0.85 : 0.5 })];
-  return [one(flowerOf(p.k).name, () => { if (p.s === 2) { view.burst("etoile", s.at[0], s.at[1], 0.5, 6); tone([659, 784, 988]); say(`Ta fleur est ouverte : ${flowerOf(p.k).name} ! Tu peux la mettre dans un bouquet.`); } else say("Elle pousse ! Elle fleurira demain, ou après une mission.", 5000, true); }, { h: 0.85, quiet: true })];
+  return [one(flowerOf(p.k).name, () => { if (p.s === 2) { view.burst("etoile", s.at[0], s.at[1], 0.5, 6); tone([659, 784, 988]); say(`Ta fleur est ouverte : ${flowerOf(p.k).name} ! Tu peux la mettre dans un bouquet.`); } else say("Elle pousse ! Elle fleurira demain, ou après une mission.", 5000); }, { h: 0.85, quiet: true })];
 }
+// Le jeu libre n’a aucun effet sur le porte-monnaie.
+const toys=new Map([
+  [["cat","bear","panda","owl","penguin","duck","bee","snail"],"Câlin","coeur",.33],
+  [["rocket","balloon"],"Décoller","etoile",1.85],
+  [["boat","buoy","shell","cloud"],"Éclabousser","goutte",.24],
+  [["sled","snowman","gift"],"Faire un bond","poussiere",.6],
+  [["chest","castle","tent","rainbow","mill","planet"],"Faire briller","etoile",.14],
+  [["cake","acorn","berry","hive","oak","palm","cactus","fir","umbrella","igloo"],"Jouer","coeur",.18],
+  [["starfish"],"Faire briller","etoile",.14]
+].flatMap(([ids,...action])=>ids.map(id=>[id,action])));
+
+function playToy(id,o){
+  const [,kind,height]=toys.get(id);
+  tone([kind==="coeur"?660:420],0,.055,"sine");
+  view.burst(kind,o.x,o.y,(o.h??0)+itemOf(id).w*.6,14);
+  if(view.motion)view.toy={id,start:view.now,height};
+  if(id==="rocket")say("3, 2, 1… Décollage !",1500);
+}
+
+
 function itemActions(id) {
-  const o = world(st()).placed[id], it = itemOf(id), w = world(st()), at = { x: o.x, y: o.y };
+  const w=world(st()),o=w.placed[id],it=itemOf(id);
+  if(!o)return [];
+  const parent=o.on?w.placed[o.on]:o;
+  if(parent?.r!==view.scene)return [];
+  const at={x:parent.x,y:parent.y};
+  if(uses[id]){
+    const results=[];
+    if(it.top&&it.tab==="in"&&bouquetInHand()&&available(w,bouquetInHand(),id))results.push({...at,label:"Poser le bouquet",h:1.25,run:()=>setBouquet(id)});
+    if(it.top){
+      const child=Object.keys(w.placed).find(k=>w.placed[k].on===id&&uses[k]);
+      if(child)results.push({...at,label:uses[child],h:1.68,run:()=>visitItem(child)});
+    }
+    const use={...at,label:uses[id],h:it.flat ? .7 :Math.max(1.13,Math.min(1.95,it.w+.28)),run:()=>startUse(id)};
+    if(id==="tower"||id==="fish")results.push(use,{...at,label:w.off[id]?"Allumer":"Éteindre",h:1,run:()=>{w.off[id]?delete w.off[id]:w.off[id]=true;save()}});
+    else results.push(use);
+    return results;
+  }
+  if(toys.has(id))return [{...at,label:toys.get(id)[0],h:it.w+.25,run:()=>playToy(id,{...at,h:o.on?itemOf(o.on).top:0})}];
   if (it.light) return [{ ...at, label: w.off[id] ? "Allumer" : "Éteindre", h: it.light[0] + 0.4, run: () => { w.off[id] ? delete w.off[id] : (w.off[id] = true); tone([w.off[id] ? 330 : 523]); save(); } }];
-  if (it.top && bouquetInHand()) return [{ ...at, label: "Poser le bouquet", h: it.top + 0.55, run: () => setBouquet("table") }];
+  if (it.top && it.tab==="in" && bouquetInHand() && available(w,bouquetInHand(),id)) return [{ ...at, label: "Poser le bouquet", h: it.top + 0.55, run: () => setBouquet(id) }];
   return [];
 }
 function near() {
   if (busy || mode !== "walk" || tray || view.busy() || !$(".w-card").hidden) return [];
+  if(view.me.walking||view.me.path.length)return [];
   if (asked) return asked();
   const { x, y } = view.me, list = [];
   for (const s of scenes[view.scene].spots) { const d = Math.hypot(s.use[0] - x, s.use[1] - y); if (d < s.near) list.push([d, () => actionsFor(s)]); }
-  if (view.scene === "in") for (const [id, o] of Object.entries(world(st()).placed)) if (o.r === "in" && (itemOf(id).light || itemOf(id).top)) { const d = Math.hypot(o.x - x, o.y - y) - itemOf(id).w / 2; if (d < 0.75) list.push([d + 0.2, () => itemActions(id)]); }
+  for (const [id, o] of Object.entries(world(st()).placed)) if (o.r === view.scene && (uses[id] || itemOf(id).light || itemOf(id).top || toys.has(id))) { const d = Math.hypot(o.x - x, o.y - y) - itemOf(id).w / 2; if(d<(itemOf(id).flat?-.32:.64))list.push([d+(itemOf(id).flat?1.7:.28),()=>itemActions(id)]); }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, f] of list) { const a = f().filter((o) => !o.quiet); if (a.length) return a; }
   return [];
@@ -237,10 +337,13 @@ function near() {
 function onFrame(dt) {
   tasks = tasks.filter((k) => { k.t += dt * 1000; const q = Math.min(1, k.t / k.ms); k.step(q); if (q >= 1) k.ok(); return q < 1; });
   if (!playing()) return;
+  view.activity?.step(dt);
+  $(".w-grow").hidden=view.scene!=="in"||world(st()).large||busy||!!tray;
+  guide();
   pills = near();
   const box = $(".w-pills"), id = pills.map((p) => p.label).join("|");
   if (id !== pillKey) { pillKey = id; box.innerHTML = pills.map((p, i) => `<button data-w="pill" data-i="${i}">${p.label}</button>`).join(""); }
-  if (pills[0]) { const [x, y] = view.toScreen(pills[0].x, pills[0].y, pills[0].h), W = stage.clientWidth; box.style.transform = `translate(${Math.max(90, Math.min(W - 90, x))}px,${Math.max(112, y)}px) translate(-50%,-100%)`; }
+  if (pills[0]) { const [x, y] = view.toScreen(pills[0].x, pills[0].y, pills[0].h), W = stage.clientWidth; box.style.transform = `translate(${Math.max(Math.min(W/2,box.offsetWidth/2+8),Math.min(W-Math.min(W/2,box.offsetWidth/2+8),x))}px,${Math.max(112, y)}px) translate(-50%,-100%)`; }
   // La main montre, une seule fois, où toucher : d'abord le chemin, puis la porte.
   const hand = $(".w-hand"), aim = !busy && mode === "walk" && $(".w-card").hidden && view.scene === "out" && !view.me.walking ? (first === 1 ? [8.75, 8.2] : first === 2 ? [5, 4.6] : null) : null;
   const [hx, hy] = aim ? view.toScreen(aim[0], aim[1]) : [], seen = aim && !tray && hx > 20 && hx < stage.clientWidth - 50 && hy > 90 && hy < stage.clientHeight - 60;
@@ -255,7 +358,7 @@ function enter() {
   busy = true;
   tone([392, 523], 0.12);
   view.go(5, 4.3, null, false);
-  view.travel(() => { view.setScene("in", 4.5, 5.5, 4); if (first === 2) first = 3; }, () => { busy = false; view.go(4.5, 4.75, () => view.face(0), false); if (first === 3) say("Tu es chez toi ! Touche « Décorer » pour changer ce que tu veux.", 6000, true); });
+  view.travel(() => { view.setScene("in", 4.5, 5.5, 4); if (first === 2) first = 3; }, () => { busy = false; view.go(4.5, 4.75, () => view.face(0), false); helpHere(); });
 }
 function leaveHouse() {
   if (view.busy()) return;
@@ -277,7 +380,7 @@ function pet() {
 /* La balle */
 function startBall() {
   mode = "ball"; asked = null; view.carry = "ball"; view.stop();
-  say("Touche l’herbe : où veux-tu lancer la balle ?", 5000, true);
+  say("Touche l’herbe : où veux-tu lancer la balle ?", 5000);
   showTray(`<div class="w-bar"><strong>La balle</strong><span>Touche un endroit libre.</span><button data-w="done">Ranger la balle</button></div>`, "slim");
 }
 async function throwBall(p) {
@@ -332,7 +435,7 @@ async function plantSeed(kind) {
   await g;
   view.drop = null; view.hole = null; tone([392, 330]); view.burst("terre", x, y, 0.08, 4);
   busy = false;
-  say("Maintenant, arrose-la !", 4000, true);
+  say("Maintenant, arrose-la !", 4000);
 }
 async function pour(i) {
   const w = world(st()), [x, y] = plotAt(i);
@@ -345,7 +448,7 @@ async function pour(i) {
   view.carry = null; view.wet = null;
   if (water(st(), i, today())) { view.pop = { plot: i, at: view.now }; save(); }
   view.burst("etoile", x, y, 0.4, 9); tone(w.plants[i].s === 2 ? [523, 659, 784, 1047] : [523, 659]);
-  say(w.plants[i].s === 2 ? `${flowerOf(w.plants[i].k).name} a fleuri !` : "Une pousse ! Elle restera ici, même si tu pars longtemps.", 4500, true);
+  say(w.plants[i].s === 2 ? `${flowerOf(w.plants[i].k).name} a fleuri !` : "Une pousse ! Elle restera ici, même si tu pars longtemps.", 4500);
   busy = false;
 }
 /* Bouquet */
@@ -363,7 +466,7 @@ function makeBouquet() {
   tray = null; picked = [];
   showTray("");
   view.burst("etoile", view.me.x, view.me.y, 0.7, 12); tone([523, 659, 784, 1047]);
-  say("Quel beau bouquet ! Rentre le poser sur ta table.", 6000, true);
+  say("Quel beau bouquet ! Rentre le poser sur ta table.", 6000);
 }
 function setBouquet(on) {
   const id = bouquetInHand();
@@ -374,19 +477,19 @@ function setBouquet(on) {
   const [x, y, h] = view.slot(on);
   view.burst("etoile", x, y, h + 0.2, 10); tone([659, 784, 988]);
   view.face(0);
-  say(on === "table" ? "Ton bouquet est sur la table !" : "Ton bouquet est à la fenêtre !");
+  say(on === "rebord" ? "Ton bouquet est à la fenêtre !" : "Ton bouquet est bien posé !");
 }
 
 /* Décorer : un seul tiroir, dans la scène où elle se trouve */
 function openDecor(tab) {
-  const room = view.scene === "in" ? "in" : "out";
+  const room = view.scene;
   view.stop(); asked = null; tray = null;
   mode = "decor";
   if (first === 3) first = 0;
   decor = { tab: tab ?? room, pick: null };
   stage.classList.add("decorating");
   drawDecor();
-  say(decor.tab === "me" ? "Touche une tenue pour l’essayer." : "Choisis un objet, puis fais-le glisser où tu veux.", 4500, tab === undefined && first === 0 ? false : true);
+  say(decor.tab === "me" ? "Touche une tenue pour l’essayer." : "Choisis un objet, puis fais-le glisser où tu veux.", 4500);
 }
 const tile = (art, name, small, attrs, cls = "") => `<button class="w-tile ${cls}" ${attrs}><canvas width="150" height="150" data-art="${art}"></canvas><b>${name}</b>${small ? `<small>${small}</small>` : ""}</button>`;
 const status = (it) => (owns(st(), it.id) ? (isPlaced(st(), it.id) || worn(it.id) ? "✓" : "À toi") : `${coin} ${it.price}`);
@@ -400,8 +503,8 @@ function drawDecor() {
     ? sec("tenue", cards("tenue")) + sec("chapeau", cards("chapeau")) + sec("cheveux", looks.styles.map(([id, name, n]) => tile(`cheveux:${id}`, name, "", `data-w="look" data-k="style" data-n="${n}" aria-pressed="${lookOf(s).style === id}"`, "mine")).join("") + `<div class="w-dots">${looks.hairs.map((c, n) => `<button data-w="look" data-k="hair" data-n="${n}" style="background:${c}" aria-label="Couleur de cheveux ${n + 1}" aria-pressed="${look.hair === n}"></button>`).join("")}</div><div class="w-dots skin">${looks.skins.map((c, n) => `<button data-w="look" data-k="skin" data-n="${n}" style="background:${c}" aria-label="Couleur de peau ${n + 1}" aria-pressed="${look.skin === n}"></button>`).join("")}</div>`)
     : room === "in"
       ? (Object.keys(world(s).bouquets).length ? sec("bouquet", Object.entries(world(s).bouquets).reverse().map(([id]) => tile("b:" + id, "Bouquet", isPlaced(s, id) ? "✓" : "À toi", `data-w="pick" data-id="${id}" aria-pressed="${pick === id}"`, "mine")).join("")) : "") + sec("in", cards("in")) + sec("mur", cards("mur"))
-      : sec("out", cards("out"));
-  const tabs = [["me", ICONS.me, "Moi"], room === "in" ? ["in", ICONS.house, "Ma maison"] : ["out", ICONS.tree, "Mon jardin"]];
+      : sec(room,cards(room));
+  const tabs = [["me", ICONS.me, "Moi"], room === "in" ? ["in", ICONS.house, "Ma maison"] : [room, ICONS.tree, islands[room]?.short ?? "Mon jardin"]];
   showTray(`<div class="w-head w-split"><nav>${tabs.map(([id, icon, name]) => `<button data-w="tab" data-id="${id}" aria-pressed="${tab === id}">${icon}<span>${name}</span></button>`).join("")}</nav><button class="w-done" data-w="done">${ICONS.check} Fini</button></div><div class="w-row" data-tab="${tab}">${body}</div><div class="w-buy">${pick ? choices(it) : ""}</div>`);
   const now = $(".w-row");
   now.scrollLeft = at;
@@ -409,9 +512,65 @@ function drawDecor() {
   view.spin = tab === "me" ? (view.spin ?? 0) : undefined;
 }
 // Ce que le bouton propose : un prix, un solde après achat, et toujours une façon de renoncer.
-function choices(it) {
+function surfaceControls(id) {
+  const w=world(st()),gh=view.ghost;
+  if(!gh)return "";
+  const options=["table","desk","terrasse","rebord"].filter(on=>view.slot(on)&&(w.bouquets[id]?SLOTS.includes(on):fits(id,on)));
+  if(!options.length)return "";
+  const button=(on,label,enabled)=>`<button data-w="surface" data-id="${on}" aria-pressed="${gh.on===on||(!on&&!gh.on)}" ${enabled?"":"disabled"}>${label}${enabled?"":" · occupé"}</button>`;
+  return '<div class="w-where">'+(gh.bouquet?"":button("","Au sol",true))+options.map(on=>button(on,({table:"Sur la table",terrasse:"Sur la table",desk:"Sur le bureau",rebord:"À la fenêtre"})[on],available(w,id,on))).join("")+'</div>';
+}
+function chooseSurface(on){
+  const g=view.ghost;
+  if(!g)return;
+  if(!on&&!g.bouquet){
+    const at=freePlace(g.id,...middle(),rest(g.id));
+    if(!at)return;
+    Object.assign(g,{on:null,x:at[0],y:at[1],ok:true});
+  }else{
+    if(!available(world(st()),g.id,on)||!view.slot(on))return;
+    const [x,y]=view.slot(on);
+    Object.assign(g,{on,x,y,ok:true});
+  }
+  drawDecor();
+}
+const explained=new Set();
+function helpHere(force=false){
+  if(!force&&explained.has(view.scene))return;
+  explained.add(view.scene);
+  const msg=view.scene==="in"?
+    "Touche ton lit pour dormir, ou choisis une activité dans « Jouer ».":
+    view.scene==="out"?"Touche le banc pour t’asseoir avec ton compagnon. Ouvre « Jouer » pour découvrir les activités du jardin.":
+    countFound(world(st()),view.scene)===3?"Marche pour semer des étoiles ou touche « Décorer » pour aménager ton île.":"Trouve les 3 trésors avec la flèche. Touche « Décorer » pour aménager ton île.";
+  say(msg,5700);
+}
+function expansion(){
+  if(view.scene!=="in"||world(st()).large||busy||tray)return;
+  view.stop();view.keys.clear();
+  const c=$(".w-card");
+  c.innerHTML='<div><h2>Agrandir ma chambre ?</h2><p>Une nouvelle fenêtre et de la place à droite pour tes meubles. C’est gratuit et tu gardes toutes tes affaires.</p><div class="w-pair"><button data-w="later">Plus tard</button><button class="primary" data-w="extend">Agrandir</button></div></div>';
+  c.classList.add("expand");c.hidden=false;
+  image("grande-"+itemOf(world(st()).wall).art);
+}
+async function finishExpansion(yes){
+  const c=$(".w-card");
+  if(!c.classList.contains("expand"))return;
+  c.classList.remove("expand");c.hidden=true;
+  view.canvas.focus({preventScroll:true});
+  if(!yes)return;
+  busy=true;
+  const ok=await image("grande-"+itemOf(world(st()).wall).art).ready;
+  busy=false;
+  if(!ok)return say("La chambre n’est pas encore prête. Réessaie dans un instant.");
+  if(!playing()||view.scene!=="in")return;
+  world(st()).large=true;roomSize(true);view.cam=null;view.unstick();save();
+  view.burst("etoile",view.me.x,view.me.y,1,16);say("Ta chambre continue à droite. À toi de la décorer !");
+}
+
+function choices(it){return surfaceControls(decor.pick)+purchaseButtons(it);}
+function purchaseButtons(it) {
   const s = st(), id = decor.pick, b = world(s).bouquets[id], g = view.ghost, no = `<button data-w="cancel">Annuler</button>`;
-  if (b) return `<strong>Bouquet</strong><button class="primary" data-w="put">Le poser ici</button>${isPlaced(s, id) ? '<button data-w="store">Le ranger</button>' : ""}${no}`;
+  if (b) return `<strong>Bouquet</strong><button class="primary" data-w="put" ${g.ok?"":"disabled"}>Le poser ici</button>${isPlaced(s, id) ? '<button data-w="store">Le ranger</button>' : ""}${no}`;
   if (!owns(s, it.id)) {
     const left = wallet(s) - it.price;
     return `<strong>${it.name}</strong><span class="w-price">${coin} ${it.price}</span>${left < 0 ? `<span class="w-short">Encore ${-left} pièce${left < -1 ? "s" : ""} à gagner dans tes missions.</span>` : `<span class="w-left">Il te restera ${left}.</span><button class="primary" data-w="buy" ${g && !g.ok ? "disabled" : ""}>${g ? (g.ok ? "Acheter et poser" : "Pas ici") : "Acheter"}</button>`}${no}`;
@@ -426,42 +585,59 @@ function pick(id) {
   $(".w-bubble").hidden = true;
   tone([587]);
   if (b) {
-    const on = w.placed[id]?.on ?? (view.slot("table") ? "table" : "rebord");
-    view.ghost = { id, bouquet: b.f, on, ok: true };
+    const on=w.placed[id]?.on??SLOTS.find(o=>available(w,id,o));
+    view.ghost={id,bouquet:b.f,on,ok:!!on};
   } else if (it.tab === "tenue") view.wear = { ...w.wear, outfit: id };
   else if (it.tab === "chapeau") view.wear = { ...w.wear, hat: id };
-  else if (it.tab === "mur") { image("maison-" + it.art); view.wall = id; }
+  else if (it.tab === "mur") { image((w.large?"grande-":"maison-") + it.art); view.wall = id; }
   else {
+    if(w.placed[id]?.on){view.ghost={id};return chooseSurface(w.placed[id].on);}
     const p = w.placed[id], at = p?.r ? [p.x, p.y] : freePlace(id, ...middle(), rest(id)) ?? middle();
     view.ghost = { id, x: at[0], y: at[1], ok: canPlace(id, at[0], at[1], rest(id)), was: p?.r ? [p.x, p.y] : null };
   }
   drawDecor();
+  if(uses[id])say(uses[id]+" · Touche l’objet une fois posé.",2900);
 }
 const rest = (id) => Object.fromEntries(Object.entries(world(st()).placed).filter(([k, p]) => k !== id && p.r));
 const middle = () => (view.scene === "in" ? [view.me.x + (view.me.x < 5 ? 1.7 : -1.7), view.me.y - 0.4] : [view.me.x + 1, view.me.y + 0.8]);
 function moveGhost(x, y) {
   const g = view.ghost, snap = (v) => Math.round(v * 4) / 4, s = scenes[view.scene], nx = snap(Math.max(0.3, Math.min(s.w - 0.3, x))), ny = snap(Math.max(0.3, Math.min(s.h - 0.3, y)));
-  if (nx === g.x && ny === g.y) return;
+  const w=world(st());
+  const snapTo=["table","desk","terrasse"].find(on=>{
+    const q=view.slot(on);
+    return q&&available(w,g.id,on)&&Math.abs(q[0]-x)<.63&&Math.abs(q[1]-q[2]*COS/SIN-y)<.6;
+  });
+  if(snapTo){if(g.on!==snapTo)chooseSurface(snapTo);return;}
+  if (nx === g.x && ny === g.y&&!g.on) return;
+  const wasOn=g.on;delete g.on;
   const before = g.ok;
   Object.assign(g, { x: nx, y: ny });
   g.ok = canPlace(g.id, nx, ny, rest(g.id));
-  if (before !== g.ok) $(".w-buy").innerHTML = choices(itemOf(g.id));
+  if (wasOn||before !== g.ok) $(".w-buy").innerHTML = choices(itemOf(g.id));
 }
 function decorDown(p) {
   const g = view.ghost, w = world(st());
   if (g?.bouquet) {
     // Deux places pour un bouquet : la table et le rebord de la fenêtre.
-    const on = SLOTS.filter((o) => view.slot(o)).sort((a, b) => Math.hypot(view.slot(a)[0] - p.x, view.slot(a)[1] - p.y) - Math.hypot(view.slot(b)[0] - p.x, view.slot(b)[1] - p.y))[0];
-    if (on) g.on = on;
+    const on = SLOTS.filter((o) => view.slot(o)&&available(w,g.id,o)).sort((a, b) => Math.hypot(view.slot(a)[0] - p.x, view.slot(a)[1] - p.y) - Math.hypot(view.slot(b)[0] - p.x, view.slot(b)[1] - p.y))[0];
+    if (on)chooseSurface(on);
     return;
   }
   if (g) {
     const it = itemOf(g.id), inside = Math.abs(p.x - g.x) < it.w / 2 + 0.35 && p.v > g.y * SIN - 1.6 * COS && p.v < (g.y + it.d / 2 + 0.3) * SIN;
+    const target=["table","desk","terrasse"].find(on=>{
+      const q=view.slot(on);return q&&available(w,g.id,on)&&Math.abs(q[0]-p.x)<.61&&Math.abs(q[1]*SIN-q[2]*COS-p.v)<.36;
+    });
+    if(target&&target!==g.on)return chooseSurface(target);
     dragging = { dx: inside ? g.x - p.x : 0, dy: inside ? g.y - p.y : 0 };
     return decorDrag(p);
   }
   if (decor.tab === "me") { view.spin = (view.spin + 1) % 8; return; }
   // Toucher un objet déjà posé le reprend en main.
+  for(const [id,o] of Object.entries(w.placed)){
+    const q=o.on&&view.slot(o.on);
+    if(q&&Math.abs(p.x-q[0])<.46&&Math.abs(p.v-(q[1]*SIN-q[2]*COS-.23))<.32)return pick(id);
+  }
   const hit = Object.entries(w.placed).filter(([id, o]) => o.r === view.scene && Math.abs(p.x - o.x) < itemOf(id).w / 2 + 0.1 && p.v < (o.y + itemOf(id).d / 2 + 0.1) * SIN && p.v > (o.y - itemOf(id).d / 2) * SIN - (itemOf(id).flat ? 0 : 0.9)).sort((a, b) => (itemOf(a[0]).flat ? 1 : 0) - (itemOf(b[0]).flat ? 1 : 0) || b[1].y - a[1].y)[0];
   if (hit) { pick(hit[0]); dragging = { dx: hit[1].x - p.x, dy: hit[1].y - p.y }; return; }
   if (view.scene === "out") for (let i = 0; i < 8; i++) { const [x, y] = plotAt(i); if (w.plants[i] && Math.abs(p.x - x) < 0.5 && Math.abs(p.y - y) < 0.5) { decor.plot = i; return void ($(".w-buy").innerHTML = `<strong>${flowerOf(w.plants[i].k).name}</strong><button data-w="digup">Reprendre la graine</button><button data-w="cancel">Laisser</button>`); } }
@@ -471,10 +647,12 @@ function decorDrop() { if (view.ghost) tone([view.ghost.ok ? 494 : 220], 0, 0.03
 // Poser, porter ou choisir : la même fin pour un achat et pour un objet qu'on possède déjà.
 function settleChoice() {
   const id = decor.pick, it = itemOf(id), g = view.ghost, s = st();
-  if (g?.bouquet) putBouquet(s, id, g.on), view.carry?.id === id && (view.carry = null);
+  if(g?.bouquet&&(!g.ok||!available(world(s),id,g.on)))return;
+  if(g?.on&&!g.bouquet){if(!onTable(s,id,g.on))return;}
+  else if (g?.bouquet) putBouquet(s, id, g.on), view.carry?.id === id && (view.carry = null);
   else if (g) { if (!g.ok) return; place(s, id, g.x, g.y); }
   else wear(s, id);
-  const [x, y, h] = g ? (g.bouquet ? view.slot(g.on) : [g.x, g.y, 0.4]) : [view.me.x, view.me.y, 0.6];
+  const [x, y, h] = g ? (g.on ? view.slot(g.on) : [g.x, g.y, 0.4]) : [view.me.x, view.me.y, 0.6];
   save();
   Object.assign(view, { ghost: null, wear: null, wall: null });
   view.unstick();
@@ -485,12 +663,13 @@ function settleChoice() {
 function purchase() {
   const it = itemOf(decor?.pick);
   if (!it || (view.ghost && !view.ghost.ok)) return;
+  if(view.ghost?.on&&!available(world(st()),it.id,view.ghost.on))return;
   const before = wallet(st());
   // « buy » refuse un objet déjà acheté : un double toucher ne paie jamais deux fois.
   if (!buy(st(), it.id)) return;
   settleChoice();
   purse(before);
-  say(`${it.name} : c’est à toi !`);
+  say(uses[it.id]||toys.has(it.id)?"Touche « Fini », puis ton objet pour jouer !":`${it.name} : c’est à toi !`);
 }
 function cancel() {
   Object.assign(view, { ghost: null, wear: null, wall: null });
@@ -514,7 +693,98 @@ function showTray(html, cls = "") {
     else thumb(c, (g, W, H) => drawThumb(g, id ? itemOf(id).art : kind, W, H));
   }
 }
+function openMap(){
+  if(busy || view.busy() || tray || !$(".w-card").hidden) return;
+  view.stop();view.keys.clear();
+  const c=$(".w-card"), w=world(st());
+  c.classList.add("archipelago");
+  c.innerHTML=`<header><h2>Mes îles</h2><button data-w="backmap" aria-label="Fermer la carte">×</button></header>
+    <p>Trouve les 3 trésors d’une île pour y laisser une traînée d’étoiles en marchant.</p>
+    <div class="isle-list">${Object.entries(islands).map(([id,isle])=>`<button data-w="sail" data-id="${id}" aria-pressed="${id===view.scene}"><canvas width="420" height="180"></canvas><strong>${isle.name}</strong><small>${isle.gem} · ${countFound(w,id)} / 3 ${countFound(w,id)===3?"★":""}</small></button>`).join("")}</div>
+    <footer><button data-w="sail" data-id="out">Mon jardin</button><button data-w="sail" data-id="in">Ma maison</button></footer>`;
+  c.hidden=false;
+  for(const canvas of c.querySelectorAll("canvas")){
+    const entry=image("ile-"+canvas.parentElement.dataset.id);
+    entry.ready.then(ok=>{if(ok)canvas.getContext("2d").drawImage(entry.img,0,0,entry.img.width,entry.img.height*.68,0,0,420,180);});
+  }
+  c.querySelector("button").focus({preventScroll:true});
+}
+function backMap(){
+  const c=$(".w-card");
+  c.classList.remove("archipelago");c.hidden=true;
+  view.canvas.focus({preventScroll:true});
+}
+function sail(id){
+  backMap();
+  if(id===view.scene)return;
+  walked();closeAll();first=0;busy=true;
+  view.travel(()=>{
+    view.setScene(id,...scenes[id].start,0);
+    view.unstick();purse();
+  },()=>{
+    busy=false;
+    if(id==="in")view.go(4.5,4.62,()=>view.face(0),false);
+    helpHere();
+  });
+}
+function collect(s){
+  const w=world(st()),id=view.scene;
+  if(!islands[id] || w.found.includes(s.key))return;
+  w.found.push(s.key);save();purse();
+  const n=countFound(w,id);
+  tone([523,784,1046]);view.burst("etoile",...s.at,.5,20);
+  say(n===3?"Bravo ! Tes pas font briller cette île !":`${islands[id].gem} ! Tu as trouvé ${n} trésor${n>1?"s":""} sur 3.`,3400);
+}
+function closestGem(){
+  const w=world(st());
+  const distance=({at:[x,y]})=>Math.hypot(view.me.x-x,view.me.y-y);
+  return scenes[view.scene].spots.filter(s=>s.id==="find"&&!w.found.includes(s.key)).sort((a,b)=>distance(a)-distance(b))[0];
+}
+function guide(){
+  const el=$(".w-guide"),s=islands[view.scene]&&closestGem();
+  el.hidden=!s||busy||mode!=="walk"||!!tray||!$(".w-card").hidden;
+  if(el.hidden)return;
+  const [x,y]=s.at;
+  el.firstElementChild.style.transform=`rotate(${Math.atan2((y-view.me.y)*SIN,x-view.me.x)}rad)`;
+  el.lastElementChild.textContent=countFound(world(st()),view.scene)+" / 3";
+}
+
+function playMenu(shop=false){
+  if(view.busy()||busy||mode!=="walk"||decor)return;
+  view.keys.clear();view.stop();asked=null;$(".w-bubble").hidden=true;
+  tray={kind:"playMenu"};
+  const items=catalog.filter(i=>i.tab===view.scene&&(uses[i.id]||toys.has(i.id)||i.light));
+  const ready=items.filter(i=>isPlaced(st(),i.id)), others=items.filter(i=>!isPlaced(st(),i.id));
+  const later=shop||!ready.length,shown=later?others:ready;
+  const cards=shown.map(i=>{
+    const action=uses[i.id]||toys.get(i.id)?.[0]||"Allumer";
+    return `<button data-w="launch" data-id="${i.id}"><canvas width="142" height="142" data-art="${i.tab}:${i.id}"></canvas><span><b>${action}</b><small>${i.name}${later?(owns(st(),i.id)?" · À poser":" · "+i.price+" pièces"):""}</small></span></button>`
+  }).join("");
+  showTray(`<div class="life-title"><h3>${later?"À installer":"Que veux-tu faire ?"}</h3><button data-w="done" class="primary">Fermer</button></div>
+    ${ready.length&&others.length?`<nav><button data-w="activities" aria-pressed="${!later}">Jouer ici</button><button data-w="discover" aria-pressed="${later}">À installer</button></nav>`:""}
+    <div class="life-list">${cards}</div>`,"life playmenu");
+}
+function launch(id){
+  if(tray?.kind!=="playMenu"||itemOf(id)?.tab!==view.scene)return;
+  closeTray();walked();first=0;
+  if(isPlaced(st(),id))return visitItem(id,true);
+  openDecor();pick(id);
+  $(".w-row").querySelector('[data-id="'+id+'"]')?.scrollIntoView({block:"nearest",inline:"center"});
+}
+
 function act(what, data = {}) {
+  if(view.activity){if(what==="leave"){endUse();return ctx.go("home")}return endUse()}
+  if(what==="activities"||what==="discover")return playMenu(what==="discover");
+  if(what==="launch")return launch(data.id);
+  if(what==="help")return helpHere(true);
+  if(what==="expand")return expansion();
+  if(what==="later"||what==="extend")return finishExpansion(what==="extend");
+  if(what==="surface")return chooseSurface(data.id);
+  if(what==="map")return openMap();
+  if(what==="backmap")return backMap();
+  if(what==="sail")return sail(data.id);
+  if(what==="guide"){asked=null;const s=closestGem(); if(s)visit(s);return;}
+  if($(".w-card").classList.contains("archipelago"))return;
   if (what === "leave") return ctx.go("home");
   if (what === "welcome") { world(st()).told = true; save(); $(".w-card").hidden = true; return hint(); }
   if (what === "pill") return void pills[Number(data.i)]?.run();

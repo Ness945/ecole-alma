@@ -1,0 +1,63 @@
+.w-tray.life{left:50%;right:auto;translate:-50% 0;width:min(760px,98vw);max-height:58dvh;overflow:auto;overscroll-behavior:contain;border:2px solid #fff4da;border-bottom:0;animation:none;padding:14px 20px max(16px,env(safe-area-inset-bottom));box-shadow:0 -4px 36px #35222438}
+.w-tray.life.wide-game{max-height:82dvh}
+.life-title,.life-controls,.life-body,.life-body>div:not(.life-keys,.life-sky,.life-cards,.life-tools){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.life-title{justify-content:space-between;margin-bottom:10px;flex-wrap:nowrap}
+.life-title h3{margin:0;font:800 clamp(19px,3vw,26px)/1.16 var(--serif);color:#345449}
+.w-hud .life button{border-radius:16px;min-height:46px;padding:8px 16px;font-weight:750;font-size:17px}
+.w-hud .life button.primary{flex:none}
+.life-story{font:600 clamp(17px,2.1vw,22px)/1.47 var(--serif);max-width:52ch;margin:0 auto 7px;text-align:left;white-space:normal}
+.life-msg{font:650 17px/1.26 var(--serif);color:#684433;text-align:center;padding:2px 6px}
+.life-controls{width:100%;margin-top:5px}
+.life-keys{width:100%;border:5px solid #6a4030;border-top:11px solid #6a4030;border-radius:12px;position:relative;background:#6a4030;overflow:hidden;height:clamp(115px,21vh,170px);touch-action:none;user-select:none}
+.w-hud .life-keys button{position:absolute;top:0;width:12.5%;height:100%;border-radius:0 0 7px 7px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:4px 0 8px;gap:2px;background:linear-gradient(#f4e9cd,#fffdf5);border:1px solid #916550;box-shadow:inset 0 -5px #dfcfac;color:#5a4237;touch-action:none}
+.w-hud .life-keys button.sharp{z-index:1;width:7%;height:58%;border-color:#241e2a;background:linear-gradient(#211e2c,#574658);box-shadow:inset 0 -5px #281e31,0 4px 6px #35293a52;color:#fff}
+.life-keys small{font-size:11px;opacity:.72}
+.w-hud .life-keys button.sounding,.w-hud .life-keys button:active{background:#ffbf62!important;color:#41281f;box-shadow:inset 0 -3px #be7349}
+.life-paint{width:min(310px,46vw,44vh);aspect-ratio:1;border:8px solid #c58f5e;border-radius:9px;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+.life-tools{display:grid;gap:12px;width:min(295px,100%);text-align:center}
+.life-tools div{display:flex;gap:6px;justify-content:center}
+.life-tools .life-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.w-hud .life-colors button{min-height:0;aspect-ratio:1;width:100%;border:3px solid white;padding:0;border-radius:50%;box-shadow:0 0 0 1px #6844332b}
+.w-hud .life-colors button[aria-pressed=true]{box-shadow:0 0 0 3px #473443}
+.life-recipe,.life-body>.life-msg:not(:only-child){flex-basis:100%}
+.life-recipe span{background:#f3e6cf;border-radius:18px;padding:8px 14px;font-weight:700}
+.life-recipe .current{color:white;background:#2e785d}
+.life-sky{position:relative;width:min(540px,100%);height:clamp(215px,37vh,320px);background:radial-gradient(ellipse at 30% 110%,#7069ad,transparent 70%),#172c53;border-radius:20px;isolation:isolate}
+.life-sky svg{width:100%;height:100%;position:absolute;inset:0}
+.w-hud .life-sky button{position:absolute;transform:translate(-50%,-50%);background:#fff0bf;box-shadow:0 0 14px #ffe48890;color:#3b3038;border:2px solid white;border-radius:50%;min-height:40px;height:40px;width:40px;padding:0}
+.life-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:min(440px,100%);margin:auto}
+.w-hud .life-cards button{aspect-ratio:1;padding:5px;background:#357b75;color:#fff2c4;display:grid;place-items:center;font-size:30px;border:3px solid #fcdfab}
+.w-hud .life-cards button:hover:not(:disabled){background:#2c6964}
+.life-cards button:not(.open) canvas,.life-cards button.open b{display:none}
+.w-hud .life-cards button.open{background:white!important;opacity:1;border-color:#9dd6ac}
+.life-cards canvas{width:100%;aspect-ratio:1;height:auto}
+.w-hud .w-pills{width:max-content;max-width:96vw;display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.w-hud .w-pills button{padding:9px 16px;font-size:18px;min-height:46px}
+@media(max-width:620px){
+ .w-tray.life{padding:10px 11px max(12px,env(safe-area-inset-bottom))}
+ .w-hud .life button:not(.sharp,.ivory,.life-colors button,.life-sky button){padding:8px 10px;font-size:16px}
+ .life-body{gap:7px}.life-msg{font-size:15px}.life-recipe span{padding:6px 9px;font-size:15px}
+ .life-paint{width:min(270px,67vw,34vh)}.life-tools{gap:7px}.life-tools small{font-size:14px}
+ .life-keys small{display:none}.w-hud .w-pills button{padding:8px 11px;font-size:15px}
+}
+@media(max-height:500px){
+ .w-tray.life{max-height:65dvh;padding:6px 12px}.life-title{margin-bottom:5px}
+ .w-hud .life button{min-height:37px;font-size:15px;padding:4px 10px}
+ .life-keys{height:88px}.life-keys small{display:none}.life-cards{width:310px}.life-sky{height:170px}.life-body{gap:5px}
+}
+.w-hud .w-play{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);border-radius:34px;background:#ffe194;color:#54371e;border:3px solid #fff4d6;box-shadow:0 5px 0 #46262742;font:800 21px/1.1 var(--serif);padding:10px 24px;min-height:60px}
+.w-hud:has(.w-tray:not([hidden]),.w-card:not([hidden])) .w-play{display:none}
+.w-hud .playmenu{max-height:76dvh}
+.playmenu nav{display:flex;gap:6px;margin-bottom:12px}
+.w-hud .playmenu nav button[aria-pressed=true]{color:white;background:#225c60;border-color:#225c60}
+.life-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:5px}
+.w-hud .life-list button{display:flex;align-items:center;text-align:left;gap:5px;padding:7px;line-height:1.16;font-size:16px}
+.life-list canvas{width:33%;height:auto;flex:none}
+.life-list small{display:block;color:#805934;font-weight:600;margin-top:5px}
+@media(max-width:720px){.life-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
+@media(max-width:540px){.w-hud .w-play{padding:5px 13px;font-size:16px;min-height:52px}.w-hud .life-list button[data-w=launch]{flex-direction:column;text-align:center;padding:5px 3px;font-size:15px}.life-list canvas{width:54px}.life-list small{margin-top:3px}}
+@media(max-width:365px){.w-hud .w-map svg,.w-hud .w-decor svg{display:none}}
+@media(max-width:610px){.life-tools{width:min(280px,100%)}.life-body:has(.life-paint){flex-direction:column}.life-cards{width:min(330px,100%)}}
+@media(max-height:500px){.life-body:has(.life-paint){flex-direction:row}.life-sky{height:200px}}
+
+@media(min-width:650px){.w-hud .w-play{left:auto;right:215px;transform:none;min-height:64px}}

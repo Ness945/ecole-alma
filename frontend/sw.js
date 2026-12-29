@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}content-v45`;
+const CACHE = `${CACHE_PREFIX}archipel-life-v2`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -18,9 +18,26 @@ const FILES = [
   "/assets/fonts/baloo-2-latin-wght-normal.woff2",
   "/assets/fonts/nunito-latin-wght-normal.woff2",
   "/css/world.css",
+  "/css/living.css",
   "/js/legacy-shop.js",
   "/js/world-atlas.js",
   "/js/world-data.js",
+  "/js/islands.js",
+  "/js/living-atlas.js",
+  "/js/living-view.js",
+  "/js/living.js",
+  "/assets/world/living.webp",
+  "/assets/world/poses.webp",
+  "/js/extra-atlas.js",
+  "/assets/world/collection.webp",
+  "/assets/world/grand-jardin.webp",
+  "/assets/world/grande-creme.webp",
+  "/assets/world/grande-etoiles.webp",
+  "/assets/world/grande-fleurs.webp",
+  "/assets/world/ile-grove.webp",
+  "/assets/world/ile-frost.webp",
+  "/assets/world/ile-sky.webp",
+  "/assets/world/ile-lagoon.webp",
   "/js/world-map.js",
   "/js/world-ui.js",
   "/js/world-view.js",
@@ -166,3 +183,4 @@ self.addEventListener("fetch", (e) => {
       ),
   );
 });
+

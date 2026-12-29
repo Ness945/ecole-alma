@@ -1,5 +1,6 @@
 // Le terrain de « Chez Alma » : ce qui bloque, où l'on marche, comment on contourne, où un objet peut se poser.
 // x va vers la droite, y vers le bas de l'écran, en unités du monde (Alma mesure un peu plus d'une unité). Rien ne dessine ici.
+import { islands } from "./islands.js";
 import { itemOf, PLOTS } from "./world-data.js";
 export const CELL = 0.25;
 const RX = 0.26, RY = 0.17; // demi-largeur et demi-profondeur d'Alma au sol
@@ -9,12 +10,12 @@ export const PAL_HOME = [7.95, 1.3];
 // use : où Alma se place, look : vers où elle se tourne, hit : la zone à toucher (en unités d'écran autour du point).
 export const scenes = {
   out: {
-    w: 16, h: 12, view: { x: 0, y: -2.5, w: 16, h: 10.3 }, start: [6.9, 7.05],
-    walls: [box(0, 0, 0.72, 12), box(15.28, 0, 16, 12), box(0, 0, 16, 1.15), box(0, 0, 8.25, 4.18), box(2.2, 0, 3.35, 4.55), box(6.65, 0, 7.75, 4.55), box(0, 11.62, 8.55, 12), box(10.45, 11.62, 16, 12),
-      box(1.2, 7.35, 6.04, 9.82), box(12.3, 4.4, 12.92, 4.78), box(13.05, 7.0, 15.4, 7.65), box(12.85, 9.15, 13.95, 9.7), box(10.75, 9.75, 11.3, 10.1), box(0, 5.1, 1.35, 6.65), box(14.8, 4.65, 16, 5.15), box(14.85, 10.65, 16, 11.2), box(0, 10.85, 1.32, 11.4)],
+    w: 22, h: 16, view: { x: 0, y: -2.5, w: 22, h: 12.9 }, start: [6.9, 7.05],
+    walls: [box(0, 0, 0.72, 16), box(21.28, 0, 22, 16), box(0, 0, 22, 1.15), box(0, 0, 8.25, 4.18), box(2.2, 0, 3.35, 4.55), box(6.65, 0, 7.75, 4.55), box(0, 15.62, 8.55, 16), box(10.45, 15.62, 22, 16), box(8.55,15.95,10.45,16),
+      box(1.2, 7.35, 6.04, 9.82), box(12.3, 4.4, 12.92, 4.78), box(13.05, 7.0, 15.4, 7.65), box(12.85, 9.15, 13.95, 9.7), box(10.75, 9.75, 11.3, 10.1), box(0, 5.1, 1.35, 6.65), box(20.8, 4.65, 22, 5.15), box(20.85, 14.65, 22, 15.2), box(0, 10.85, 1.32, 11.4)],
     spots: [
       { id: "door", at: [5, 3.95], use: [5, 4.4], look: 4, near: 0.95 },
-      { id: "gate", at: [9.5, 12], use: [9.5, 11.6], look: 0, near: 0.6 },
+      { id: "gate", at: [9.5, 16], use: [9.5, 15.6], look: 0, near: 0.6 },
       { id: "massif", at: [14.2, 7.3], use: [13.75, 7.95], look: 4, near: 0.85 },
       { id: "atelier", at: [13.4, 9.45], use: [13.4, 9.98], look: 4, near: 0.8 },
       { id: "panier", at: [11.02, 9.92], use: [11.0, 10.35], look: 4, near: 0.75 },
@@ -30,6 +31,16 @@ export const scenes = {
     ],
   },
 };
+for (const [id, island] of Object.entries(islands)) {
+  scenes[id] = {
+    w:16, h:12, view: { x:0,y:-2.5,w:16,h:10.3 }, start:[8,7],
+    walls:[box(0,0,1.08,12),box(14.92,0,16,12),box(0,0,16,2),box(0,10.96,16,12)],
+    spots:island.spots.map((at,i)=>({id:"find", key:id+i, at, use:at, look:0, near:.88}))
+  };
+}
+const compact=scenes.in;
+const spacious={...compact,w:14,view:{...compact.view,w:15.2},walls:compact.walls.map(b=>({...b,x0:b.x0>8.5?b.x0+5:b.x0,x1:b.x1>8.5?b.x1+5:b.x1}))};
+export function roomSize(large){scenes.in=large?spacious:compact;}
 // Place occupée au sol par un objet posé ; une arche laisse passer en son milieu.
 export function footprint(id, x, y) {
   const it = itemOf(id);
@@ -139,11 +150,12 @@ export function besideItem(g, id, p, from) {
 export function canPlace(id, x, y, placed) {
   const it = itemOf(id), s = scenes[it.tab], hw = it.w / 2, hd = it.d / 2;
   if (it.flat) {
-    if (it.tab === "in" && (x - hw < 0.05 || x + hw > 8.95 || y - hd < 0.1 || y + hd > 5.8)) return false;
+    if (it.tab === "in" && (x - hw < 0.05 || x + hw > s.w-.05 || y - hd < 0.1 || y + hd > 5.8)) return false;
     return !Object.entries(placed).some(([o, p]) => o !== id && p.r === it.tab && itemOf(o).flat && Math.hypot(p.x - x, p.y - y) < 1.6);
   }
+  if (islands[it.tab] && s.spots.some(({at:[a,b]})=>Math.abs(x-a)<hw+.48 && Math.abs(y-b)<hd+.48)) return false;
   const low = it.tab === "in" ? 0.12 : 1.2;
-  if (x - hw < 0.05 || x + hw > s.w - 0.05 || y - hd < low || y + hd > (it.tab === "in" ? 5.75 : 11.6)) return false;
+  if (x - hw < 0.05 || x + hw > s.w - 0.05 || y - hd < low || y + hd > (it.tab === "in" ? 5.75 : s.h-.4)) return false;
   const mine = footprint(id, x, y), rest = s.walls.slice(it.tab === "in" ? 1 : 0);
   if (rest.some((w) => mine.some((m) => hits(m, w)))) return false;
   for (const [o, p] of Object.entries(placed)) if (o !== id && p.r === it.tab && footprint(o, p.x, p.y).some((f) => mine.some((m) => hits(m, f)))) return false;
@@ -171,8 +183,11 @@ export function freePlace(id, x, y, placed) {
   return list.find(([a, b]) => canPlace(id, a, b, placed)) ?? null;
 }
 // Après une fusion de deux appareils, deux objets peuvent vouloir la même place : le second revient dans le tiroir.
-export function settle(placed) {
+export function settle(placed,large=scenes.in===spacious) {
+  const previous=scenes.in;roomSize(large);
   const out = {};
   for (const [id, p] of Object.entries(placed)) out[id] = p.r && !canPlace(id, p.x, p.y, out) ? { r: "" } : p;
+  for(const [key,p] of Object.entries(out))if(p.on&&p.on!=="rebord"&&!out[p.on]?.r)delete out[key];
+  scenes.in=previous;
   return out;
 }

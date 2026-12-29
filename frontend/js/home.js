@@ -17,7 +17,7 @@ export function gardenHome(state, lock = false, next = null) {
   const doors = [
     lock ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...missionDoor(state)],
     ["learn", "missions", "J’apprends", "Leçons, défis et mots"],
-    ["world", "world", "Chez moi", "Ma maison et mon jardin"],
+    ["world", "world", "Chez moi", "Maison, jardin et 4 îles"],
     ["adventure", "adventures", "Mon aventure", "Le village, le marché, le Grand Livre"],
   ];
   // Une seule proposition, facultative : les quatre portes restent là. La première porte dit déjà « mission » et « échauffement ».

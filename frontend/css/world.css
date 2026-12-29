@@ -109,3 +109,38 @@ body.in-world{overflow:hidden;background:#5d9a45}
 .garden-friends .garden-enter,.garden-friends .garden-enter:hover:not(:disabled){position:absolute;inset:0;width:100%;min-height:0;background:none;border-radius:24px}
 .garden-luna{position:relative}
 .in-world .toast{z-index:60}
+.w-hud .w-map,.w-hud .w-guide{position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:#215b64;border:3px solid #fff6d7;color:white;min-height:64px;border-radius:32px;font-size:21px;font-weight:750;box-shadow:0 5px 0 #34294344}
+.w-hud .w-map:hover:not(:disabled),.w-hud .w-guide:hover:not(:disabled){background:#287580}
+.w-hud .w-guide{bottom:98px;font-size:17px;min-height:48px;padding:4px 14px}
+.w-guide b{color:#ffdc76;font-size:26px}
+.w-hud:has(.w-tray:not([hidden]),.w-card:not([hidden])) :is(.w-map,.w-guide),.w-hud:has(.w-card:not([hidden])) :is(.w-decor,.w-top,.w-bubble){display:none}
+.w-card.archipelago{display:block;width:min(660px,94vw);padding:18px 24px;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+.archipelago header,.archipelago footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.archipelago header button{font-size:28px;line-height:1;padding:0;width:48px;border-radius:50%}
+.archipelago h2{margin:0;color:#215b64}
+.archipelago p{margin:6px 0 12px;font-size:17px;text-align:left}
+.isle-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.w-hud .isle-list button{position:relative;padding:0 0 9px;overflow:hidden;font-size:18px}
+.w-hud .isle-list button[aria-pressed=true]{border-color:#277867;background:#dbf6ed}
+.archipelago canvas{display:block;width:100%;height:clamp(70px,15vh,130px);object-fit:cover;margin-bottom:8px}
+.isle-list small{display:block;color:#705348;margin-top:3px}
+.archipelago footer{margin-top:14px}
+.archipelago footer button{flex:1;background:#215b64!important;color:#fff;border:0}
+@media(max-width:540px){
+.w-hud .w-map,.w-hud .w-decor{min-height:52px;font-size:16px;padding:6px 12px;gap:4px}
+.w-hud .w-map{left:10px}.w-hud .w-decor{right:10px}
+.w-card.archipelago{padding:14px}.isle-list{gap:7px}.w-hud .isle-list button{font-size:15px}
+.archipelago footer button{padding:6px}.archipelago canvas{height:88px}
+}
+.w-hud .w-help,.w-hud .w-grow{background:var(--cream);font-weight:800;font-size:18px;border-radius:26px}
+.w-hud .w-help{width:50px;padding:0;font-size:24px}
+.w-hud:has(.w-tray:not([hidden])) :is(.w-help,.w-grow){display:none}
+.w-hud .w-bubble{font-size:17px;max-width:min(420px,88vw);padding:11px 18px;font-family:inherit}
+.w-where,.w-pair{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.w-where{width:100%}
+.w-where button{font-size:16px;min-height:44px;padding:7px 12px}
+.w-where button[aria-pressed=true]{background:#e2f5df;border-color:#368359;color:#205732}
+.w-card.expand{width:min(480px,91vw)}
+.w-card.expand h2{color:#246550}
+@media(max-width:580px){.w-top{gap:6px;left:8px;right:8px}.w-hud .w-grow{font-size:15px;padding:6px 10px}.w-purse{padding:9px 10px;font-size:18px}.w-hud .w-help{width:42px;min-height:44px}.w-where button{font-size:14px;padding:5px 8px;min-height:36px}.w-where{gap:4px}}
+@media(max-height:650px){.w-tray.decor .w-tile canvas{width:55px;height:55px}.w-hud .w-tile{font-size:14px}.w-tray.decor .w-buy{gap:4px;min-height:0}.w-tray.decor button:not(.w-tile){min-height:40px;font-size:15px;padding:5px 10px}.w-hud .w-bubble{top:73px;font-size:15px}}

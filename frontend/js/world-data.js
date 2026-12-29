@@ -1,4 +1,5 @@
 // « Chez Alma » : la collection, le porte-monnaie et les règles de sauvegarde. Aucun dessin ici. Règles : docs/WORLD.md.
+import { extras, islands, validFinds } from "./islands.js";
 import { oldCoins, oldSeeds } from "./legacy-shop.js";
 // w, d : place occupée au sol (en unités du monde) ; flat : on marche dessus ; light : éclaire ; top : on peut y poser un bouquet.
 const I = (id, tab, name, price, more = {}) => ({ id, tab, name, price, art: id, ...more });
@@ -11,13 +12,22 @@ export const catalog = [
   I("creme", "mur", "Mur crème", 0), I("fleurettes", "mur", "Mur fleuri", 16, { art: "fleurs" }), I("etoiles", "mur", "Mur étoilé", 20),
   I("banc", "out", "Banc bleu", 0, { w: 1.55, d: 0.62 }), I("pot", "out", "Pot de fleurs", 0, { w: 0.5, d: 0.45 }), I("champignons", "out", "Champignons", 10, { w: 0.75, d: 0.45 }), I("lanterne", "out", "Lanterne", 16, { w: 0.42, d: 0.4, light: [1.27, 2.7, "255,206,120"] }),
   I("arche", "out", "Arche de roses", 30, { w: 1.5, d: 0.5, gate: 0.85 }), I("fontaine", "out", "Fontaine", 40, { w: 1.55, d: 1.45 }),
+  I("desk","in","Bureau menthe",16,{w:1.74,d:.84,top:.68}),
+  I("terrasse","out","Table de jardin",10,{w:1.1,d:.95,top:.585,art:"table"}),
+  I("easel","in","Chevalet",8,{w:1.13,d:.46}),
+  I("cuisine","in","Petite cuisine",18,{w:1.63,d:.81}),
+  I("scope","out","Télescope",12,{w:1.06,d:.89}),
+  I("swing","out","Balançoire",16,{w:2.05,d:1.2}),
+  I("jump","out","Trampoline",14,{w:1.77,d:1.77}),
+  I("feeder","out","Mangeoire",6,{w:.97,d:.69}),
+  ...extras,
 ];
 export const itemOf = (id) => catalog.find((i) => i.id === id);
 // Les quatre cadeaux de saison du village (Noël, Pâques, Été, Halloween).
 export const GIFTS = ["lanterne", "fleurs", "champignons", "veilleuse"];
 export const giftsOf = (state) => (state.village?.gifts ?? []).map((k) => GIFTS[k]).filter(Boolean);
 const free = new Set(catalog.filter((i) => !i.price).map((i) => i.id));
-export const placeable = (id) => ["in", "out"].includes(itemOf(id)?.tab);
+export const placeable = (id) => ["in", "out", ...Object.keys(islands)].includes(itemOf(id)?.tab);
 // Ce qui attend Alma à sa première visite : elle peut tout déplacer.
 export const START = { table: ["in", 4.6, 2.9], tapis: ["in", 4.6, 3.2], lit: ["in", 0.75, 3], tabouret: ["in", 5.6, 3.2], banc: ["out", 11.4, 6.05], pot: ["out", 6.35, 4.85] };
 export const flowers = [
@@ -35,26 +45,45 @@ export const styleOf = (n = 0) => ["longs", "couettes", "couettes", "chignon", "
 /* État */
 const num = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 100) / 100)) : null);
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
-export const SLOTS = ["table", "rebord"];
+export const SLOTS = ["table","desk","rebord"];
+const supports = {table:["cake","radio","veilleuse","panda","plante"],desk:["cake","radio","veilleuse","panda","plante","fish"],terrasse:["pot","cactus","duck","bee","pumpkin","champignons"]};
+export function fits(id,on){return Object.hasOwn(supports,on)&&supports[on].includes(id)}
+export function available(w,id,on){
+  return (w.bouquets[id]?SLOTS.includes(on):fits(id,on)) && (on==="rebord"||!!w.placed[on]?.r) &&
+    !Object.entries(w.placed).some(([k,p])=>k!==id&&p.on===on);
+}
+export function onTable(state,id,on){
+  const w=world(state);
+  if(!owns(state,id)||!available(w,id,on))return false;
+  w.placed[id]={on};return true;
+}
 export function newWorld() {
-  return { owned: [], wear: { outfit: "salopette", hat: "" }, wall: "creme", placed: Object.fromEntries(Object.entries(START).map(([id, [r, x, y]]) => [id, { r, x, y }])), plants: {}, bouquets: {}, sown: 0, off: {} };
+  return { found: [], owned: [], wear: { outfit: "salopette", hat: "" }, wall: "creme", placed: Object.fromEntries(Object.entries(START).map(([id, [r, x, y]]) => [id, { r, x, y }])), plants: {}, bouquets: {}, sown: 0, off: {} };
 }
 // Une donnée abîmée est retirée, jamais bloquante : le décor ne doit pas empêcher d'ouvrir les leçons.
 export function cleanWorld(raw, gifts = []) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const w = { owned: [...new Set(Array.isArray(raw.owned) ? raw.owned : [])].filter((id) => itemOf(id)?.price) };
+  if(typeof raw.drawing==="string"&&/^[0-9ab]{144}$/.test(raw.drawing))w.drawing=raw.drawing;
+  if(Array.isArray(raw.song)&&raw.song.length>0&&raw.song.length<=96&&raw.song.every(n=>Array.isArray(n)&&n.length===2&&Number.isInteger(n[0])&&n[0]>=0&&n[0]<13&&Number.isInteger(n[1])&&n[1]>=0&&n[1]<=2500))w.song=raw.song.map(n=>[...n]);
+  if(Number.isInteger(raw.record)&&raw.record>0&&raw.record<10000)w.record=raw.record;
+  if(raw.large===true)w.large=true;
+  w.found = validFinds.filter(k=>Array.isArray(raw.found) && raw.found.includes(k));
   const has = (id) => free.has(id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
   w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette", hat: mine(raw.wear?.hat, "chapeau") ? raw.wear.hat : "" };
   w.wall = mine(raw.wall, "mur") ? raw.wall : "creme";
   w.bouquets = {};
   for (const [id, b] of Object.entries(obj(raw.bouquets)).sort((a, b) => (a[1]?.at ?? 0) - (b[1]?.at ?? 0)).slice(-BOUQUETS)) if (/^b[\w-]{1,40}$/.test(id) && Array.isArray(b?.f) && b.f.length === 3 && b.f.every(flowerOf)) w.bouquets[id] = { f: [...b.f], at: num(b.at, 0, 1e14) ?? 0 };
   w.placed = {};
-  const taken = new Set();
+
   for (const [id, p] of Object.entries(obj(raw.placed)).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    if (w.bouquets[id] && SLOTS.includes(p?.on) && !taken.has(p.on)) (taken.add(p.on), (w.placed[id] = { on: p.on }));
+    if(p?.on)continue;
     if (!placeable(id) || !has(id)) continue;
-    const x = num(p?.x, 0, 16), y = num(p?.y, 0, 12);
+    const x = num(p?.x, 0, 22), y = num(p?.y, 0, 16);
     w.placed[id] = p?.r === itemOf(id).tab && x !== null && y !== null ? { r: p.r, x, y } : { r: "" };
+  }
+  for(const [id,p] of Object.entries(obj(raw.placed))) {
+    if(typeof p?.on==="string"&&(Object.hasOwn(w.bouquets,id)||has(id))&&available(w,id,p.on))w.placed[id]={on:p.on};
   }
   w.plants = {};
   for (let i = 0; i < PLOTS; i++) {
@@ -95,7 +124,7 @@ export function wear(state, id) {
 }
 export function place(state, id, x, y) {
   if (!placeable(id) || !owns(state, id)) return false;
-  world(state).placed[id] = { r: itemOf(id).tab, x: num(x, 0, 16), y: num(y, 0, 12) };
+  world(state).placed[id] = { r: itemOf(id).tab, x: num(x, 0, 22), y: num(y, 0, 16) };
   return true;
 }
 export function store(state, id) {
@@ -104,7 +133,7 @@ export function store(state, id) {
   if (w.bouquets[id]) delete w.placed[id];
   else w.placed[id] = { r: "" };
   // Sans table, le bouquet qu'elle portait revient dans le tiroir.
-  if (id === "table") for (const [b, p] of Object.entries(w.placed)) if (p.on === "table") delete w.placed[b];
+  if (itemOf(id)?.top) for (const [b, p] of Object.entries(w.placed)) if (p.on === id) delete w.placed[b];
   return true;
 }
 export const isPlaced = (state, id) => { const p = state.world?.placed[id]; return Boolean(p && (p.on || p.r)); };
@@ -143,7 +172,7 @@ export function compose(state, three, now = Date.now()) {
 }
 export function putBouquet(state, id, on) {
   const w = world(state);
-  if (!w.bouquets[id] || !SLOTS.includes(on) || (on === "table" && w.placed.table?.r !== "in")) return false;
+  if (!w.bouquets[id] || !SLOTS.includes(on) || (on !== "rebord" && w.placed[on]?.r !== "in") || Object.entries(w.placed).some(([k,p])=>p.on===on&&!w.bouquets[k])) return false;
   for (const b of Object.keys(w.bouquets)) if (w.placed[b]?.on === on) delete w.placed[b];
   w.placed[id] = { on };
   return true;
@@ -162,7 +191,9 @@ export function mergeWorld(out, newer, older, base) {
     for (const id of new Set([...Object.keys(n[k]), ...Object.keys(o[k])])) { const v = pick(n[k][id], o[k][id], b?.[k]?.[id]); if (v !== undefined) r[id] = v; }
     return r;
   };
-  const w = { ...n, owned: [...n.owned, ...o.owned], wall: pick(n.wall, o.wall, b?.wall), told: n.told || o.told, walked: n.walked || o.walked };
+  const w = { ...n, large:n.large||o.large, found: [...(n.found ?? []), ...(o.found ?? [])], owned: [...n.owned, ...o.owned], wall: pick(n.wall, o.wall, b?.wall), told: n.told || o.told, walked: n.walked || o.walked };
+  for(const key of ["drawing","song"])w[key]=pick(n[key],o[key],b?.[key]);
+  w.record=Math.max(n.record||0,o.record||0);
   w.wear = { outfit: pick(n.wear.outfit, o.wear.outfit, b?.wear.outfit), hat: pick(n.wear.hat, o.wear.hat, b?.wear.hat) };
   for (const k of ["placed", "bouquets", "off", "plants"]) w[k] = each(k);
   for (const i of Object.keys(w.plants)) { const p = n.plants[i], q = o.plants[i]; if (p && q && p.k === q.k && q.s !== p.s) w.plants[i] = p.s > q.s ? p : q; }

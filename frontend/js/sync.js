@@ -195,7 +195,7 @@ export function mergeStates(local, remote, base = null) {
   // Anciens achats de la carte : réunis, leur valeur est comptée une seule fois dans le porte-monnaie.
   if (newer.hamlet || older.hamlet) out.hamlet = { on: {}, ...older.hamlet, ...newer.hamlet, owned: union(newer.hamlet?.owned, older.hamlet?.owned) };
   mergeWorld(out, newer, older, base);
-  if (out.world) out.world.placed = settle(out.world.placed);
+  if (out.world) out.world.placed = settle(out.world.placed,!!out.world.large);
   forgive(out);
   try {
     return validate(out);
