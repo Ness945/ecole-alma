@@ -110,6 +110,7 @@ try {
   await page.locator('[data-action="parent-gate"]').first().click();
   await page.fill("#gate", "56");
   await page.locator("#gate-form button").click();
+  assert.equal(await page.locator(".backup-note").count(), 1, "rappel de sauvegarde après 4 missions");
   await page.getByRole("button", { name: "Plus tard" }).click();
   assert.equal(await page.locator(".backup-note").count(), 0);
   assert.ok((await state()).settings.exportSnooze > 0);

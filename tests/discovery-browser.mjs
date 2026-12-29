@@ -178,6 +178,7 @@ try {
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await page.locator('[data-tab="progress"]').click();
+    await unfold(page);
     await act(page, "disc-parent").click();
     await act(page, "disc-rerun").click();
     await act(page, "disc-rerun-confirm").click();
@@ -199,6 +200,7 @@ try {
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await page.locator('[data-tab="progress"]').click();
+    await unfold(page);
     await act(page, "disc-parent").click();
     await page.locator("#ctx-number").selectOption("seen");
     const row = page.locator('.disc-row[data-skill="number"]');
@@ -238,6 +240,7 @@ try {
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
     await page.locator('[data-tab="progress"]').click();
+    await unfold(page);
     await act(page, "disc-parent").click();
     await page.locator(".disc-row").first().waitFor();
     const [download] = await Promise.all([page.waitForEvent("download"), act(page, "disc-export").click()]);
@@ -261,6 +264,7 @@ try {
     await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
+    await unfold(page);
     await act(page, "disc-parent").click();
     assert.match(await page.locator('.disc-row[data-skill="number"]').innerText(), /Depuis le bilan précédent/);
     await context.close();
