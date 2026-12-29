@@ -1,0 +1,253 @@
+/* « Je lis une histoire » */
+#app .play-card.reading-tales { background: #ece3fa; }
+.tale-page h2,
+.tale-menu h2 {
+  margin: 0 0 12px;
+  font-size: 1.45rem;
+}
+.tale-menu h3 {
+  margin: 24px 0 12px;
+}
+.tale-count {
+  font-weight: 700;
+}
+.tale-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+}
+#app .tale-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  color: var(--ink);
+  background: #fffdf6;
+  border: 2px solid #d9d2e8;
+  border-radius: 20px;
+}
+#app .tale-list .read { background: #eaf3e4; }
+#app .tale-list .suggested {
+  border: 3px solid #7b4fc9;
+  background: #f5effd;
+}
+.tale-icon {
+  font-size: 2.2rem;
+  line-height: 1.2;
+}
+.tale-list small { font-weight: 400; }
+.tale-list em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #2f5546;
+}
+.tale-list .suggested em { color: #5d34a5; }
+.tale-page .panel { padding: 24px; }
+/* Texte : lignes courtes, taille confortable, réglable. */
+.tale-text p,
+.tale-lines {
+  max-width: 34em;
+  margin: 0 0 0.8em;
+  font-size: 1.3rem;
+  line-height: 1.75;
+}
+.tale-text.big p,
+.tale-text.big .tale-lines {
+  font-size: 1.6rem;
+  line-height: 2;
+}
+.tale-text p.tale-note { font-size: 1rem; }
+.tale-text mark {
+  color: inherit;
+  background: #fff0ba;
+  border-radius: 6px;
+  text-decoration: underline 3px #a86a00;
+  text-underline-offset: 0.25em;
+}
+.tale-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#app .tale-tool {
+  min-height: 48px;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid #d9d2e8;
+  box-shadow: none;
+}
+#app .tale-tool[aria-pressed="true"] {
+  background: #ece3fa;
+  border-color: #7b4fc9;
+}
+.tale-lines span {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 10px;
+  border-left: 5px solid transparent;
+  color: #5f6a64;
+}
+.tale-lines .para { margin-top: 0.6em; }
+.tale-lines .now {
+  color: #1f2f28;
+  background: #fff0ba;
+  border-color: #a86a00;
+  border-radius: 6px;
+}
+.tale-lines .now { scroll-margin: 90px 0 130px; }
+.tale-ruler {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  background: #fffdf7;
+}
+#app .tale-ruler button { min-height: 52px; }
+.tale-page.reading { max-width: 760px; margin: auto; }
+.tale-page.reading .play-actions { justify-content: center; }
+.tale-page.reading .play-actions button { min-height: 58px; font-size: 1.15rem; }
+/* Question */
+.tale-kind {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #5d34a5;
+}
+.tale-note {
+  margin: 0 0 10px;
+  color: #4d5f55;
+}
+.tale-choices {
+  display: grid;
+  gap: 10px;
+}
+#app .tale-choices button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  text-align: left;
+  font-size: 1.15rem;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #cfc5e4;
+  border-radius: 16px;
+  opacity: 1;
+}
+#app .tale-choices .on {
+  background: #f1e9fd;
+  border-color: #7b4fc9;
+}
+#app .tale-choices .right {
+  background: #e3f1de;
+  border-color: #3f7a4c;
+}
+#app .tale-choices .out {
+  background: #f1eff4;
+  color: #5d5868;
+  text-decoration: line-through;
+}
+.tale-choices i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tale-luna {
+  margin: 12px 0;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  scroll-margin: 90px;
+}
+.tale-luna.act-feedback {
+  padding: 12px 16px;
+  color: #3a2a5c;
+  background: #f1e9fd;
+  border-radius: 16px;
+}
+/* Preuve : chaque phrase devient un bouton. */
+.tale-answer {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #2b5f3a;
+}
+.tale-sentences {
+  display: grid;
+  gap: 14px;
+}
+.tale-sentences > div {
+  display: grid;
+  gap: 8px;
+}
+#app .tale-sentences button {
+  min-height: 52px;
+  padding: 8px 16px;
+  text-align: left;
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #cfc5e4;
+  border-radius: 14px;
+  opacity: 1;
+}
+#app .tale-proof.big .tale-sentences button { font-size: 1.45rem; }
+#app .tale-sentences button:disabled {
+  color: #5d5868;
+  background: #f1eff4;
+}
+.tale-tabs { display: none; }
+@media (min-width: 900px) {
+  .tale-page.asking {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .tale-ask { position: sticky; top: 10px; }
+  .tale-sentences { columns: 2; display: block; }
+  .tale-sentences > div { display: block; }
+  #app .tale-sentences button { width: 100%; margin-bottom: 8px; break-inside: avoid; }
+}
+@media (max-width: 650px) {
+  .tale-list { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tale-page .panel { padding: 16px; }
+  .tale-text p, .tale-lines { font-size: 1.2rem; line-height: 1.65; }
+  .tale-text.big p, .tale-text.big .tale-lines { font-size: 1.4rem; line-height: 1.9; }
+  .tale-lines span { padding: 0 6px; }
+}
+/* Écran étroit ou en hauteur : un appui passe du texte à la question, sans long défilement. */
+@media (max-width: 899px) {
+  .tale-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 10px;
+    padding: 6px 0;
+    background: #f7f3ffe6;
+    border-radius: 18px;
+  }
+  #app .tale-tabs button { padding: 8px; font-size: 1.05rem; background: #fff; color: var(--ink); border: 2px solid #cfc5e4; }
+  #app .tale-tabs [aria-pressed="true"] { background: #6a3fb5; border-color: #6a3fb5; color: #fff; }
+  .show-question .tale-text,
+  .show-text .tale-ask { display: none; }
+}
