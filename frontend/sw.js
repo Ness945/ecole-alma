@@ -1,11 +1,25 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}content-v42`;
+const CACHE = `${CACHE_PREFIX}content-v43`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
   "/index.html",
   "/css/realm.css",
   "/css/village.css",
+  "/js/hamlet.js",
+  "/css/hamlet.css",
+  "/js/scratch.js",
+  "/css/scratch.css",
+  "/assets/map-auvent-bleu.webp",
+  "/assets/map-auvent-rose.webp",
+  "/assets/map-auvent-vert.webp",
+  "/assets/map-pommes-or.webp",
+  "/assets/map-porte-rose.webp",
+  "/assets/map-porte-soleil.webp",
+  "/assets/map-porte-violet.webp",
+  "/assets/map-toit-bleu.webp",
+  "/assets/map-toit-vert.webp",
+  "/assets/map-toit-violet.webp",
   "/js/village.js",
   "/js/village-ui.js",
   "/js/manipulation.js",

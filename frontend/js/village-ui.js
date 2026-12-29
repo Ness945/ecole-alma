@@ -146,7 +146,7 @@ function gameView(state) {
     board = `${dial(...values)}<div class="row">${btn("Petite aiguille + 1 h", "hour") + btn("Grande aiguille + 30 min", "minute")}</div>`;
   const count = village(state).towns[i];
   return `<section class="town-game panel"><div class="row">${btn("← Village", "open")}<b>${icon} ${label} · ${round + 1}/3</b></div>
-    <h2>${who} · ${q.prompt}</h2>
+    <h2 ${[0, 4, 8].includes(i) ? `data-scratch="${safe(q.prompt)}"` : ""}>${who} · ${q.prompt}</h2>
     ${
       solved
         ? `<div class="solved">${cottage(levels.filter((n) => count >= n).length, i)}<h2>${levels.includes(count) ? "Ta maison se transforme !" : "Bravo !"} ${q.answer}</h2><p>${q.why}</p>${milestone(state)}${round < 2 ? btn("Défi suivant →", "again", "", "primary") : btn("Voir mon village →", "open", "", "primary")}</div>`

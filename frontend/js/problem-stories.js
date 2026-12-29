@@ -645,11 +645,17 @@ function trail(g, x) {
   const st = stepsOf(x);
   return `<ol class="ps-trail ${x.plan ? "long" : ""}" aria-label="Les étapes">${st.map((id, i) => `<li class="${i < g.step || g.solved ? "done" : i === g.step ? "now" : ""}" ${i === g.step ? 'aria-current="step"' : ""}><span aria-hidden="true">${i < g.step || g.solved ? "✓" : TITLES[id][0]}</span><small>${TITLES[id][1]}</small></li>`).join("")}</ol>`;
 }
+// Le brouillon suit l'histoire dès le schéma. Une fois le calcul choisi, ses nombres peuvent être posés.
+function scratchMark(g, x) {
+  const st = stepName(g);
+  if (!["schema", "op", "calc"].includes(st)) return "";
+  return `data-scratch="${esc(st === "calc" ? opLabel(x.ops[part(g)][g.ops[part(g)]]) : [...x.t, x.q].join(" "))}" data-scratch-key="${g.seed}:${g.round}:${part(g)}"`;
+}
 export function viewStory(g) {
   const x = current(g), st = stepName(g), left = 2 - g.hints;
   const help = st === "read" || g.solved ? "" : b(left > 0 ? `💡 Un indice` : g.wrong ? "💡 Montre-moi" : "💡 Un indice", "hint", `aria-label="${left > 0 ? `Un indice, encore ${left}` : "Montre-moi cette étape"}"`);
   const icon = { good: "✓", try: "↻", tip: "💡" }[g.tone] || "";
-  return tidy(`<section class="ps-page"><p class="eyebrow">${LEVELS[g.level][0]} · histoire ${g.round + 1} sur ${ROUNDS}</p>${trail(g, x)}<div class="ps-grid"><div class="panel ps-story"><div class="ps-text">${x.t.map((t) => `<p>${esc(t)}</p>`).join(" ")} <p class="ps-q">${esc(x.q)}</p></div>${b(`🔊<span> Écouter l’histoire</span>`, "listen", 'aria-label="Écouter l’histoire"', "ps-listen")}${known(g, x)}</div><div class="panel ps-step"><h2 class="ps-ask" tabindex="-1">${esc(g.solved ? "Ta réponse" : askOf(g, x))}</h2><p class="play-feedback act-feedback ps-feedback ${g.tone}" role="status">${g.feedback ? `<span aria-hidden="true">${icon}</span> ${esc(g.feedback)}` : ""}</p>${body(g, x)}<div class="play-actions ps-tools">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "Histoire suivante →", "next", "", "primary ps-next") : `${help}${st === "read" ? "" : b("🔊 Lire l’étape", "hear")}`}</div></div></div></section>`);
+  return tidy(`<section class="ps-page"><p class="eyebrow">${LEVELS[g.level][0]} · histoire ${g.round + 1} sur ${ROUNDS}</p>${trail(g, x)}<div class="ps-grid"><div class="panel ps-story"><div class="ps-text">${x.t.map((t) => `<p>${esc(t)}</p>`).join(" ")} <p class="ps-q">${esc(x.q)}</p></div>${b(`🔊<span> Écouter l’histoire</span>`, "listen", 'aria-label="Écouter l’histoire"', "ps-listen")}${known(g, x)}</div><div class="panel ps-step"><h2 class="ps-ask" tabindex="-1" ${scratchMark(g, x)}>${esc(g.solved ? "Ta réponse" : askOf(g, x))}</h2><p class="play-feedback act-feedback ps-feedback ${g.tone}" role="status">${g.feedback ? `<span aria-hidden="true">${icon}</span> ${esc(g.feedback)}` : ""}</p>${body(g, x)}<div class="play-actions ps-tools">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "Histoire suivante →", "next", "", "primary ps-next") : `${help}${st === "read" ? "" : b("🔊 Lire l’étape", "hear")}`}</div></div></div></section>`);
 }
 const spoken = (t) => t.replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ \+ /g, " plus ").replace(/ = /g, " égale ").replace(/…/g, "combien").replace(/« \? »/g, "point d’interrogation");
 function aloud(g) {

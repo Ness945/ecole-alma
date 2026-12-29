@@ -1,0 +1,67 @@
+/* La carte illustrée : décor, embellissements, lieux à toucher (accueil et « Ma carte »). */
+.map-scene{position:relative;aspect-ratio:3/2;overflow:hidden}
+.map-scene>img,.map-scene>svg{position:absolute;display:block;pointer-events:none}
+.map-scene>.map-ground,.map-scene>svg{inset:0;width:100%;height:100%}
+.home-view{position:fixed;inset:0;z-index:0;overflow:hidden}
+.home-scene{position:absolute;width:max(100vw,150vh);left:calc((100vw - max(100vw,150vh))*.5);top:calc((100vh - max(100vh,66.667vw))*.4)}
+@supports(height:100lvh){.home-scene{width:max(100vw,150lvh);left:calc((100vw - max(100vw,150lvh))*.5);top:calc((100lvh - max(100lvh,66.667vw))*.4)}}
+.at-home .topbar,.at-home .footer{position:relative;z-index:1}
+.garden-friends,.garden-doors{position:relative;z-index:1}
+.garden-friends,.garden-luna{pointer-events:none}
+.garden-friends button,.garden-doors{pointer-events:auto}
+#app .map-spot{position:absolute;min-height:0;padding:0;background:none;border:none;border-radius:26%;box-shadow:none}
+#app .map-spot:hover:not(:disabled){background:#fff3}
+#app .map-spot:active{background:#fff6}
+#app .map-pin{position:absolute;translate:-50% -50%;display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;white-space:nowrap;background:#fffdf6;color:var(--ink);border:2px solid #7044b7;border-radius:22px;box-shadow:0 3px 0 #0003;font-size:16px;font-weight:800}
+#app .map-pin[aria-pressed=true]{background:#7044b7;color:#fff}
+#app .garden-map{position:absolute;z-index:2;left:0;bottom:6px;display:flex;align-items:center;gap:8px;min-height:54px;padding:8px 18px;background:#fffdf6;color:var(--ink);border:2px solid #7044b7;border-radius:27px;box-shadow:0 4px 0 #0003;font-size:19px;font-weight:800}
+.map-page{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:18px;align-items:start}
+.map-frame{position:relative;overflow:hidden;border-radius:28px;box-shadow:0 8px 24px #39295833}
+.map-page .map-scene{transform-origin:var(--ox,50%) var(--oy,50%);transition:transform .5s ease}
+.map-page .map-scene.near{transform:scale(1.55)}
+#app .map-page .near .map-pin{display:none}
+#app .map-all{position:absolute;left:12px;bottom:12px;min-height:48px;padding:8px 16px;background:#fffdf6;border:2px solid #7044b7;border-radius:24px}
+.map-panel{margin:0;padding:20px}
+.map-panel h2{margin:0 0 6px}
+.map-panel h3{margin:16px 0 8px}
+.map-say{min-height:3em;margin:0 0 12px}
+.map-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#app .map-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;min-height:104px;border:2px solid #dcd0f0;border-radius:18px;background:#fffdf9}
+#app .map-item strong{font-size:15px;line-height:1.15}
+#app .map-item small{margin-top:auto;font-size:15px;font-weight:800;color:#5d3a9e}
+#app .map-item.on{background:#e9f7df;border-color:#4d9250}
+#app .map-item.on small{color:#2c6a35}
+#app .map-item.trying{border-color:#7044b7;box-shadow:0 0 0 3px #7044b755}
+.map-dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0002}
+.map-emoji{font-size:28px;line-height:34px}
+@media(orientation:portrait){#app .garden-map{bottom:auto;top:12px}}
+@media(max-width:820px){
+  .map-page{grid-template-columns:minmax(0,1fr)}
+  .map-items{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+}
+@media(max-width:520px){
+  #app .map-page .map-pin{width:44px;padding:0;justify-content:center;font-size:0}
+  #app .map-page .map-pin span{font-size:22px}
+  #app .garden-map{font-size:16px;padding:6px 12px;min-height:48px}
+}
+.map-scene svg g{transform-box:fill-box}
+.map-spin{animation:map-spin 6s linear infinite var(--d,0s);transform-box:view-box!important;transform-origin:0 0}
+.map-flutter{animation:map-flutter 5s ease-in-out infinite var(--d,0s)}
+.map-wings{animation:map-wings .5s ease-in-out infinite alternate;transform-origin:center}
+.map-bob{animation:map-bob 2.6s ease-in-out infinite var(--d,0s)}
+.map-hop{animation:map-hop 3.2s ease-in-out infinite var(--d,0s)}
+.map-sail{animation:map-sail 9s ease-in-out infinite alternate}
+.map-whale{animation:map-bob 4s ease-in-out infinite}
+.map-sway{animation:map-sway 4s ease-in-out infinite alternate;transform-origin:50% 100%}
+.map-glow{animation:map-glow 2.2s ease-in-out infinite var(--d,0s)}
+.map-beam{animation:map-glow 3.5s ease-in-out infinite;opacity:.9}
+@keyframes map-spin{to{transform:rotate(360deg)}}
+@keyframes map-flutter{25%{transform:translate(26px,-22px)}50%{transform:translate(48px,4px)}75%{transform:translate(16px,18px)}}
+@keyframes map-wings{to{transform:scaleX(.55)}}
+@keyframes map-bob{50%{transform:translateY(-6px) rotate(1.5deg)}}
+@keyframes map-hop{0%,80%,100%{transform:none}88%{transform:translateY(-12px)}}
+@keyframes map-sail{to{transform:translateX(-60px)}}
+@keyframes map-sway{from{transform:rotate(-2deg)}to{transform:rotate(3deg)}}
+@keyframes map-glow{50%{opacity:.15}}
+.no-motion .map-scene *,.no-motion .map-page .map-scene{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.map-scene *,.map-page .map-scene{animation:none!important;transition:none!important}}

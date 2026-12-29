@@ -13,6 +13,7 @@ import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
+import { cleanHamlet } from "./hamlet.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -438,6 +439,9 @@ export function validate(raw) {
   const pal = cleanPal(raw.pal);
   if (pal) raw.pal = pal;
   else delete raw.pal;
+  const hamlet = cleanHamlet(raw.hamlet);
+  if (hamlet) raw.hamlet = hamlet;
+  else delete raw.hamlet;
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
   if (

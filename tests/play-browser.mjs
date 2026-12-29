@@ -41,7 +41,7 @@ async function run([width, height]) {
         }
       }
       if (i === 0) await shot("herissons-2");
-    } else await page.getByText("calcule dans ta tête").waitFor();
+    } else await page.getByText("à toi de calculer").waitFor();
     await type(a - b);
     await page.getByText("Bravo !").waitFor();
     await act("next").tap();

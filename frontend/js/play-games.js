@@ -412,7 +412,7 @@ const countText = (g) => `${plural(g.tens, "panier")} de 10 et ${plural(g.units,
 function hedgehogsView(g) {
   const { a, b: n } = g.x, small = n < 10;
   if (g.mental)
-    return `<p class="play-say">Cette fois, calcule dans ta tête !</p><div class="play-story">${svg(panier, "0 0 100 92")}<p>Il y a <b>${a}</b> pommes. Les hérissons en mangent <b>${n}</b>. Combien en reste-t-il ?</p></div><div class="play-answer">${equation(g, g.solved ? g.x.r : g.draft)}${keypad(g)}</div>`;
+    return `<p class="play-say">Cette fois, à toi de calculer !</p><div class="play-story">${svg(panier, "0 0 100 92")}<p>Il y a <b>${a}</b> pommes. Les hérissons en mangent <b>${n}</b>. Combien en reste-t-il ?</p></div><div class="play-answer">${equation(g, g.solved ? g.x.r : g.draft)}${keypad(g)}</div>`;
   const off = g.solved || !toGive(g) ? "disabled" : "";
   const guests = small
     ? Array.from({ length: n }, (_, i) => `<span class="guest">${svg(herisson(i < g.given ? "joie" : ""), "0 0 92 80")}${i < g.given ? `<i>${svg(pomme, "0 0 40 40")}</i>` : ""}</span>`).join("")
@@ -455,7 +455,7 @@ export function playView(g) {
   if (g.finished)
     return `<section class="panel play-end">${PLAY_DEFS}<div class="play-hero">${ART[g.game]()}</div><h2>${g.clean === ROUNDS ? "Quatre sur quatre, sans aide !" : "Bravo, partie terminée !"}</h2><p>${g.gift ? "Tu gagnes 3 étoiles, 2 graines et 10 pièces." : "Tu as déjà gagné tes étoiles pour cette partie aujourd’hui."}</p><div class="play-actions">${b("Rejouer", "start", `data-level="${g.level}"`)}${b("Changer de partie", "open", `data-game="${g.game}"`, "primary")}</div></section>`;
   const view = { hedgehogs: hedgehogsView, frog: frogView, detective: detectiveView }[g.game];
-  return `<section class="play-page ${g.game}">${PLAY_DEFS}<p class="eyebrow">${playGames[g.game].levels[g.level]} · ${g.round + 1} sur ${ROUNDS}</p>${view(g)}<p class="play-feedback" role="status">${esc(g.feedback)}</p><div class="play-actions">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "La suite →", "next", "", "primary") : `${b("💡 Aide de Luna", "hint")}${b("🔊 Écouter", "listen")}`}</div></section>`;
+  return `<section class="play-page ${g.game}">${PLAY_DEFS}<p class="eyebrow">${playGames[g.game].levels[g.level]} · ${g.round + 1} sur ${ROUNDS}</p>${view(g)}<p class="play-feedback" role="status" ${g.game === "detective" ? "" : `data-scratch="${g.x.a} ${g.x.op ?? "−"} ${g.x.b}" data-scratch-key="${g.round}"`}>${esc(g.feedback)}</p><div class="play-actions">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "La suite →", "next", "", "primary") : `${b("💡 Aide de Luna", "hint")}${b("🔊 Écouter", "listen")}`}</div></section>`;
 }
 export const playSpeech = (g) =>
   g.game === "detective" ? question(g)

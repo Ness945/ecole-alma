@@ -82,6 +82,8 @@ import { learnHome, nextStep, subjectView } from "./learn.js";
 import { digest, digestPanel } from "./digest.js";
 import { storyTeaser } from "./story-ui.js";
 import { gardenHome } from "./garden-home.js";
+import { buy, mapView, placeById, toggle } from "./hamlet.js";
+import { needsScratch, syncScratch } from "./scratch.js";
 import { kingdomView, customizationView } from "./rpg-ui.js";
 import { realmAction, castleTouched, toggleWish, wishShop, currentWish, crownSrc, luna } from "./realm.js";
 import {
@@ -710,7 +712,7 @@ function mission() {
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     Date.now() - s.started > 20 * 60000;
-  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1">${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
+  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
       ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
       : ""
@@ -1130,6 +1132,7 @@ function render() {
         link: linkPage,
         imposed: () => (pending(state).length ? page("Ma révision", imposedChildView(state)) : home()),
         kingdom,
+        map: () => page("Ma carte", mapView(state, mapPlace, mapTry)),
         adventures,
         "wish-shop": () => page("Mon souhait", wishShop(state)),
         village: () => page("Mon village", townView(state)),
@@ -1191,6 +1194,25 @@ function render() {
   mountCoach(app);
   mountRoom(app,state,persist);
   upgradeCastles();
+  syncScratch(app, scratchFill);
+}
+// L'énoncé que le brouillon accompagne, seulement quand il y a vraiment un calcul.
+function scratchMark(q, key) {
+  const text = String(q.prompt).replace(/<[^>]*>/g, "");
+  return needsScratch(q.skill, text) ? `data-scratch="${esc(text)}" data-scratch-key="${esc(key)}"` : "";
+}
+// « Écrire 65 dans ma réponse » : recopie seulement. C'est toujours elle qui valide.
+function scratchFill() {
+  const field = app.querySelector("#answer-input, #disc-input");
+  if (field && !field.disabled && field.inputMode !== "text")
+    return (value) => {
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.scrollIntoView({ block: "nearest" });
+    };
+  if (route === "activity" && activityId === "problem-stories" && app.querySelector(".ps-pad"))
+    return (value) => ["back", "back", "back", ...value].forEach((key) => activityDo("key", { key }));
+  return null;
 }
 // Espace parent : l'essentiel d'abord, le reste replié sous son titre. Un panneau ouvert le reste.
 const openFolds = new Set();
@@ -1281,6 +1303,37 @@ window.addEventListener("popstate", () => {
   up ? up.click() : go("home");
   guardBack();
 });
+// La carte : choisir un lieu, essayer un objet, l'acheter, le mettre ou le ranger.
+let mapPlace = "", mapTry = "";
+function mapDo(name, data) {
+  if (locked()) return go("imposed");
+  if (name === "open" || name === "place") {
+    if (name === "place" && !placeById(data.place)) return;
+    mapPlace = name === "place" ? data.place : "";
+    mapTry = "";
+    if (route !== "map") return go("map");
+    render();
+    return app.querySelector(".map-panel")?.scrollIntoView({ block: "nearest" });
+  }
+  if (route !== "map") return;
+  if (name === "all") mapPlace = mapTry = "";
+  if (name === "cancel") mapTry = "";
+  if (name === "item") {
+    if (toggle(state, data.id)) {
+      mapTry = "";
+      persist();
+    } else mapTry = mapTry === data.id ? "" : data.id;
+  }
+  if (name === "buy") {
+    if (!buy(state, data.id)) return toast("Il manque quelques pièces. Tu les gagneras dans tes missions.");
+    mapTry = "";
+    persist();
+  }
+  render();
+  // En portrait, les objets sont sous la carte : on la remontre pour voir l'essai.
+  if (["item", "buy"].includes(name)) reveal(app.querySelector(".map-frame"));
+  if (name === "buy") celebrate(false);
+}
 function sheetDo(action, data) {
   if (!parentUnlocked) return;
   const r = worksheetAct(state, action, data);
@@ -1341,7 +1394,13 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
-  if (a.startsWith("town-")) return townAction(b,{state,go,render,persist,celebrate});
+  if (a.startsWith("town-")) {
+    townAction(b,{state,go,render,persist,celebrate});
+    // Les jeux du village redessinent leur cadre sans repasser par « render ».
+    if (!app.querySelector(".scratch-open-button")) syncScratch(app, scratchFill);
+    return;
+  }
+  if (a.startsWith("map-")) return mapDo(a.slice(4), b.dataset);
   if (a === "iris") {
     state.rpg.look.iris=Number(b.dataset.iris);
     persist();render();return;

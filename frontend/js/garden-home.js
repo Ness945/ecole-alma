@@ -1,7 +1,8 @@
-// L'accueil : une scène, quatre portes. Tout le reste du royaume se trouve derrière elles.
+// L'accueil : une scène à toucher (hamlet.js) et quatre portes. Tout le reste du royaume se trouve derrière elles.
 import { avatarSvg } from "./rpg.js";
 import { invitation } from "./luna-memory.js";
 import { warmupReady } from "./extras.js";
+import { homeScene } from "./hamlet.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function missionDoor(state) {
   const { session } = state;
@@ -24,9 +25,9 @@ export function gardenHome(state, lock = false, next = null) {
   const bubble = tip
     ? `<button class="garden-next" data-action="${tip.action}" ${tip.attr ?? ""}><small class="garden-say">${hello} ${tip.say}</small><b>${tip.cta} →</b></button>${tip.kind === "pal" ? '<button class="garden-later" data-action="pal-later">Plus tard</button>' : ""}`
     : `<small class="garden-say" aria-live="polite">${hello} ${lock ? "D’abord <span>ta révision !</span>" : "Par quoi <span>commence-t-on ?</span>"}</small>`;
-  return `<main class="garden-home">
+  return `<main class="garden-home">${homeScene(state, lock)}
     <h1 class="garden-title">Bienvenue dans ton royaume !</h1>
-    <div class="garden-friends">
+    <div class="garden-friends">${lock ? "" : '<button class="garden-map" data-action="map-open"><span aria-hidden="true">🗺️</span> Ma carte</button>'}
       <button class="hero-girl garden-girl" data-action="realm-wave" aria-label="Dire coucou à ma princesse">${avatarSvg(state.rpg, "Ta princesse", { pet: state.pet })}</button>
       <div class="garden-luna">${bubble}<button data-action="realm-talk" aria-label="Écouter Luna"><img src="./assets/luna.png" alt="" width="190" height="190"></button></div>
     </div>

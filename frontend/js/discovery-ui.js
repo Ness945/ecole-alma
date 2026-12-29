@@ -1,5 +1,6 @@
 // Vues et événements du parcours « À la découverte de tes pouvoirs ».
 // app.js ne fait que déléguer : le rendu, les actions « disc-* » et l'état d'écran vivent ici.
+import { needsScratch } from "./scratch.js";
 import { skills } from "./content.js";
 import {
   STEPS,
@@ -147,7 +148,7 @@ function questionView(state, run, stepId) {
   const feedback = a.answered
     ? `<div class="feedback disc-thanks" role="status">🦄 ${thanks}<br><small>Ici, chaque réponse aide Luna à choisir tes aventures : il n’y a pas de note.</small><br>${btn(more ? "Défi suivant →" : "Terminer cette exploration →", "disc-next", "primary")} ${btn("✋ Je m’arrête pour aujourd’hui", "disc-stop", "quiet")}</div>`
     : "";
-  return `<main class="exercise disc-question"><div class="row" style="justify-content:space-between">${btn("← Faire une pause", "disc-pause", "quiet")}<span class="muted">${def.icon} ${def.short} · défi ${n}</span></div><div class="disc-sparks" aria-hidden="true">${"✦".repeat(step.challenges.length)}${a.answered ? "" : "<span>◇</span>"}</div><section class="panel"><p class="eyebrow">${skill.icon} ${esc(skill.name)}</p>${q.passage ? `<div class="passage" lang="fr">${esc(q.passage)}</div>` : ""}<h2>${esc(q.prompt)}</h2>${q.visual ? `<div class="visual" aria-label="Image à observer">${esc(q.visual)}</div>` : ""}${input}${confirm}${helpRow}${feedback}</section></main>`;
+  return `<main class="exercise disc-question"><div class="row" style="justify-content:space-between">${btn("← Faire une pause", "disc-pause", "quiet")}<span class="muted">${def.icon} ${def.short} · défi ${n}</span></div><div class="disc-sparks" aria-hidden="true">${"✦".repeat(step.challenges.length)}${a.answered ? "" : "<span>◇</span>"}</div><section class="panel"><p class="eyebrow">${skill.icon} ${esc(skill.name)}</p>${q.passage ? `<div class="passage" lang="fr">${esc(q.passage)}</div>` : ""}<h2 ${needsScratch(a.skill, q.prompt) ? `data-scratch="${esc(q.prompt)}"` : ""}>${esc(q.prompt)}</h2>${q.visual ? `<div class="visual" aria-label="Image à observer">${esc(q.visual)}</div>` : ""}${input}${confirm}${helpRow}${feedback}</section></main>`;
 }
 const endMessages = {
   complete: "Tu as terminé cette exploration. Bravo pour ta curiosité !",

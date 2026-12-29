@@ -1,7 +1,7 @@
 /* Accueil illustré : le décor occupe tout l'écran, les quatre portes restent visibles sans défiler. */
 /* Le zoom des tablettes agrandirait aussi les hauteurs en vh et pousserait les portes hors de l’écran. */
 html:has(body.at-home),body.at-home.text-large{zoom:1}
-body.at-home{background:#a8d36a url("../assets/garden-home.webp") 50% 40%/cover no-repeat fixed}
+body.at-home{background:#a8d36a}
 .at-home .shell{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:none}
 .at-home .topbar{border:none;flex:none;flex-wrap:nowrap}
 .at-home .brand{flex-shrink:1;min-width:0}
