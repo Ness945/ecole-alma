@@ -134,7 +134,7 @@ try {
   await page.locator(".parent-tabs").waitFor();
   // Reprise par le service du NAS, avec un lien pour l'autre appareil
   if (spawnSync("php", ["-v"]).status === 0) {
-    php = spawn("php", ["-S", "localhost:4192", "-t", "nas"], { env: { ...process.env, ACADEMIE_DATA: mkdtempSync(join(tmpdir(), "nas-")), ACADEMIE_ORIGIN: "http://localhost:4173" }, stdio: "ignore" });
+    php = spawn("php", ["-S", "localhost:4192", "-t", "nas"], { env: { ...process.env, ACADEMIE_DATA: mkdtempSync(join(tmpdir(), "nas-")), ACADEMIE_ORIGIN: new URL(process.argv[3] || "http://localhost:4173").origin }, stdio: "ignore" });
     await page.waitForTimeout(700);
     await act(page, "parent-tab", '[data-tab="settings"]').click();
     await page.locator("#sync-url").fill("localhost:4192/academie-sync.php");

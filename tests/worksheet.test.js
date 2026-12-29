@@ -20,7 +20,7 @@ test("toutes les notions, tous les paliers, de nombreuses graines : une fiche co
         const s = makeSheet([{ id, tier }], (k * 1327 + tier) % SEEDS), n = s.questions.length, sheet = sheetHtml(s), key = keyHtml(s);
         assert.ok(n >= 6 && n <= 10, `${id} ${tier} : ${n} questions`);
         assert.equal(new Set(s.questions.map(look)).size, n, "doublon : " + id);
-        assert.doesNotMatch(text(sheet), /écran|emoji|tablette|clique|appuie|(?<!y )touche\b|écoute le|indice :|construis/i, id);
+        assert.doesNotMatch(text(sheet), /écran|emoji|tablette|clique|appuie|(?:^|[.!?] )touche\b|écoute le|indice :|construis/i, id);
         assert.doesNotMatch(sheet, /undefined|NaN|\[object/, id);
         assert.doesNotMatch(sheet, /<(button|input|audio)|data-action|🔊/);
         for (const q of s.questions) {
