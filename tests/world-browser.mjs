@@ -108,6 +108,11 @@ async function play([name, width, height]) {
   await choose("lampadaire");
   assert.equal((await save()).world.owned.includes("lampadaire"), false, "l’aperçu n’achète rien");
   await page.waitForTimeout(700);
+  // Sur la table : refusé, et le bouton le dit.
+  const table = (await save()).world?.placed.table ?? { x: 4.5, y: 3 };
+  await tap(table.x, table.y);
+  await page.waitForTimeout(300);
+  assert.ok(await page.locator('[data-w="buy"]').isDisabled(), "pas de meuble dans un meuble");
   await tap(7.2, 3.6);
   await page.waitForTimeout(700);
   await shot("4-apercu");

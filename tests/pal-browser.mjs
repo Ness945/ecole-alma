@@ -159,7 +159,7 @@ const cases = {
       await typeIt(page, await solution(page));
       assert.match(await page.locator(".act-feedback").innerText(), /toute seule/, id);
       await act(page, "act-finish", '[data-to="world"]').click();
-      await act(page, "home").click();
+      await page.locator('[data-w="leave"]').click();
     }
     const s = await save(page);
     assert.equal(s.pal.pages.length, 6);
@@ -288,6 +288,8 @@ const cases = {
       await why(page);
       await see("souvenir");
       await act(page, "act-finish").click();
+      await page.locator('[data-w="leave"]').click();
+      await page.locator('.garden-door[data-action="adventures"]').click();
       await act(page, "town-pet").first().click();
       await act(page, "pal-book").click();
       await see("carnet");

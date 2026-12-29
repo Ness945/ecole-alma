@@ -1109,7 +1109,7 @@ const FOLD_TITLES = {
   "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
   "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
-const worldCtx = { state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text) };
+const worldCtx = { state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text, "fr-FR", { fail: () => {} }) };
 function newDictationGame() {
   dictation = newDictation(state, Math.random, canSay());
   if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";

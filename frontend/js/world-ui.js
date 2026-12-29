@@ -414,9 +414,9 @@ function choices(it) {
   if (b) return `<strong>Bouquet</strong><button class="primary" data-w="put">Le poser ici</button>${isPlaced(s, id) ? '<button data-w="store">Le ranger</button>' : ""}${no}`;
   if (!owns(s, it.id)) {
     const left = wallet(s) - it.price;
-    return `<strong>${it.name}</strong><span class="w-price">${coin} ${it.price}</span>${left < 0 ? `<span class="w-short">Encore ${-left} pièce${left < -1 ? "s" : ""} à gagner dans tes missions.</span>` : `<span class="w-left">Il te restera ${left}.</span><button class="primary" data-w="buy" ${g && !g.ok ? "disabled" : ""}>${g ? "Acheter et poser" : "Acheter"}</button>`}${no}`;
+    return `<strong>${it.name}</strong><span class="w-price">${coin} ${it.price}</span>${left < 0 ? `<span class="w-short">Encore ${-left} pièce${left < -1 ? "s" : ""} à gagner dans tes missions.</span>` : `<span class="w-left">Il te restera ${left}.</span><button class="primary" data-w="buy" ${g && !g.ok ? "disabled" : ""}>${g ? (g.ok ? "Acheter et poser" : "Pas ici") : "Acheter"}</button>`}${no}`;
   }
-  if (g) return `<strong>${it.name}</strong><button class="primary" data-w="put" ${g.ok ? "" : "disabled"}>Poser ici</button>${isPlaced(s, it.id) ? '<button data-w="store">Ranger</button>' : ""}${no}`;
+  if (g) return `<strong>${it.name}</strong><button class="primary" data-w="put" ${g.ok ? ">Poser ici" : "disabled>Pas ici"}</button>${isPlaced(s, it.id) ? '<button data-w="store">Ranger</button>' : ""}${no}`;
   return `<strong>${it.name}</strong>${worn(it.id) && it.tab !== "chapeau" ? "" : `<button class="primary" data-w="put">${it.tab === "mur" ? "Choisir ce mur" : worn(it.id) ? "Enlever" : "Porter"}</button>`}${no}`;
 }
 function pick(id) {

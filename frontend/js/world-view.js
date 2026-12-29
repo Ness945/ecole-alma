@@ -267,6 +267,7 @@ export function createView(getState) {
     const drawer = view.pad ? (view.pad * W) / (canvas.clientWidth || W) : 0, vw = W / s, vh = (H - drawer) / s;
     let fx = me.x, fy = me.y * SIN - 0.55;
     if (view.ghost && !view.ghost.bouquet) [fx, fy] = [view.ghost.x * 0.6 + me.x * 0.4, view.ghost.y * SIN * 0.8 + (me.y * SIN) * 0.2 - 0.85];
+    if (view.wall) fy = -0.4;
     if (view.closer) s *= 1.45;
     if (view.home) [fx, fy] = tall ? [7.5, 3.6] : [7.6, 2.55];
     const VW = W / s, VH = (H - drawer) / s, pin = (c, size, lo, span) => (size >= span ? lo + (span - size) / 2 : clamp(c - size / 2, lo, lo + span - size));
@@ -457,4 +458,3 @@ export function createView(getState) {
   view.night = night;
   return view;
 }
-export const flowerName = (id) => flowerOf(id)?.name ?? "";

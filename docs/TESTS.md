@@ -2,7 +2,7 @@
 
 ## Version 0.33
 
-NOMBRES. Nouveaux : `world.test.js` (achats, double toucher, ancien décor rendu une seule fois, deux appareils dont un en 0.32, plantes, bouquets, placements, chemins) et `world-browser` (de l'accueil au bouquet posé, réouverture et hors ligne, en paysage et en portrait). Retirés avec les écrans qu'ils vérifiaient : château, chambre, carte et ancienne garde-robe. Les paragraphes plus bas décrivent les versions de leur époque.
+390 tests unitaires et 34 parcours navigateur. Nouveaux : `world.test.js` (achats, double toucher, ancien décor rendu une seule fois, deux appareils dont un en 0.32, plantes, bouquets, placements, chemins) et `world-browser` (de l'accueil au bouquet posé, réouverture et hors ligne, en paysage et en portrait). Retirés avec les écrans qu'ils vérifiaient : château, chambre, carte et ancienne garde-robe. Les paragraphes plus bas décrivent les versions de leur époque.
 
 ## Version 0.32
 
