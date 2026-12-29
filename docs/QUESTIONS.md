@@ -512,7 +512,7 @@ Exemple montré en aide : Exemple : dans « Papa lit un livre. », « Qui est-ce
 5. Dans « Les oiseaux cherchent des graines. », quel groupe répond à la question « Qui est-ce qui cherche ? » — choix : des graines / cherche / Les oiseaux → **Les oiseaux**
 6. Dans « La petite fille lit un livre. », quel groupe répond à la question « Qui est-ce qui lit ? » — choix : La petite fille / lit / un livre → **La petite fille**
 7. Dans « Le facteur distribue le courrier. », quel groupe répond à la question « Qui est-ce qui distribue ? » — choix : le courrier / Le facteur / distribue → **Le facteur**
-8. Dans « Les poules picorent des graines. », quel groupe répond à la question « Qui est-ce qui picorent ? » — choix : picorent / des graines / Les poules → **Les poules**
+8. Dans « Les poules picorent des graines. », quel groupe répond à la question « Qui est-ce qui picore ? » — choix : picore / des graines / Les poules → **Les poules**
 9. Dans « La maîtresse écoute les élèves. », quel groupe répond à la question « Qui est-ce qui écoute ? » — choix : les élèves / La maîtresse / écoute → **La maîtresse**
 10. Dans « Le pêcheur range ses filets. », quel groupe répond à la question « Qui est-ce qui range ? » — choix : range / ses filets / Le pêcheur → **Le pêcheur**
 
