@@ -43,10 +43,12 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (n.length >= 2 && isNum && na === n[0] * n[1]) return slip("op", "Multiplie au lieu de partager", "Partager, c’est répartir en parts égales : on cherche une part, pas le total.");
       if (n.length >= 2 && isNum && na === n[0]) return slip("copy", "Recopie le nombre de la consigne", "Relis la question : que cherche-t-on ?");
       return null;
-    case "mental10":
-      if (isNum && Number(x) && Math.abs(na - Number(x)) === 10) return slip("off10", "Se trompe d’une dizaine", "Ajouter 10, c’est ajouter une dizaine. Enlever 10, c’est en enlever une. Dix dizaines font une centaine.");
-      if (isNum && Number(x) && Math.abs(na - Number(x)) === 1) return slip("off1", "Se trompe de 1 (+9 / −9)", "Ajouter 9, c’est ajouter 10 puis enlever 1.");
+    case "mental10": {
+      const by = n.at(-1), tens9 = by === 9, plus = /\+/.test(String(prompt));
+      if (isNum && Number(x) && Math.abs(na - Number(x)) === 10) return slip("off10", "Se trompe d’une dizaine", tens9 ? `${plus ? "Ajoute" : "Enlève"} 10, puis ${plus ? "enlève" : "ajoute"} 1. Vérifie ensuite le chiffre des dizaines.` : by === 100 ? `${plus ? "Ajouter" : "Enlever"} 100, c’est ${plus ? "ajouter" : "enlever"} une centaine. Les dizaines ne changent pas.` : `${plus ? "Ajouter 10, c’est ajouter" : "Enlever 10, c’est enlever"} une dizaine. Dix dizaines font une centaine.`);
+      if (isNum && Number(x) && Math.abs(na - Number(x)) === 1) return slip("off1", tens9 ? "Se trompe de 1 (+9 / −9)" : "Se trompe de 1", tens9 ? `${plus ? "Ajouter 9, c’est ajouter 10 puis enlever 1" : "Enlever 9, c’est enlever 10 puis ajouter 1"}.` : `Avec ${plus ? "+" : "−"} ${by}, le chiffre des unités ne change pas.`);
       return null;
+    }
     case "plural":
     case "agreement": {
       const pa = plain(a),

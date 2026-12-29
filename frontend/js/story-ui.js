@@ -37,7 +37,7 @@ export function storyTeaser(state) {
   const b = books[next.book - 1];
   if (next.n <= BRIDGE_CHAPTERS) {
     const count = next.n - 1;
-    return `<section class="story-strip book-strip" data-bridge-count="${count}" data-chapters-done="${done}"><span class="story-icon">🌉</span><div><p class="eyebrow">LE GRAND LIVRE · CHAPITRE ${next.n} · ${count}/3 PARTIES DU PONT</p><h2>Le pont des petits pouvoirs</h2><p>Trois parties à construire pour découvrir un nouveau lieu. Le Grand Livre compte 100 chapitres : tu pourras ensuite choisir le tien.</p></div>${btn("Partir avec Luna →", "bridge", "secondary")} ${btn("Ouvrir le Grand Livre", "book", "quiet")}</section>`;
+    return `<section class="story-strip book-strip" data-bridge-count="${count}" data-chapters-done="${done}"><span class="story-icon">🌉</span><div><p class="eyebrow">LE GRAND LIVRE · CHAPITRE ${next.n} · ${count}/3 PARTIES DU PONT</p><h2>Le pont des petits pouvoirs</h2><p>Trois parties à construire pour découvrir un nouveau lieu. Le Grand Livre compte ${CHAPTER_COUNT} chapitres : tu pourras ensuite choisir le tien.</p></div>${btn("Partir avec Luna →", "bridge", "secondary")} ${btn("Ouvrir le Grand Livre", "book", "quiet")}</section>`;
   }
   return `<section class="story-strip book-strip" data-bridge-count="3" data-chapters-done="${done}"><span class="story-icon">${b.icon}</span><div><p class="eyebrow">LE GRAND LIVRE · ${done}/${CHAPTER_COUNT} CHAPITRES</p><h2>Livre ${romans[next.book - 1]} · ${b.title}</h2><p>Prochain chapitre : « ${next.title} ». Tu peux aussi choisir un autre chapitre.</p></div>${btn("Ouvrir le Grand Livre →", "book", "secondary")} ${btn("Traverser le pont →", "clearing", "quiet")}</section>`;
 }

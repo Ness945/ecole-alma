@@ -188,7 +188,7 @@ export function wordQuestion(g) {
         ? detail
         : g.mode === "infinitive"
           ? `Essaie de commencer par « il faut… ». Le verbe recherché commence par ${answer[0]}.`
-          : `Comment est ${detail} ? Le mot commence par ${answer[0]}.`,
+          : `Cherche le mot qui dit comment ${/[sx]$/.test(detail) ? "sont" : "est"} « ${detail} ». Il commence par ${answer[0]}.`,
   };
 }
 export function selectedWord(g) {

@@ -1,5 +1,6 @@
 import { avatarSvg } from "./rpg.js";
 import { clockSvg } from "./expansion.js";
+import { plural } from "./curriculum-core.js";
 import { skills } from "./content.js";
 const escapeHtml = (text) =>
   text.replace(
@@ -110,7 +111,7 @@ export function marketQuestion(m) {
       skill: "money",
       prompt: `Les fleurs pour la fête coûtent ${price} euros. Prépare la somme exacte.`,
       answer: price,
-      hint: `Tu peux utiliser ${Math.floor(price / 2)} pièces de 2 euros${price % 2 ? " et une pièce de 1 euro" : ""}. Compte leur valeur, pas seulement les pièces.`,
+      hint: `Tu peux utiliser ${plural(Math.floor(price / 2), "pièce")} de 2 euros${price % 2 ? " et une pièce de 1 euro" : ""}. Compte leur valeur, pas seulement les pièces.`,
     };
   }
   const hour = 2 + (n % 9),
@@ -221,9 +222,9 @@ export function marketView(s) {
   if (m.stage === 0)
     controls = `<div class="market-controls">${q.options.map((f, i) => btn(["🍎", "🍐", "🍓"][i] + " " + f, "pick", `data-value="${i + 1}" aria-pressed="${m.draft[0] === i + 1}" ${disabled}`)).join("")}</div>`;
   if (m.stage === 1)
-    controls = `<div class="market-controls">${Array.from({ length: q.count }, (_, i) => `<div class="market-basket"><p>Panier ${i + 1}</p><div aria-live="polite">${"🍎".repeat(m.draft[i]) || "🧺"}</div><p>${m.draft[i]} pomme(s)</p>${btn("−", "adjust", `data-slot="${i}" data-delta="-1" aria-label="Retirer une pomme du panier ${i + 1}" ${disabled}`)} ${btn("+", "adjust", `data-slot="${i}" data-delta="1" aria-label="Ajouter une pomme au panier ${i + 1}" ${disabled}`)}</div>`).join("")}</div>`;
+    controls = `<div class="market-controls">${Array.from({ length: q.count }, (_, i) => `<div class="market-basket"><p>Panier ${i + 1}</p><div aria-live="polite">${"🍎".repeat(m.draft[i]) || "🧺"}</div><p>${plural(m.draft[i], "pomme")}</p>${btn("−", "adjust", `data-slot="${i}" data-delta="-1" aria-label="Retirer une pomme du panier ${i + 1}" ${disabled}`)} ${btn("+", "adjust", `data-slot="${i}" data-delta="1" aria-label="Ajouter une pomme au panier ${i + 1}" ${disabled}`)}</div>`).join("")}</div>`;
   if (m.stage === 2)
-    controls = `<div class="market-controls">${[1, 2].map((v, i) => `<div class="market-basket"><div class="market-coin">${v} €</div><p>${m.draft[i]} pièce(s)</p>${btn("−", "adjust", `data-slot="${i}" data-delta="-1" aria-label="Retirer une pièce de ${v} euros" ${disabled}`)} ${btn("+", "adjust", `data-slot="${i}" data-delta="1" aria-label="Ajouter une pièce de ${v} euros" ${disabled}`)}</div>`).join("")}</div><p class="market-total" aria-live="polite">Dans ta coupelle : ${m.draft[0] + 2 * m.draft[1]} €</p>`;
+    controls = `<div class="market-controls">${[1, 2].map((v, i) => `<div class="market-basket"><div class="market-coin">${v} €</div><p>${plural(m.draft[i], "pièce")}</p>${btn("−", "adjust", `data-slot="${i}" data-delta="-1" aria-label="Retirer une pièce de ${plural(v, "euro")}" ${disabled}`)} ${btn("+", "adjust", `data-slot="${i}" data-delta="1" aria-label="Ajouter une pièce de ${plural(v, "euro")}" ${disabled}`)}</div>`).join("")}</div><p class="market-total" aria-live="polite">Dans ta coupelle : ${m.draft[0] + 2 * m.draft[1]} €</p>`;
   if (m.stage === 3)
     controls = `${clockSvg(m.draft[0] || 12, m.draft[1] === 1)}<div class="market-controls">${btn("− 1 heure", "hour", 'data-delta="-1" ' + disabled)} ${btn("+ 1 heure", "hour", 'data-delta="1" ' + disabled)} ${btn(m.draft[1] ? "Grande aiguille sur 12" : "Grande aiguille sur 6", "minute", disabled)}</div><p class="market-total" aria-live="polite">${m.draft[0] || 12} h ${m.draft[1] ? "30" : "00"}</p>`;
   return `<main class="page">${head}<section class="panel"><p class="eyebrow">PRÉPARATIF ${m.step + 1}/3 · ${["Petits pas", "Je progresse", "Je me lance"][m.level]}</p><h2>${q.prompt}</h2>${btn("🔊 Écouter", "read")}${controls}${m.solved ? `<div class="notice" role="status">${escapeHtml(m.feedback)}</div>${btn(m.feedback.startsWith("Bien") ? "Continuer →" : "Essayer un nouvel exemple →", "next")}` : `${btn("Vérifier ma préparation", "check")} ${btn("Un exemple pour m’aider", "hint")}${m.helped ? `<p class="notice">${q.hint}</p>` : ""}`}</section></main>`;

@@ -829,7 +829,7 @@ const grammarFamilies = [
     skill: "noun",
     tier: 2,
     form: "input",
-    match: "loose",
+    match: "exact",
     task: "écrire le nom d’un groupe de mots",
     example:
       "Exemple : dans « la petite fenêtre », on écrit le nom : fenêtre.",
@@ -1018,7 +1018,7 @@ const grammarFamilies = [
       ],
       ["La petite fille lit un livre.", "La petite fille", "un livre", "lit"],
       ["Le facteur distribue le courrier.", "Le facteur", "le courrier", "distribue"],
-      ["Les poules picorent des graines.", "Les poules", "des graines", "picorent"],
+      ["Les poules picorent des graines.", "Les poules", "des graines", "picore"],
       ["La maîtresse écoute les élèves.", "La maîtresse", "les élèves", "écoute"],
       ["Le pêcheur range ses filets.", "Le pêcheur", "ses filets", "range"],
     ].map(([sentence, s, o, q]) => ({
@@ -1032,7 +1032,7 @@ const grammarFamilies = [
     skill: "subject",
     tier: 2,
     form: "input",
-    match: "loose",
+    match: "exact",
     task: "écrire le sujet d’une phrase",
     example:
       "Exemple : dans « Le chien court. », le sujet est « Le chien ».",
@@ -1402,6 +1402,7 @@ const strip = (s) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[’']/g, "'")
+    .replace(/œ/g, "oe")
     .replace(/[.,!?;:«»"]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

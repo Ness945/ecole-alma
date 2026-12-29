@@ -34,7 +34,7 @@ export const books = [
     icon: "📚",
     intro:
       "La Chouette Plume veille sur des milliers de livres qui flottent dans les airs. Ici, les mots bougent, agissent et s’accordent entre eux.",
-    end: "Plume ferme la bibliothèque avec un sourire : la quatrième page est retrouvée. Il ne reste qu’une île à rejoindre.",
+    end: "Plume ferme la bibliothèque avec un sourire : la quatrième page est retrouvée. Au loin, une île change de couleur à chaque saison.",
   },
   {
     id: 5,
@@ -42,7 +42,7 @@ export const books = [
     icon: "🏝️",
     intro:
       "La tortue Mousse t’accueille sur l’île où les saisons se suivent. On y apprend le vivant, le temps qui passe et quelques mots d’anglais.",
-    end: "Le Grand Livre des Lucioles est complet ! Sa dernière page raconte ton voyage : tu y es l’héroïne.",
+    end: "La cinquième page est retrouvée, et elle raconte ton voyage. Sous les racines de l’île, une machine se met à ronronner…",
   },
 ].concat(moreBooks);
 // [compétence, titre, texte]
@@ -444,7 +444,7 @@ const raw = [
   [
     "agreement",
     "Le dernier accord",
-    "Chaque mot du groupe nominal doit s’accorder pour tourner la dernière page.",
+    "Chaque mot du groupe nominal doit s’accorder pour tourner cette page.",
   ],
   [
     "reading",
@@ -540,7 +540,7 @@ const raw = [
   [
     "noun",
     "Le nom de l’île",
-    "Pour écrire la dernière page, il faut trouver le nom des choses que tu as vues en chemin.",
+    "Pour écrire la page de l’île, il faut trouver le nom des choses que tu as vues en chemin.",
   ],
   [
     "present_er",
@@ -549,8 +549,8 @@ const raw = [
   ],
   [
     "reading",
-    "La dernière page",
-    "Le Grand Livre est complet. Lis la dernière page écrite pour toi : ton voyage devient histoire.",
+    "La cinquième page",
+    "La cinquième page est retrouvée. Lis l’histoire écrite pour toi : ton voyage continue.",
   ],
 ]
   .concat(moreRaw);
