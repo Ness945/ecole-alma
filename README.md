@@ -26,6 +26,8 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 ## Fonctionnalités présentes
 
+**Alma devient maîtresse (0.30)** : le compagnon montre une copie avec une erreur, l'enfant la trouve, fait le geste, explique, puis essaie seule si elle veut. Six leçons (soustraction avec échange, addition avec retenue, dizaines et unités, pluriel, accord de l'adjectif, présent en -er). Trois jours plus tard, un problème neuf sans méthode : réussi seule, le compagnon sait refaire le geste dans son village. Son carnet garde chaque méthode, et l'espace parent explique « Pourquoi Luna propose ça ? ». [Fonctionnement](docs/TEACHING.md). Démonstration à profil inventé : `node tools/essai.mjs demo`.
+
 **Compléments de programme (0.29)** : quarts d’heure, centimes (avec les prix à virgule au dernier palier) et imparfait, chacun en trois paliers. Les pluriels en -al/-aux deviennent une leçon facultative, jamais choisie d’office. [Choix et sources](docs/CURRICULUM.md).
 
 **Trois ateliers et un parcours plus simple (0.28)** : calcul posé en colonnes, atelier des problèmes avec schéma à compléter, petites histoires où il faut montrer la preuve dans le texte, fiches à imprimer avec corrigé séparé. « J’apprends » tient en une page, Luna propose une seule prochaine action, l’espace parent commence par un résumé. L’appareil garde seul une copie de secours par jour. [Ateliers](docs/ACTIVITIES.md), [apprentissage et sauvegarde](docs/LEARNING.md).

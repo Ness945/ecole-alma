@@ -38,6 +38,8 @@ Chaque appareil retient l'état commun du dernier échange (`academie.sync.memo.
 - Réponses, preuves, aventures et objets sont toujours réunis. Devoirs, poésie et thèmes imposés suivent la dernière décision du parent.
 - La même mission reprise ailleurs garde sa position la plus avancée ; terminée, elle ne revient pas.
 - Les deux appareils ont changé la même donnée : la sauvegarde la plus avancée l'emporte.
+- Ce que le compagnon a appris (`pal`) : toutes les méthodes sont réunies, une seule page par méthode. La leçon la plus récente donne l'exemple et la date. Une capacité confirmée sur un appareil le reste partout. Pour « Plus tard », la date la plus lointaine compte.
+- Un appareil resté en 0.27 ou 0.28 lit cette sauvegarde et garde `pal` sans l'afficher.
 - Premier échange, ou service réinitialisé : fusion prudente, la sauvegarde la plus avancée sert de base.
 
 Le NAS garde une copie par jour pendant 14 jours dans `academie-donnees/copies`.

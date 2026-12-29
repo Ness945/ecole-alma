@@ -18,4 +18,7 @@ Tout est calculé sur l'appareil à partir de la sauvegarde locale : rien n'est 
 - Détail des 8 dernières missions, défi par défi.
 - Impression / PDF, et note si aucun défi depuis 4 jours.
 
+## Pourquoi Luna propose ça ? (0.30)
+Une seule carte, dans le résumé : les faits comptés sur des exemples différents, ce qui a été réussi avec aide, écrit seule ou choisi parmi plusieurs réponses, le prochain contrôle, deux minutes à faire ensemble et un bouton « Reporter de trois jours ». Règles de décision : [TEACHING.md](TEACHING.md).
+
 Tests : `tests/followup.test.js`, `tests/followup-browser.mjs`.

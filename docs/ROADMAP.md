@@ -37,6 +37,7 @@ Seulement après consolidation locale : serveur de médiation, consentement pare
 ## Après la 0.28 : à trancher ou à compléter
 
 - Fait en 0.29 : quarts d'heure, centimes, imparfait, pluriels en -al/-aux facultatifs.
+- Fait en 0.30 : le compagnon à qui l'enfant enseigne, son carnet, ses capacités, la mémoire de Luna.
 - Trois indices de suite dans un mini-jeu ne laissent pas encore de trace dans le suivi parent.
 - Saisons (16 énoncés) et jours en anglais (14) restent les banques les plus courtes.
 - Essais sur matériel : voix de la dictée, impression des fiches, installation et reprise par le NAS.

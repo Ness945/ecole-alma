@@ -1,5 +1,13 @@
 # Vérification de la version initiale
 
+## Version 0.30
+
+397 tests unitaires et 34 parcours navigateur. Nouveaux : `tests/pal.test.js`, `pal-browser` et `demo-browser`.
+
+`pal.test.js` tire des centaines de copies par leçon et recalcule chaque réponse sans reprendre le code de l'application. `pal-browser` joue les six leçons avec de vrais boutons, puis trois jours et deux semaines d'absence (seule la date lue par la page est décalée), un rechargement en pleine leçon, un double-clic, le clavier seul, le hors ligne, un œuf, un compagnon couronné, un thème strict, l'export et l'import, et quatre tailles d'écran avec grand texte. `demo-browser` vérifie aussi qu'aucun raccourci de démonstration n'existe dans `frontend/`.
+
+Deux tests anciens ont changé d'attente (`evaluation`, `posed`) : 52 − 27 = 35 peut venir de deux erreurs différentes, le code le dit maintenant au lieu d'en choisir une.
+
 ## Version 0.29
 
 `tests/curriculum-next.test.js` recalcule chaque réponse sans reprendre le code de l'application : angles des deux aiguilles, total des pièces dessinées, monnaie rendue, tableaux d'imparfait. 369 tests unitaires au total. La liste des notions sans chapitre du Grand Livre passe de une à cinq : ajouter des chapitres décalerait ceux déjà numérotés dans les sauvegardes.
