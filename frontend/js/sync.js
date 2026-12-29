@@ -7,7 +7,8 @@ import { mergeImposed } from "./imposed.js";
 import { mergeDictation } from "./dictation.js";
 import { mergeOffscreen } from "./offscreen.js";
 import { mergePal } from "./luna-memory.js";
-import { mergeHamlet } from "./hamlet.js";
+import { forgive, mergeWorld } from "./world-data.js";
+import { settle } from "./world-map.js";
 import { validate } from "./core.js";
 
 export const SYNC_KEY = "academie.sync.v1";
@@ -70,7 +71,7 @@ export function slim(state) {
   const { history, skills, ...rest } = state;
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
-const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "tasks", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "tasks", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "world", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
 // Deux jardins cultivés chacun de son côté : le plus grand terrain, et chaque plante payée reste en terre.
 function bothGardens(local, remote, out) {
   const other = same(out.garden, local.garden) ? remote : local,
@@ -191,7 +192,11 @@ export function mergeStates(local, remote, base = null) {
   mergeDictation(out, newer, older);
   mergeOffscreen(out, newer, older);
   mergePal(out, newer, older);
-  mergeHamlet(out, newer, older, local, remote, base);
+  // Anciens achats de la carte : réunis, leur valeur est comptée une seule fois dans le porte-monnaie.
+  if (newer.hamlet || older.hamlet) out.hamlet = { on: {}, ...older.hamlet, ...newer.hamlet, owned: union(newer.hamlet?.owned, older.hamlet?.owned) };
+  mergeWorld(out, newer, older, base);
+  if (out.world) out.world.placed = settle(out.world.placed);
+  forgive(out);
   try {
     return validate(out);
   } catch {

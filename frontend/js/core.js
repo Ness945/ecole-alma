@@ -4,8 +4,10 @@ import { validImposed } from "./imposed.js";
 import { validDictation, validDictationLog } from "./dictation.js";
 import { validOffscreen } from "./offscreen.js";
 import { validActivity } from "./activities.js";
-import { skills, items } from "./content.js";
-import { defaultRpg, validRpg, defaultRoom, roomSlots, shop, castleNewSlots } from "./rpg.js";
+import { skills } from "./content.js";
+import { defaultRpg, cleanRpg } from "./rpg.js";
+import { cleanMap, OLD_OUTFITS, OLD_PETS, OLD_PLANTS, OLD_SIZES } from "./legacy-shop.js";
+import { cleanWorld, giftsOf } from "./world-data.js";
 import { extraSkills } from "./expansion.js";
 import { validMarket } from "./market.js";
 import { validWordGame } from './word-workshop.js';
@@ -13,7 +15,6 @@ import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
-import { cleanHamlet } from "./hamlet.js";
 import { adoptTasks } from "./tasks.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
@@ -24,14 +25,6 @@ export const dayKey = (now = Date.now()) => {
   const d = new Date(now);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-// Toutes les 5 missions terminées, un objet de chambre est offert (le moins cher pas encore possédé).
-export const ROOM_GIFT_EVERY = 5;
-// Le jardin s'agrandit par paliers de 4 parcelles, payés en pièces.
-export const GARDEN_SIZES = [8, 12, 16, 20, 24];
-export const EXPAND_COST = { 8: 15, 12: 25, 16: 35, 20: 50 };
-// Une plante peut fleurir (niveau 1) puis devenir magique (niveau 2).
-export const UPGRADE_COST = [10, 20];
-export const PLANT_LEVELS = ["Pousse", "Fleurie", "Magique"];
 export const dimensions = [
   "recognition",
   "manipulation",
@@ -54,8 +47,9 @@ export function fresh() {
     stars: 0,
     seeds: 0,
     inventory: [],
-    garden: Array(GARDEN_SIZES[0]).fill(null),
-    gardenLevels: Array(GARDEN_SIZES[0]).fill(0),
+    // Ancien potager : conservé vide pour rester lisible par un appareil en 0.32 (legacy-shop.js).
+    garden: Array(OLD_SIZES[0]).fill(null),
+    gardenLevels: Array(OLD_SIZES[0]).fill(0),
     outfit: null,
     pet: null,
     completed: [],
@@ -231,88 +225,6 @@ export function reward(state, session) {
   state.seeds += 2;
   state.rpg.coins += 10;
   if (session.mode === "daily") state.daily = { day: dayKey(), done: true };
-  if (state.completed.length % ROOM_GIFT_EVERY === 0) {
-    const gift = shop
-      .filter((i) => i.kind === "room" && !state.rpg.owned.includes(i.id))
-      .sort((a, b) => a.price - b.price)[0];
-    if (gift) {
-      state.rpg.owned.push(gift.id);
-      state.newRoomGift = gift.id;
-    }
-  }
-  const gifts = items.filter(
-    (i) => i.kind !== "garden" && !i.price && !state.inventory.includes(i.id),
-  );
-  const gift = gifts[0];
-  if (gift) state.inventory.push(gift.id);
-  const wearable =
-    gift?.id === "hat"
-      ? "head-hat"
-      : gift?.id === "crown"
-        ? "head-crown"
-        : null;
-  if (wearable && !state.rpg.owned.includes(wearable))
-    state.rpg.owned.push(wearable);
-  return gift?.id || true;
-}
-export function plant(state, id, slot) {
-  const item = items.find((i) => i.id === id && i.kind === "garden");
-  const coins = item?.coins || 0;
-  if (
-    !item ||
-    !Number.isInteger(slot) ||
-    slot < 0 ||
-    slot >= state.garden.length ||
-    state.garden[slot] ||
-    state.seeds < item.cost ||
-    state.rpg.coins < coins
-  )
-    return false;
-  state.seeds -= item.cost;
-  state.rpg.coins -= coins;
-  state.garden[slot] = id;
-  state.gardenLevels ??= Array(state.garden.length).fill(0);
-  state.gardenLevels[slot] = 0;
-  if (!state.inventory.includes(id)) state.inventory.push(id);
-  return true;
-}
-export const nextGardenSize = (state) =>
-  GARDEN_SIZES[GARDEN_SIZES.indexOf(state.garden.length) + 1] || null;
-export function expandGarden(state) {
-  const next = nextGardenSize(state),
-    cost = EXPAND_COST[state.garden.length];
-  if (!next || state.rpg.coins < cost) return false;
-  state.rpg.coins -= cost;
-  state.gardenLevels ??= Array(state.garden.length).fill(0);
-  while (state.garden.length < next) {
-    state.garden.push(null);
-    state.gardenLevels.push(0);
-  }
-  return true;
-}
-export const plantLevel = (state, slot) => state.gardenLevels?.[slot] ?? 0;
-export function upgradePlant(state, slot) {
-  const level = plantLevel(state, slot),
-    cost = UPGRADE_COST[level];
-  if (
-    !Number.isInteger(slot) ||
-    !state.garden[slot] ||
-    cost === undefined ||
-    state.rpg.coins < cost
-  )
-    return false;
-  state.rpg.coins -= cost;
-  state.gardenLevels ??= Array(state.garden.length).fill(0);
-  state.gardenLevels[slot] = level + 1;
-  return true;
-}
-// Adopter un compagnon avec des pièces (il rejoint l'inventaire, l'équiper reste libre).
-export function adopt(state, id) {
-  const pet = items.find((i) => i.id === id && i.kind === "pet" && i.price);
-  if (!pet || state.inventory.includes(id) || state.rpg.coins < pet.price)
-    return false;
-  state.rpg.coins -= pet.price;
-  state.inventory.push(id);
   return true;
 }
 // Avant la version 0.26, le petit détective et la commande de Rose comptaient comme « Comprendre une histoire ».
@@ -424,11 +336,8 @@ export function validate(raw) {
     raw.version = 2;
   }
   if (!validVillage(raw.village)) fail();
-  if (!validRpg(raw.rpg)) fail();
-  // Chambre : sauvegardes antérieures sans chambre.
-  for (const k of castleNewSlots) raw.rpg.castle[k] ??= null;
-  raw.rpg.room ??= defaultRoom();
-  for (const s of roomSlots) raw.rpg.room[s] ??= null;
+  raw.rpg = cleanRpg(raw.rpg);
+  if (!raw.rpg) fail();
   if (!validMarket(raw.market)) fail();
   if (!validWordGame(raw.wordGame)) fail();
   if (!validHomework(raw.homework)) fail();
@@ -442,9 +351,12 @@ export function validate(raw) {
   const pal = cleanPal(raw.pal);
   if (pal) raw.pal = pal;
   else delete raw.pal;
-  const hamlet = cleanHamlet(raw.hamlet);
-  if (hamlet) raw.hamlet = hamlet;
+  const map = cleanMap(raw.hamlet), world = cleanWorld(raw.world, giftsOf(raw));
+  if (map) raw.hamlet = map;
   else delete raw.hamlet;
+  if (world) raw.world = world;
+  else delete raw.world;
+  delete raw.newRoomGift;
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
   if (
@@ -453,7 +365,7 @@ export function validate(raw) {
   )
     fail();
   const base = fresh();
-  const ids = items.map((x) => x.id);
+  const ids = [...Object.keys(OLD_PLANTS), ...Object.keys(OLD_PETS), ...OLD_OUTFITS];
   const validEvidence = (e) =>
     e &&
     typeof e.correct === "boolean" &&
@@ -495,10 +407,10 @@ export function validate(raw) {
     fail();
   if (
     !Array.isArray(raw.garden) ||
-    !GARDEN_SIZES.includes(raw.garden.length) ||
+    !OLD_SIZES.includes(raw.garden.length) ||
     raw.garden.some(
       (x) =>
-        x !== null && !items.some((i) => i.id === x && i.kind === "garden"),
+        x !== null && !Object.hasOwn(OLD_PLANTS, x),
     )
   )
     fail();
@@ -563,21 +475,7 @@ export function validate(raw) {
     )
   )
     fail();
-  if (
-    raw.newRoomGift !== undefined &&
-    !shop.some((i) => i.id === raw.newRoomGift && i.kind === "room")
-  )
-    fail();
-  for (const [key, kind] of [
-    ["outfit", "outfit"],
-    ["pet", "pet"],
-  ])
-    if (
-      raw[key] !== null &&
-      (!raw.inventory.includes(raw[key]) ||
-        !items.some((i) => i.id === raw[key] && i.kind === kind))
-    )
-      fail();
+  if ((raw.outfit !== null && !(OLD_OUTFITS.includes(raw.outfit) && raw.inventory.includes(raw.outfit))) || (raw.pet !== null && !(Object.hasOwn(OLD_PETS, raw.pet) && raw.inventory.includes(raw.pet)))) fail();
   if (raw.session !== null && !validSession(raw, raw.session)) fail();
   // Mission rangée le temps d'une révision imposée : si elle n'est plus lisible, on la laisse partir.
   if (raw.parked !== undefined && (!raw.parked || !validSession(raw, raw.parked))) delete raw.parked;

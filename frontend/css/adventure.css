@@ -1,23 +1,4 @@
-.bridge-teaser {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  background: #e4ecdd;
-  border: 1px solid #cad8bd;
-  border-radius: 24px;
-  padding: 26px 30px;
-  margin-top: 24px;
-}
-.bridge-teaser h2 {
-  margin-bottom: 8px;
-}
-.bridge-teaser p {
-  margin: 0 0 8px;
-}
-.bridge-teaser .primary {
-  flex-shrink: 0;
-}
+
 .bridge-scene {
   display: block;
   width: 100%;
@@ -149,14 +130,6 @@
   margin-top: 20px;
 }
 @media (max-width: 650px), (pointer: coarse) and (max-width: 812px) {
-  .bridge-teaser {
-    display: block;
-    padding: 23px;
-  }
-  .bridge-teaser .primary {
-    width: 100%;
-    margin-top: 15px;
-  }
   .adventure-steps {
     grid-template-columns: 1fr;
   }

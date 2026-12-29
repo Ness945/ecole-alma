@@ -1,4 +1,4 @@
-import { skills, chapters, items } from "./content.js";
+import { skills, chapters } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
 import { hearPoem, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemReport, poemView, revealWord, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
@@ -47,15 +47,6 @@ import {
   missing,
   record,
   reward,
-  plant,
-  expandGarden,
-  upgradePlant,
-  plantLevel,
-  nextGardenSize,
-  adopt,
-  EXPAND_COST,
-  UPGRADE_COST,
-  PLANT_LEVELS,
   ready,
   mastered,
   evidence,
@@ -66,29 +57,16 @@ import {
 import { keepCopy, listCopies, readCopy } from "./backups.js";
 import { ENGLISH, exercise, check, nearCheck, diagnostic, explain, selectExercise } from "./exercises.js";
 import { exercise as legacyExercise } from "./exercises-v03.js";
-import {
-  shop,
-  itemArt,
-  purchase,
-  equip as equipRpg,
-  unequip as unequipRpg,
-  avatarSvg,
-  petIcon,
-  groupOf,
-  skins,
-  hairs,
-  styles,
-} from "./rpg.js";
 import { palBook, palTouch, resetPal } from "./pal-ui.js";
 import { postpone, settlePal } from "./luna-memory.js";
 import { learnHome, nextStep, subjectView } from "./learn.js";
 import { digest, digestPanel } from "./digest.js";
 import { storyTeaser } from "./story-ui.js";
-import { gardenHome } from "./garden-home.js";
-import { buy, mapView, placeById, toggle } from "./hamlet.js";
+import { gardenHome, places } from "./home.js";
+import { mountWorld, paintPortraits } from "./world-ui.js";
+import { wallet, seeds, world, newSeed } from "./world-data.js";
 import { needsScratch, syncScratch } from "./scratch.js";
-import { kingdomView, customizationView } from "./rpg-ui.js";
-import { realmAction, castleTouched, toggleWish, wishShop, currentWish, crownSrc, luna } from "./realm.js";
+import { crownSrc, luna } from "./realm.js";
 import {
   reviewQueue,
   dailyQueue,
@@ -100,7 +78,6 @@ import {
   giftNote,
   exportDue,
 } from "./extras.js";
-import { plantIcon } from "./plant-art.js";
 import { followupView } from "./followup.js";
 import { bilanView, bilanFinish, bilanTeaser, evaluationParentView, generalFinish, conjugationTeaser } from "./evaluation-ui.js";
 import { tierFor, batchById, recordAssessment, outcomeOf, weakQueue, mixQueue } from "./evaluation.js";
@@ -137,7 +114,6 @@ let state,
   route = "home",
   fatal = "",
   storageError = "",
-  picked = "flower",
   lessonId = null,
   parentUnlocked = false,
   parentTab = "today",
@@ -156,9 +132,7 @@ let state,
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
-  chapterId = null,
-  selectedPlot = null,
-  previewItem = null;
+  chapterId = null;
 try {
   state = load(localStorage);
   if (upgradeDiscovery(state)) save(localStorage, state);
@@ -280,7 +254,7 @@ function syncPanel() {
   const c = readConfig(localStorage);
   const body = c
     ? `<p>La reprise est <strong>active</strong>. <span data-sync-status role="status">${esc(syncStatus || (c.last ? "Dernier échange réussi : " + new Date(c.last).toLocaleString("fr-FR") + "." : ""))}</span></p><h3>Ajouter un autre appareil</h3><p>Envoyez-vous ce lien, puis ouvrez-le sur l’autre appareil. Il contient votre code famille : ne le partagez pas en dehors de la famille.</p><div class="row">${button("Copier le lien", "sync-link", "primary")}</div><p class="sub">Ou saisissez là-bas l’adresse <strong>${esc(c.url)}</strong> et le code famille <strong>${esc(c.code)}</strong>. Notez ce code : sans lui, la sauvegarde du service est illisible.</p><div class="row">${button("Synchroniser maintenant", "sync-now", "ghost")}${button("Désactiver sur cet appareil", "sync-off", "ghost")}</div>`
-    : `<p>Tout ce que fait votre enfant se retrouve sur ses autres appareils : missions, poésie, devoirs, thèmes imposés, cahier, royaume et réglages. La sauvegarde est <strong>chiffrée sur l’appareil</strong> avant d’être envoyée sur votre NAS.</p><label>Adresse du service<input id="sync-url" type="text" inputmode="url" placeholder="http://192.168.1.20/academie-sync.php" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Code famille<input id="sync-code" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"></label><p class="sub">Premier appareil : appuyez sur « Créer un code » et notez-le. Autres appareils : saisissez le même code. Si le navigateur demande l’accès au réseau local, choisissez « Autoriser ».</p><div class="row">${button("Créer un code", "sync-gen", "ghost")}${button("Activer", "sync-on")}</div>`;
+    : `<p>Tout ce que fait votre enfant se retrouve sur ses autres appareils : missions, poésie, devoirs, thèmes imposés, cahier, maison, jardin et réglages. La sauvegarde est <strong>chiffrée sur l’appareil</strong> avant d’être envoyée sur votre NAS.</p><label>Adresse du service<input id="sync-url" type="text" inputmode="url" placeholder="http://192.168.1.20/academie-sync.php" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Code famille<input id="sync-code" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"></label><p class="sub">Premier appareil : appuyez sur « Créer un code » et notez-le. Autres appareils : saisissez le même code. Si le navigateur demande l’accès au réseau local, choisissez « Autoriser ».</p><div class="row">${button("Créer un code", "sync-gen", "ghost")}${button("Activer", "sync-on")}</div>`;
   return `<section class="panel settings"><p class="eyebrow">Plusieurs appareils</p><h2>Reprendre sur un autre appareil</h2>${body}</section>`;
 }
 function persist() {
@@ -356,7 +330,7 @@ voices();
 window.speechSynthesis?.addEventListener?.("voiceschanged", () => dictation && hasVoice(voices()) === false && voiceMissing(dictation));
 // Retour d'une page vers la porte de l'accueil qui y mène.
 const DOOR = {
-  ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "pal-book", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
+  ...Object.fromEntries(["album", "village", "pal", "story", "science"].map((r) => [r, "adventures"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
   ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject", "task"].map((r) => [r, "missions"])),
   "poem-game": "poem",
@@ -370,10 +344,10 @@ const DOOR = {
 function homeHeader() {
   return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
 }
-const resources = () => `<div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${state.rpg.coins}</span><span title="Graines du jardin">🌱 ${state.seeds}</span></div>`;
+const resources = () => `<div class="resources"><span title="Étoiles de progression">⭐ ${state.stars}</span><span title="Pièces à dépenser">🪙 ${wallet(state)}</span><span title="Graines à planter">🌱 ${seeds(state)}</span></div>`;
 function header() {
   if (atHome()) return homeHeader();
-  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour au royaume"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}${resources()}<button data-action="avatar" class="header-girl" aria-label="Mon aventurière">${avatarSvg(state.rpg)}</button></div></header>`;
+  return `<header class="topbar"><button class="brand quiet" data-action="home" aria-label="Retour à l’accueil"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></button><div class="top-actions">${screenButton()}${resources()}${locked() ? "" : '<button data-action="world" class="header-girl" aria-label="Aller chez moi"><canvas data-portrait width="120" height="120"></canvas></button>'}</div></header>`;
 }
 // Pages qui dessinent leur propre titre : même flèche de retour qu'ailleurs.
 const backTo = (to, html) => html.replace(/(<main[^>]*>)/, `$1<div class="page-head">${button("←", to, "quiet", 'aria-label="Revenir"')}</div>`);
@@ -383,8 +357,8 @@ function footer() {
 function page(title, body) {
   return `<main class="page"><div class="page-head">${button("←", route === "activity" && activityGame ? "act-menu" : route === "lesson" && !locked() ? "subject" : DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"${route === "lesson" ? ` data-subject="${skills.find((x) => x.id === lessonId)?.subject}"` : ""}`)}<h1>${title}</h1></div>${body}</main>`;
 }
-import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
-import { coach, mountCoach, mountRoom } from "./manipulation.js";
+import { milestone, townAction, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
+import { coach, mountCoach } from "./manipulation.js";
 
 const locked = () => !fatal && blocking(state).length > 0;
 // Ce qui reste ouvert pendant une révision imposée : l'accueil, la révision, ses leçons et l'espace parent.
@@ -448,8 +422,9 @@ function startImposed() {
   start("normal", null, 5, queue, true);
 }
 const home = () => gardenHome(state, locked(), nextStep(state));
-const kingdom = () => page("Mon royaume", kingdomView(state, townLinks(state)));
-const adventures = () => page("Mon aventure", storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
+const adventures = () => page("Mon aventure", places(state) + storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
+// Les anciens écrans de décoration (château, chambre, potager, carte, boutique, souhaits) mènent tous au nouveau lieu.
+const MOVED = new Set(["kingdom", "castle", "room", "rooms", "garden", "avatar", "collection", "wish-shop", "legacy-outfits", "map"]);
 function questionOptions(s) {
   return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general", oldBank: s.questionBank !== 28 };
 }
@@ -483,10 +458,6 @@ function current() {
   }
   return exercise(id, s.questionSeed, state.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, questionOptions(s));
 }
-function bridgeTeaser() {
-  const n = bridgeCount(state);
-  return `<section class="bridge-teaser"><div><p class="eyebrow">Une histoire à construire · ${n}/3 parties du pont</p><h2>${n === 3 ? "La clairière est ouverte !" : "Le pont des petits pouvoirs"}</h2><p>${n === 3 ? "Un renard t’attend de l’autre côté." : "Le castor a besoin de toi. Trois petites aventures pour rejoindre la clairière."}</p></div>${button(n === 3 ? "Traverser le pont →" : "Partir avec Luna →", n === 3 ? "clearing" : "bridge", "primary")}</section>`;
-}
 function bridge() {
   const n = nextStage(state),
     count = bridgeCount(state),
@@ -501,7 +472,7 @@ function clearing() {
   if (bridgeCount(state) < 3) return bridge();
   return page(
     "La clairière des histoires",
-    `<section class="clearing-scene"><span>🌲</span><span>🦊</span><span>🌳</span><h2>Tu as trouvé mon petit refuge !</h2></section><article class="panel"><p class="eyebrow">Un nouveau lieu dans ton royaume</p><h2>Le renard et les trois passages</h2><p class="passage">Le renard attendait près de la rivière. « Je voyais le château, mais je ne pouvais pas le rejoindre. »<br>Luna lui montre le pont : « Nous avons compté, cherché les mots et essayé encore. »<br>Le renard pose une petite graine dans sa main. « Alors, plantons une histoire ensemble. »</p>${button("🔊 Écouter l’histoire", "clearing-audio")} ${button("Retrouver mon jardin", "garden", "primary")}</article>`,
+    `<section class="clearing-scene"><span>🌲</span><span>🦊</span><span>🌳</span><h2>Tu as trouvé mon petit refuge !</h2></section><article class="panel"><p class="eyebrow">Un nouveau lieu dans ton aventure</p><h2>Le renard et les trois passages</h2><p class="passage">Le renard attendait près de la rivière. « Je voyais le château, mais je ne pouvais pas le rejoindre. »<br>Luna lui montre le pont : « Nous avons compté, cherché les mots et essayé encore. »<br>Le renard pose une petite graine dans sa main. « Alors, plantons une histoire ensemble. »</p>${button("🔊 Écouter l’histoire", "clearing-audio")} ${button("Retrouver mon jardin", "world", "primary")}</article>`,
   );
 }
 function start(mode = "normal", id = null, count = 5, forced = null, imposed = false) {
@@ -550,7 +521,6 @@ function start(mode = "normal", id = null, count = 5, forced = null, imposed = f
   go("mission");
 }
 let albumNew = [];
-let castleTime = "auto";
 function album() {
   const got = earnedStickers(state);
   return page(
@@ -892,7 +862,7 @@ function next() {
 }
 function imposedFinish() {
   const left = pending(state), open = left.length && !locked();
-  return `<section class="panel celebration"><div class="emoji">${open ? "🌸" : left.length ? "🌱" : "🏆"}</div><h2>${open ? "Ta part du jour est faite !" : left.length ? "Tu avances bien !" : "Révision validée !"}</h2><p>${open ? "Bravo, tout ton royaume est ouvert pour aujourd’hui." : left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout ton royaume est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", open ? "secondary" : "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length && !open ? "secondary" : "primary")}</p></section>`;
+  return `<section class="panel celebration"><div class="emoji">${open ? "🌸" : left.length ? "🌱" : "🏆"}</div><h2>${open ? "Ta part du jour est faite !" : left.length ? "Tu avances bien !" : "Révision validée !"}</h2><p>${open ? "Bravo, tout est ouvert pour aujourd’hui." : left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", open ? "secondary" : "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length && !open ? "secondary" : "primary")}</p></section>`;
 }
 function finish() {
   if (state.session.mode === "general") return page("Bilan général terminé !", generalFinish(state));
@@ -908,113 +878,7 @@ function finish() {
   }
   return page(
     "Une aventure de plus !",
-    state.session.imposed ? imposedFinish() : state.session.mode === "daily" ? `<section class="panel celebration"><div class="emoji">☀️</div><h2>Échauffement terminé !</h2><p>Ta mémoire est bien réveillée.</p><p>⭐ 3 étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${button("Continuer avec ma mission →", "daily-next", "primary")} ${button("Retour au menu principal", "finish-home", "secondary")}</p></section>` : `<section class="panel celebration"><div class="emoji">🌟</div><h2>Ton royaume a grandi.</h2><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
-  );
-}
-function garden() {
-  const size = state.garden.length,
-    next = nextGardenSize(state),
-    cost = EXPAND_COST[size],
-    sel = selectedPlot !== null && state.garden[selectedPlot] ? selectedPlot : null,
-    seedItems = items.filter((i) => i.kind === "garden" && !i.coins),
-    coinItems = items.filter((i) => i.kind === "garden" && i.coins);
-  const tile = (i, price) =>
-    button(
-      `<span class="emoji">${plantIcon(i.id) || i.icon}</span><span>${i.name}<br><small>${price}</small></span>`,
-      "pick",
-      picked === i.id ? "selected" : "",
-      `data-id="${i.id}" aria-pressed="${picked === i.id}"`,
-    );
-  const plots = state.garden
-    .map((id, i) => {
-      if (!id)
-        return button("＋", "plant", "", `data-slot="${i}" aria-label="Parcelle libre ${i + 1}"`);
-      const lv = plantLevel(state, i);
-      return button(
-        `<span class="plant plant-lv${lv}">${plantIcon(id) || item(id).icon}</span>${lv ? `<i class="plant-star" aria-hidden="true">${lv === 2 ? "🌟" : "✨"}</i>` : ""}`,
-        "plot-select",
-        `plot lv${lv} ${sel === i ? "selected" : ""}`,
-        `data-slot="${i}" aria-label="${item(id).name}, ${PLANT_LEVELS[lv].toLowerCase()}" aria-pressed="${sel === i}"`,
-      );
-    })
-    .join("");
-  let care = "";
-  if (sel !== null) {
-    const lv = plantLevel(state, sel),
-      up = UPGRADE_COST[lv];
-    care = `<section class="panel plant-care"><h2>${plantIcon(state.garden[sel]) || item(state.garden[sel]).icon} ${item(state.garden[sel]).name}</h2><p>${PLANT_LEVELS[lv]} · ${lv === 0 ? "elle peut fleurir" : lv === 1 ? "elle peut devenir magique" : "elle brille de mille feux"}</p>${up !== undefined ? button(state.rpg.coins >= up ? `${lv === 0 ? "Faire fleurir" : "Rendre magique"} · ${up} 🪙` : `Il manque ${up - state.rpg.coins} pièces`, "plant-upgrade", "primary", `data-slot="${sel}" ${state.rpg.coins < up ? "disabled" : ""}`) : '<p class="muted">Cette plante a atteint sa plus belle forme.</p>'} ${button("Fermer", "plot-close", "quiet small")}</section>`;
-  }
-  return page(
-    "Mon jardin magique",
-    `<p class="sub">Touche une parcelle libre pour planter. Touche une plante pour la faire fleurir. Rien ne disparaît pendant tes pauses.</p><div class="garden-layout"><div><div class="plots" data-plots="${size}">${plots}</div>${state.pet ? `<div class="garden-pet">${petIcon(state.pet, "Ton compagnon se promène dans le jardin")}</div>` : ""}</div><div class="garden-side">${care}<section class="panel"><h2>Une graine, une découverte.</h2><p>🌱 ${state.seeds} graines dans ta poche · 🪙 ${state.rpg.coins} pièces</p><div class="shop">${seedItems.map((i) => tile(i, `🌱 ${i.cost} graine${i.cost > 1 ? "s" : ""}`)).join("")}</div></section><section class="panel"><h2>Les plantes rares</h2><p class="sub">Elles s’achètent avec des pièces.</p><div class="shop rare">${coinItems.map((i) => tile(i, `🪙 ${i.coins} pièces`)).join("")}</div></section><section class="panel garden-expand"><h2>Agrandir mon jardin</h2><p>${size} parcelles${next ? ` · +${next - size} parcelles possibles` : " · la taille maximale est atteinte"}</p>${next ? button(state.rpg.coins >= cost ? `Agrandir · ${cost} 🪙` : `Il manque ${cost - state.rpg.coins} pièces`, "garden-expand", "primary", state.rpg.coins < cost ? "disabled" : "") : ""}</section></div></div>`,
-  );
-}
-function castleRooms() {
-  return page(
-    "Mon château",
-    `<div class="panel"><h2>Chaque aventure ouvre une porte.</h2><p>Le château garde les souvenirs de tes découvertes.</p></div><div class="collection">${[
-      ["🛏️", "Ma chambre", -1],
-      ["📚", "Bibliothèque", 0],
-      ["👗", "Dressing", 1],
-      ["🏆", "Salle des trésors", 3],
-      ["🔭", "Observatoire", 6],
-    ]
-      .map(
-        ([icon, name, n]) =>
-          `<div class="collect-item ${state.completed.length < n ? "locked" : ""}"><span class="emoji">${icon}</span><h3>${name}</h3>${state.completed.length >= n ? button("Entrer", name === "Ma chambre" ? "room" : name === "Dressing" ? "avatar" : name === "Salle des trésors" ? "collection" : name === "Observatoire" ? "science" : "story", "small") : `<p>Après ${n} aventures</p>`}</div>`,
-      )
-      .join("")}</div>`,
-  );
-}
-function legacyOutfits() {
-  return page(
-    "Mon personnage",
-    `<div class="avatar-preview legacy-avatar">${avatarSvg(state.rpg, "Ton personnage et son compagnon", { pet: state.pet })}</div><div class="collection">${items
-      .filter((i) => i.kind !== "garden" && !i.price)
-      .map(
-        (i) =>
-          `<div class="collect-item">${i.kind === "pet" ? `<span class="emoji pet-emoji">${petIcon(i.id)}</span>` : `<span class="emoji">${i.icon}</span>`}<h3>${i.name}</h3>${state.inventory.includes(i.id) ? button(i.kind === "pet" ? (state.pet === i.id ? "✓ Équipé" : "Équiper") : (state.rpg.equipped.head === ({ hat: "head-hat", crown: "head-crown" })[i.id] ? "✓ Équipé" : "Équiper"), "equip", "small", `data-id="${i.id}"`) : '<p class="sub">À découvrir dans une aventure</p>'}</div>`,
-      )
-      .join("")}</div>`,
-  );
-}
-const openShelf = {};
-function castle() {
-  return page(
-    "Mon château",
-    customizationView(state, "castle", previewItem, { time: castleTime, shelf: openShelf.castle }) +
-      `<p>${button("Entrer dans les pièces du château", "rooms", "secondary")}</p>`,
-  );
-}
-function room() {
-  return page("Ma chambre", customizationView(state, "room", previewItem, { shelf: openShelf.room }));
-}
-function avatar() {
-  return page(
-    "Ma princesse",
-    customizationView(state, "avatar", previewItem, { shelf: openShelf.avatar }) +
-      `<p>${button("Mes compagnons et cadeaux de mission", "legacy-outfits", "secondary")}</p>`,
-  );
-}
-function collection() {
-  return page(
-    "Mes trésors",
-    `<p>Les souvenirs de tes aventures et les objets que tu as choisis.</p><h2>Ma boutique personnelle</h2>${
-      [["avatar", "Pour ma princesse"], ["castle", "Pour mon château"], ["room", "Pour ma chambre"]].map(([kind, title]) => {
-        const mine = shop.filter((i) => i.kind === kind && state.rpg.owned.includes(i.id));
-        return !mine.length ? "" : `<details class="shop-group" ${mine.length <= 6 ? "open" : ""}><summary><span>${title}</span><small>${mine.length} objet${mine.length > 1 ? "s" : ""}</small></summary><div class="shop-grid">${mine
-        .map((i) => {
-          return button(
-            `<span class="shop-item-art">${itemArt(i.id)}</span><strong>${i.name}</strong><small>Voir et équiper</small>`,
-            "owned-item",
-            "shop-tile",
-            `data-id="${i.id}"`,
-          );
-        })
-        .join("")}</div></details>`;
-      }).join("") ||
-      '<p class="muted">Tes premiers objets t’attendent au fil des missions.</p>'
-    }<h2 class="shop-heading">Mon jardin et mes compagnons</h2><div class="collection">${items.map((i) => `<div class="collect-item ${state.inventory.includes(i.id) ? "" : "locked"}"><span class="emoji">${state.inventory.includes(i.id) ? (i.kind === "garden" && plantIcon(i.id)) || i.icon : "◇"}</span><h3>${i.name}</h3><p class="sub">${state.inventory.includes(i.id) ? "Dans ta collection" : "À découvrir"}</p></div>`).join("")}</div>`,
+    state.session.imposed ? imposedFinish() : state.session.mode === "daily" ? `<section class="panel celebration"><div class="emoji">☀️</div><h2>Échauffement terminé !</h2><p>Ta mémoire est bien réveillée.</p><p>⭐ 3 étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${button("Continuer avec ma mission →", "daily-next", "primary")} ${button("Retour au menu principal", "finish-home", "secondary")}</p></section>` : `<section class="panel celebration"><div class="emoji">🌟</div><h2>Bravo, mission accomplie !</h2><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
   );
 }
 function adventureReport() {
@@ -1124,13 +988,15 @@ function heldButton() {
   return "button" + Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}="${CSS.escape(v)}"]`).join("");
 }
 function render() {
-  if (["home", "missions", "discover", "kingdom", "adventures"].includes(route)) unpark();
+  if (MOVED.has(route)) route = "world";
+  if (["home", "missions", "discover", "world", "adventures"].includes(route)) unpark();
   if (locked() && !allowedWhileLocked()) {
     route = "imposed";
     toast("Termine d’abord ta révision, et tout s’ouvrira.");
   }
   document.body.classList.toggle("no-motion", !state.settings.motion);
   document.body.classList.toggle("at-home", atHome());
+  document.body.classList.toggle("in-world", route === "world" && !fatal);
   document.body.classList.toggle("text-large", state.settings.textSize === "large");
   let body;
   if (fatal) {
@@ -1144,10 +1010,7 @@ function render() {
         home,
         link: linkPage,
         imposed: () => (pending(state).length ? page("Ma révision", imposedChildView(state)) : home()),
-        kingdom,
-        map: () => page("Ma carte", mapView(state, mapPlace, mapTry)),
         adventures,
-        "wish-shop": () => page("Mon souhait", wishShop(state)),
         village: () => page("Mon village", townView(state)),
         pal: () => page("Mon compagnon", petView(state)),
         "pal-book": () => page("Ce que tu m’as appris", palBook(state)),
@@ -1170,8 +1033,7 @@ function render() {
         missions: discover,
         subject: () => page(selectedSubject, subjectView(state, selectedSubject)),
         bilan: bilanPage,
-        rooms: castleRooms,
-        "legacy-outfits": legacyOutfits,
+        world: () => '<main class="world-page"><h1 class="sr-only">Chez Alma, ma maison et mon jardin</h1></main>',
         bridge,
         clearing,
         book: bookPage,
@@ -1179,12 +1041,7 @@ function render() {
         discover,
         lesson,
         mission,
-        garden,
         album,
-        castle,
-        room,
-        avatar,
-        collection,
         parent,
         story: () =>
           page(
@@ -1206,8 +1063,8 @@ function render() {
   foldParent();
   if (held) app.querySelector(held)?.focus({ preventScroll: true });
   mountCoach(app);
-  mountRoom(app,state,persist);
-  upgradeCastles();
+  mountWorld(worldCtx, fatal ? null : route === "world" ? "play" : atHome() ? "home" : null);
+  paintPortraits(app, state);
   syncScratch(app, scratchFill);
 }
 // L'énoncé que le brouillon accompagne, seulement quand il y a vraiment un calcul.
@@ -1252,20 +1109,7 @@ const FOLD_TITLES = {
   "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
   "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
-// Château 3D : chargé à la demande ; sans WebGL (ou en cas d'erreur) le dessin SVG de secours reste affiché.
-async function upgradeCastles() {
-  if (!document.querySelector(".castle3d")) return;
-  try {
-    const m = await import("./castle-3d.js");
-    if (!m.castle3dSupported()) return;
-    const host = document.querySelector(".castle3d");
-    if (!host) return;
-    const castle = JSON.parse(host.dataset.castle || "{}");
-    m.mountCastle3d(host, { castle }, { time: host.dataset.time || undefined, motion: state.settings.motion });
-  } catch (e) {
-    console.warn("Château 3D indisponible, dessin de secours conservé", e);
-  }
-}
+const worldCtx = { state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text) };
 function newDictationGame() {
   dictation = newDictation(state, Math.random, canSay());
   if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
@@ -1331,10 +1175,6 @@ function discoveryCtx() {
   };
 }
 function go(to) {
-  if (state.newRoomGift && route === "mission") {
-    delete state.newRoomGift;
-    persist();
-  }
   if (!["parent", "worksheet", "discovery-parent"].includes(to)) parentUnlocked = false;
   // Quitter une leçon déjà finie ne laisse rien en pause.
   const lesson = activities[activityId];
@@ -1367,37 +1207,6 @@ window.addEventListener("popstate", () => {
   up ? up.click() : go("home");
   guardBack();
 });
-// La carte : choisir un lieu, essayer un objet, l'acheter, le mettre ou le ranger.
-let mapPlace = "", mapTry = "";
-function mapDo(name, data) {
-  if (locked()) return go("imposed");
-  if (name === "open" || name === "place") {
-    if (name === "place" && !placeById(data.place)) return;
-    mapPlace = name === "place" ? data.place : "";
-    mapTry = "";
-    if (route !== "map") return go("map");
-    render();
-    return app.querySelector(".map-panel")?.scrollIntoView({ block: "nearest" });
-  }
-  if (route !== "map") return;
-  if (name === "all") mapPlace = mapTry = "";
-  if (name === "cancel") mapTry = "";
-  if (name === "item") {
-    if (toggle(state, data.id)) {
-      mapTry = "";
-      persist();
-    } else mapTry = mapTry === data.id ? "" : data.id;
-  }
-  if (name === "buy") {
-    if (!buy(state, data.id)) return toast("Il manque quelques pièces. Tu les gagneras dans tes missions.");
-    mapTry = "";
-    persist();
-  }
-  render();
-  // En portrait, les objets sont sous la carte : on la remontre pour voir l'essai.
-  if (["item", "buy"].includes(name)) reveal(app.querySelector(".map-frame"));
-  if (name === "buy") celebrate(false);
-}
 function sheetDo(action, data) {
   if (!parentUnlocked) return;
   const r = worksheetAct(state, action, data);
@@ -1445,16 +1254,7 @@ function celebrate(final) {
   setTimeout(() => burst.remove(), 2400);
 }
 
-app.addEventListener("castle-touched", () => castleTouched(state));
 app.addEventListener("click", (e) => {
-  if (e.target.closest(".castle3d:not(.ready) .castle-art")) {
-    castleTouched(state);
-    return;
-  }
-  if (e.target.closest(".dressing-stage > .girl-avatar")) {
-    app.querySelector('[data-action="realm-wave"]')?.click();
-    return;
-  }
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
@@ -1463,15 +1263,6 @@ app.addEventListener("click", (e) => {
     // Les jeux du village redessinent leur cadre sans repasser par « render ».
     if (!app.querySelector(".scratch-open-button")) syncScratch(app, scratchFill);
     return;
-  }
-  if (a.startsWith("map-")) return mapDo(a.slice(4), b.dataset);
-  if (a === "iris") {
-    state.rpg.look.iris=Number(b.dataset.iris);
-    persist();render();return;
-  }
-  if (a === "room-reset") {
-    delete state.rpg.layout;
-    persist();render();return;
   }
   if (a === "fullscreen") {
     const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -1489,22 +1280,7 @@ app.addEventListener("click", (e) => {
     field.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
-  if (a.startsWith("realm-")) return realmAction(b, state, render, speak);
-  if (a === "wish-shop") return go("wish-shop");
-  if (a === "wish-preview") {
-    const wish = currentWish(state);
-    if (!wish) return go("wish-shop");
-    previewItem = wish.id;
-    return go(wish.kind);
-  }
-  if (a === "wish-toggle") {
-    toggleWish(state, b.dataset.id);
-    persist();
-    render();
-    app.querySelector(".wish-button")?.focus({ preventScroll: true });
-    toast(currentWish(state) ? "Ton souhait t’attend dans « Mon royaume » !" : "Tu peux choisir un autre souhait.");
-    return;
-  }
+  if (a === "realm-talk") return speak(app.querySelector(".garden-say").textContent);
   if (["notebook-start", "notebook-all", "homework-start", "revise-start"].includes(a)) {
     if (state.session && state.session.index < state.session.queue.length) {
       toast("Tu as une mission en cours. Termine-la d’abord, puis reviens ici.");
@@ -1822,12 +1598,6 @@ app.addEventListener("click", (e) => {
       );
       return;
     }
-    if (a === "market-equip") {
-      equipRpg(state, "bag-adventure");
-      persist();
-      go("avatar");
-      return;
-    }
     if (a === "market-replay" && m.stage === 4) {
       state.market = newMarket();
       persist();
@@ -1884,14 +1654,12 @@ app.addEventListener("click", (e) => {
           queue: Array(3).fill(marketStages[finished].skill),
         });
       }
-      if (m.stage === 4 && !state.rpg.owned.includes("bag-adventure"))
-        state.rpg.owned.push("bag-adventure");
     }
     persist();
     render();
     return;
   }
-  if (["missions", "kingdom", "adventures", "poem", "play", "teacher", "notebook", "rooms", "legacy-outfits"].includes(a)) {
+  if (MOVED.has(a) || ["missions", "world", "adventures", "poem", "play", "teacher", "notebook"].includes(a)) {
     go(a);
     return;
   }
@@ -1940,78 +1708,6 @@ app.addEventListener("click", (e) => {
           : ENGLISH.animals.map((x) => x[0]).join(", "),
       "en-GB",
     );
-    return;
-  }
-  if (a === "owned-item") {
-    const i = shop.find((i) => i.id === b.dataset.id);
-    if (i) {
-      previewItem = i.id;
-      go(i.kind === "avatar" ? "avatar" : i.kind === "room" ? "room" : "castle");
-    }
-    return;
-  }
-  if (a === "rpg-preview") {
-    previewItem = b.dataset.id;
-    const piece = shop.find((i) => i.id === previewItem);
-    if (piece) openShelf[piece.kind] = piece.slot;
-    else openShelf.avatar = "pet";
-    render();
-    document.querySelector(".studio")?.scrollIntoView({ block: "start" });
-    return;
-  }
-  if (a === "preview-clear") {
-    previewItem = null;
-    render();
-    return;
-  }
-  if (a === "rpg-buy") {
-    if (purchase(state, b.dataset.id)) {
-      persist();
-      render();
-      toast("Cet objet est à toi ! Tu peux maintenant l’équiper.");
-    } else toast("Cet achat n’est pas possible. Tes pièces sont conservées.");
-    return;
-  }
-  if (a === "rpg-equip") {
-    if (equipRpg(state, b.dataset.id)) {
-      persist();
-      previewItem = null;
-      render();
-      toast("Équipé ! Retrouve-le aussi dans ton royaume.");
-    }
-    return;
-  }
-  if (a === "look") {
-    const part = b.dataset.part,
-      n = Number(b.dataset.index);
-    const valid =
-      part === "skin" ? skins.some((_, i) => i === n)
-      : part === "hair" ? Number.isInteger(n) && n >= 0 && n < hairs.length
-      : part === "style" ? styles.some((st) => st.id === n)
-      : false;
-    if (valid) {
-      state.rpg.look[part] = n;
-      persist();
-      render();
-    }
-    return;
-  }
-  if (a === "rpg-unequip") {
-    if (unequipRpg(state, b.dataset.id)) {
-      persist();
-      previewItem = null;
-      render();
-      toast("Objet retiré. Il reste dans ta collection.");
-    }
-    return;
-  }
-  if (a === "rpg-reset") {
-    const group = groupOf(b.dataset.kind);
-    for (const slot of Object.keys(state.rpg[group] || {}))
-      state.rpg[group][slot] = null;
-    previewItem = null;
-    persist();
-    render();
     return;
   }
   if (a === "park-session") {
@@ -2081,18 +1777,12 @@ app.addEventListener("click", (e) => {
   if (
     [
       "home",
-      "garden",
-      "castle",
-      "room",
-      "avatar",
-      "collection",
       "discover",
       "story",
       "science",
       "bilan",
     ].includes(a)
   ) {
-    if (["avatar", "castle", "room"].includes(a)) previewItem = null;
     go(a);
     return;
   }
@@ -2144,11 +1834,6 @@ app.addEventListener("click", (e) => {
     if (state.session && state.session.index < state.session.queue.length) return go("mission");
     state.session = null;
     start("mix");
-    return;
-  }
-  if (a === "castle-time") {
-    if (["auto", "day", "dusk", "night"].includes(b.dataset.time)) castleTime = b.dataset.time;
-    render();
     return;
   }
   if (a === "album") {
@@ -2288,12 +1973,6 @@ app.addEventListener("click", (e) => {
     answer(state.session.order.map((i) => current().words[i]).join(" "));
     return;
   }
-  if (a === "gift-room") {
-    state.session = null;
-    persist();
-    go("room");
-    return;
-  }
   if (a === "finish-home") {
     state.session = null;
     persist();
@@ -2303,80 +1982,7 @@ app.addEventListener("click", (e) => {
   if (a === "finish") {
     state.session = null;
     persist();
-    go("garden");
-    return;
-  }
-  if (a === "pick") {
-    picked = b.dataset.id;
-    render();
-    return;
-  }
-  if (a === "plant") {
-    const slot = Number(b.dataset.slot),
-      it = item(picked);
-    if (plant(state, picked, slot)) {
-      persist();
-      render();
-      toast("Une nouvelle pousse dans ton jardin !");
-    } else if (it && state.seeds < it.cost)
-      toast(
-        `Il te manque ${it.cost - state.seeds} graine${it.cost - state.seeds > 1 ? "s" : ""}. Tu les gagnes dans une mission.`,
-      );
-    else if (it?.coins && state.rpg.coins < it.coins)
-      toast(`Il te manque ${it.coins - state.rpg.coins} pièces pour cette plante.`);
-    else toast("Choisis une plante, puis une parcelle libre.");
-    return;
-  }
-  if (a === "plot-select") {
-    selectedPlot = Number(b.dataset.slot);
-    render();
-    return;
-  }
-  if (a === "plot-close") {
-    selectedPlot = null;
-    render();
-    return;
-  }
-  if (a === "plant-upgrade") {
-    if (upgradePlant(state, Number(b.dataset.slot))) {
-      persist();
-      render();
-      toast("Ta plante a grandi : elle est encore plus belle !");
-    } else toast("Il manque quelques pièces pour cette amélioration.");
-    return;
-  }
-  if (a === "garden-expand") {
-    if (expandGarden(state)) {
-      persist();
-      render();
-      toast("Ton jardin s’agrandit : de nouvelles parcelles t’attendent !");
-    } else toast("Il manque quelques pièces pour agrandir le jardin.");
-    return;
-  }
-  if (a === "pet-adopt") {
-    if (adopt(state, b.dataset.id)) {
-      state.pet = b.dataset.id;
-      persist();
-      render();
-      toast("Un nouveau compagnon te suit désormais !");
-    } else toast("Il manque quelques pièces pour adopter ce compagnon.");
-    return;
-  }
-  if (a === "pet-equip") {
-    if (state.inventory.includes(b.dataset.id)) {
-      state.pet = b.dataset.id;
-      persist();
-      render();
-    }
-    return;
-  }
-  if (a === "pet-unequip") {
-    if (state.pet === b.dataset.id) {
-      state.pet = null;
-      persist();
-      render();
-      toast("Ton compagnon se repose. Il reste dans ta collection.");
-    }
+    go("world");
     return;
   }
   if (a === "practice") {
@@ -2444,21 +2050,6 @@ app.addEventListener("click", (e) => {
     );
     persist();
     go("mission");
-    return;
-  }
-  if (a === "equip") {
-    const i = item(b.dataset.id);
-    if (state.inventory.includes(i.id)) {
-      state[i.kind === "pet" ? "pet" : "outfit"] = i.id;
-      const wearable =
-        i.id === "hat" ? "head-hat" : i.id === "crown" ? "head-crown" : null;
-      if (wearable) {
-        if (!state.rpg.owned.includes(wearable)) state.rpg.owned.push(wearable);
-        equipRpg(state, wearable);
-      }
-      persist();
-      render();
-    }
     return;
   }
   if (a === "export") {

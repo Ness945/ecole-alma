@@ -1,7 +1,8 @@
 // Rappel de Luna, défi du jour, album d'autocollants, bilan de la semaine, rappel de sauvegarde.
 // Logique pure (aucun accès au DOM) : tout est calculé à partir de la sauvegarde locale.
-import { skills, items } from "./content.js";
-import { shop } from "./rpg.js";
+import { skills } from "./content.js";
+import { newSeed, isPlaced, itemOf } from "./world-data.js";
+import { OLD_PETS } from "./legacy-shop.js";
 import { DAY, dayKey, plan, mastered } from "./core.js";
 
 // ───────── Rappel de Luna : les notions déjà réussies qu'il est temps de revoir ─────────
@@ -48,10 +49,15 @@ export function dailyQueue(state, now = Date.now()) {
 }
 // ───────── Album d'autocollants : calculés à partir de la sauvegarde, rien à stocker ─────────
 const chapters = (s) => s.completed.filter((id) => id.startsWith("story:")).length;
-const planted = (s) => s.garden.filter(Boolean).length;
-const pets = (s) =>
-  s.inventory.filter((id) => items.some((i) => i.id === id && i.kind === "pet")).length;
-const roomOwned = (s) => s.rpg.owned.filter((id) => /^(wall|floor|bed|rug|window|lamp|shelf|desk|toy|deco|plant)-/.test(id)).length;
+// Un autocollant gagné dans l'ancien décor reste gagné ; les suivants se gagnent chez Alma.
+const planted = (s) => s.garden.filter(Boolean).length + Object.keys(s.world?.plants ?? {}).length;
+const pets = (s) => s.inventory.filter((id) => Object.hasOwn(OLD_PETS, id)).length;
+const oldRoom = (s) => s.rpg.owned.filter((id) => /^(wall|floor|bed|rug|window|lamp|shelf|desk|toy|deco|plant)-/.test(id)).length;
+const oldLevel = (s, n) => (s.gardenLevels || []).some((l) => l >= n);
+const blooms = (s) => Object.values(s.world?.plants ?? {}).filter((p) => p.s === 2).length;
+const inside = (s) => Object.keys(s.world?.placed ?? {}).filter((id) => itemOf(id)?.tab === "in" && isPlaced(s, id)).length;
+const bought = (s) => (s.world?.owned ?? []).length;
+const lit = (s) => ["lampadaire", "veilleuse", "lanterne"].some((id) => isPlaced(s, id));
 export const stickers = [
   ["first", "🌟", "Première aventure", "Terminer une mission", (s) => s.completed.length >= 1],
   ["m5", "🗺️", "Exploratrice", "5 missions terminées", (s) => s.completed.length >= 5],
@@ -63,23 +69,17 @@ export const stickers = [
   ["c25", "🦊", "Gardienne du Grand Livre", "25 chapitres terminés", (s) => chapters(s) >= 25],
   ["g1", "🌱", "Main verte", "Planter une première graine", (s) => planted(s) >= 1],
   ["g8", "🌻", "Jardin fleuri", "8 plantes dans le jardin", (s) => planted(s) >= 8],
-  ["gf", "🌸", "Floraison", "Faire fleurir une plante", (s) => (s.gardenLevels || []).some((l) => l >= 1)],
-  ["gm", "✨", "Plante magique", "Rendre une plante magique", (s) => (s.gardenLevels || []).some((l) => l >= 2)],
-  ["gx", "🧺", "Grand jardin", "Agrandir le jardin", (s) => s.garden.length > 8],
-  ["p1", "🐾", "Premier compagnon", "Adopter un compagnon", (s) => pets(s) >= 1],
-  ["p3", "🦄", "Amie des animaux", "3 compagnons", (s) => pets(s) >= 3],
-  ["r1", "🛏️", "Un coin à moi", "Un premier objet pour la chambre", (s) => roomOwned(s) >= 1],
-  ["r10", "🏡", "Chambre bien remplie", "10 objets de chambre", (s) => roomOwned(s) >= 10],
-  [
-    "rc",
-    "🎀",
-    "Chambre complète",
-    "Mur, sol, lit, tapis et fenêtre choisis",
-    (s) => ["wall", "floor", "bed", "rug", "window"].every((k) => s.rpg.room?.[k]),
-  ],
-  ["cs", "🏰", "Château à ma façon", "Décorer le château", (s) => Object.values(s.rpg.castle).some(Boolean)],
-  ["av", "👑", "Bien habillée", "4 accessoires portés en même temps", (s) => Object.values(s.rpg.equipped).filter(Boolean).length >= 4],
-  ["col", "🛍️", "Collectionneuse", "20 objets dans la collection", (s) => s.rpg.owned.length >= 20],
+  ["gf", "🌸", "Floraison", "Faire fleurir une plante", (s) => oldLevel(s, 1) || blooms(s) >= 1],
+  ["gm", "✨", "Jardin en fête", "4 fleurs ouvertes en même temps", (s) => oldLevel(s, 2) || blooms(s) >= 4],
+  ["gx", "💐", "Bouquet maison", "Composer un premier bouquet", (s) => s.garden.length > 8 || Object.keys(s.world?.bouquets ?? {}).length > 0],
+  ["p1", "🐾", "Premier compagnon", "Faire éclore l’œuf magique", (s) => pets(s) >= 1 || (s.village?.xp ?? 0) >= 3],
+  ["p3", "🦄", "Amis pour la vie", "Le compagnon porte son écharpe", (s) => pets(s) >= 3 || (s.village?.xp ?? 0) >= 12],
+  ["r1", "🛏️", "Un coin à moi", "Un premier objet gagné pour chez toi", (s) => oldRoom(s) >= 1 || bought(s) >= 1],
+  ["r10", "🏡", "Maison bien remplie", "8 meubles posés dans la maison", (s) => oldRoom(s) >= 10 || inside(s) >= 8],
+  ["rc", "🎨", "Nouveaux murs", "Changer les murs de la maison", (s) => ["wall", "floor", "bed", "rug", "window"].every((k) => s.rpg.room?.[k]) || (s.world?.wall ?? "creme") !== "creme"],
+  ["cs", "💡", "Lumière douce", "Poser une lampe ou une lanterne", (s) => Object.values(s.rpg.castle).some(Boolean) || lit(s)],
+  ["av", "👗", "Changement de style", "Porter une nouvelle tenue", (s) => Object.values(s.rpg.equipped).filter(Boolean).length >= 4 || (s.world?.wear.outfit ?? "salopette") !== "salopette"],
+  ["col", "🛍️", "Collectionneuse", "10 objets choisis pour chez toi", (s) => s.rpg.owned.length >= 20 || bought(s) >= 10],
   ["sk3", "🎯", "Trois pouvoirs", "3 notions bien comprises", (s) => Object.values(s.skills).filter((k) => k.level >= 3).length >= 3],
   ["sk5", "💎", "Maîtrise", "Une notion maîtrisée", (s) => Object.entries(s.skills).some(([id, k]) => mastered(k, id))],
   ["mem", "🧠", "Mémoire d’éléphant", "Réussir une notion revue des jours plus tard", (s) => s.history.some((e) => e.dimension === "memory" && e.correct)],
@@ -130,10 +130,8 @@ export function exportDue(state, now = Date.now()) {
   if (exportSnooze !== undefined && now - exportSnooze < 7 * DAY) return false;
   return lastExport === undefined || now - lastExport >= 14 * DAY;
 }
-// ───────── Cadeau de chambre affiché à la fin d'une mission ─────────
+// ───────── Une nouvelle graine s'ouvre à la 3e, à la 6e et à la 10e mission ─────────
 export function giftNote(state) {
-  const g = state.newRoomGift && shop.find((i) => i.id === state.newRoomGift);
-  return g
-    ? `<div class="notice gift-note">🎁 <strong>Un cadeau pour ta chambre :</strong> ${g.name} ! <button data-action="gift-room" class="small secondary">Voir ma chambre</button></div>`
-    : "";
+  const f = newSeed(state);
+  return f ? `<div class="notice gift-note">🎁 <strong>Une nouvelle graine :</strong> ${f.name} ! <button data-action="world" class="small secondary">Aller la planter</button></div>` : "";
 }

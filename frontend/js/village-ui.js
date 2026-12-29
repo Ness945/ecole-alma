@@ -1,6 +1,6 @@
 import { skills } from "./content.js";
 import { record, mastered, ready } from "./core.js";
-import { shop, equip } from "./rpg.js";
+import { GIFTS, itemOf } from "./world-data.js";
 import { tierFor } from "./progression.js";
 import { mascot } from "./pal-art.js";
 import { palCorner, palTeach } from "./pal-ui.js";
@@ -51,12 +51,6 @@ export function milestone(state) {
   ][[3, 12, 30, 60].indexOf(v?.xp)];
   return note ? `<div class="hatch">${mascot(v)} ${note}</div>` : "";
 }
-export function townLinks(state) {
-  const v = village(state);
-  return `<div class="town-links">
-  ${btn(`<span class="town-sign">🏡</span><span>Mon village<small>${v.towns.filter((n) => n >= 3).length} / 9 lieux construits · Mini-jeux</small></span>›`, "open")}
-  ${btn(`${mascot(v)}<span>${growth(v) ? friendName(v) : "Mon œuf magique"}<small>${growthTip(v)}</small></span>›`, "pet")}</div>`;
-}
 function cottage(stage, i) {
   const c = ["#ed7752", "#8271c9", "#ce72b3", "#369e93"][i % 4];
   const roof = [
@@ -81,8 +75,8 @@ export function townView(state) {
   const v = village(state);
   if (game) return gameView(state);
   const k = season(),
-    [title, icon, id] = seasons[k],
-    item = shop.find((x) => x.id === id);
+    [title, icon] = seasons[k],
+    item = itemOf(GIFTS[k]);
   return `<div class="town">
     <section class="v-banner">Chaque défi réussi aide un habitant. À 3 réussites, sa maison prend des couleurs. À 8 et 16, elle s’embellit !</section>
     <div class="town-map">${places
@@ -104,8 +98,8 @@ export function townView(state) {
     ${btn("🐾 Retrouver mon compagnon", "pet")}
     <section class="panel"><h2>${icon} La collection de ${title}</h2>
     <p>${seasons.map((s, i) => (v.gifts.includes(i) ? s[1] + " " + s[0] : "◇ " + s[0])).join(" · ")}</p>
-    <p>${item.name} · Une surprise de saison pour ta princesse.</p>
-    ${btn(v.gifts.includes(k) ? "Porter mon trésor" : "Découvrir et porter mon trésor", "gift", "", "primary")}</section></div>`;
+    <p>${item.name} · Une surprise de saison pour chez toi.</p>
+    ${btn(v.gifts.includes(k) ? "Voir mon trésor" : "Découvrir mon trésor", "gift", "", "primary")}</section></div>`;
 }
 export function petView(state) {
   const v = village(state),
@@ -191,14 +185,10 @@ export function townAction(b, { state, go, render, persist, celebrate }) {
     return go("village");
   }
   if (a === "gift") {
-    const k = season(),
-      id = seasons[k][2];
+    const k = season();
     if (!v.gifts.includes(k)) v.gifts.push(k);
-    if (!state.rpg.owned.includes(id)) state.rpg.owned.push(id);
-    if (state.rpg.wish === id) delete state.rpg.wish;
-    equip(state, id);
     persist();
-    go("avatar");
+    go("world");
     celebrate(true);
     return;
   }

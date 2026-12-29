@@ -8,7 +8,6 @@ import {
   mastered,
   missing,
   reward,
-  plant,
   validate,
   save,
   load,
@@ -93,18 +92,13 @@ test("une rafale de QCM ne prouve jamais la maîtrise", () => {
     record(s, "noun", result({ dimension: "recognition" }));
   assert.equal(mastered(s.skills.noun), false);
 });
-test("récompense atomique et sans doublons, jardin sans solde négatif", () => {
+test("récompense atomique et sans doublons", () => {
   const s = fresh(),
     session = { id: "one", index: 5, queue: Array(5).fill("noun") };
   assert.ok(reward(s, session));
   assert.equal(reward(s, session), false);
   assert.equal(s.stars, 5);
   assert.equal(s.seeds, 2);
-  assert.equal(plant(s, "tree", 0), true);
-  assert.equal(s.seeds, 0);
-  assert.equal(plant(s, "flower", 1), false);
-  assert.equal(plant(s, "tree", 0), false);
-  assert.equal(plant(s, "hat", 1), false);
   assert.equal(reward(s, { ...session, id: "incomplete", index: 1 }), false);
 });
 test("export/import et écriture locale réversibles", () => {

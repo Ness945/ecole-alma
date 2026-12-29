@@ -1,0 +1,176 @@
+// « Chez Alma » : la collection, le porte-monnaie et les règles de sauvegarde. Aucun dessin ici. Règles : docs/WORLD.md.
+import { oldCoins, oldSeeds } from "./legacy-shop.js";
+// w, d : place occupée au sol (en unités du monde) ; flat : on marche dessus ; light : éclaire ; top : on peut y poser un bouquet.
+const I = (id, tab, name, price, more = {}) => ({ id, tab, name, price, art: id, ...more });
+export const catalog = [
+  I("salopette", "tenue", "Salopette corail", 0), I("robe", "tenue", "Robe marguerite", 16), I("cire", "tenue", "Ciré et bottes", 20), I("fee", "tenue", "Tutu de fée", 36), I("astronaute", "tenue", "Combinaison spatiale", 45),
+  I("paille", "chapeau", "Chapeau de paille", 0), I("bonnet", "chapeau", "Bonnet à pompon", 10), I("fleurs", "chapeau", "Couronne de fleurs", 14), I("couronne", "chapeau", "Couronne dorée", 28),
+  I("table", "in", "Table ronde", 0, { w: 1.1, d: 0.95, top: 0.585 }), I("tapis", "in", "Tapis rond", 0, { w: 2.2, d: 2.2, flat: true }), I("lit", "in", "Lit fleuri", 0, { w: 1.12, d: 1.8 }), I("tabouret", "in", "Tabouret", 0, { w: 0.42, d: 0.4 }),
+  I("plante", "in", "Grande plante", 8, { w: 0.5, d: 0.45 }), I("veilleuse", "in", "Lampe champignon", 12, { w: 0.5, d: 0.45, light: [0.3, 2.3, "255,170,140"] }), I("lampadaire", "in", "Lampadaire doré", 18, { w: 0.42, d: 0.4, light: [1.25, 3.2, "255,214,130"] }),
+  I("fauteuil", "in", "Fauteuil menthe", 22, { w: 0.92, d: 0.75 }), I("etagere", "in", "Étagère à livres", 24, { w: 1, d: 0.36 }), I("tapis_etoile", "in", "Tapis étoile", 18, { w: 2.3, d: 2.1, flat: true }), I("maisonnette", "in", "Maison de poupée", 32, { w: 0.95, d: 0.42 }),
+  I("creme", "mur", "Mur crème", 0), I("fleurettes", "mur", "Mur fleuri", 16, { art: "fleurs" }), I("etoiles", "mur", "Mur étoilé", 20),
+  I("banc", "out", "Banc bleu", 0, { w: 1.55, d: 0.62 }), I("pot", "out", "Pot de fleurs", 0, { w: 0.5, d: 0.45 }), I("champignons", "out", "Champignons", 10, { w: 0.75, d: 0.45 }), I("lanterne", "out", "Lanterne", 16, { w: 0.42, d: 0.4, light: [1.27, 2.7, "255,206,120"] }),
+  I("arche", "out", "Arche de roses", 30, { w: 1.5, d: 0.5, gate: 0.85 }), I("fontaine", "out", "Fontaine", 40, { w: 1.55, d: 1.45 }),
+];
+export const itemOf = (id) => catalog.find((i) => i.id === id);
+// Les quatre cadeaux de saison du village (Noël, Pâques, Été, Halloween).
+export const GIFTS = ["lanterne", "fleurs", "champignons", "veilleuse"];
+export const giftsOf = (state) => (state.village?.gifts ?? []).map((k) => GIFTS[k]).filter(Boolean);
+const free = new Set(catalog.filter((i) => !i.price).map((i) => i.id));
+export const placeable = (id) => ["in", "out"].includes(itemOf(id)?.tab);
+// Ce qui attend Alma à sa première visite : elle peut tout déplacer.
+export const START = { table: ["in", 4.6, 2.9], tapis: ["in", 4.6, 3.2], lit: ["in", 0.75, 3], tabouret: ["in", 5.6, 3.2], banc: ["out", 11.4, 6.05], pot: ["out", 6.35, 4.85] };
+export const flowers = [
+  ["marguerite", "Marguerite", 0], ["tulipe", "Tulipe", 0], ["tournesol", "Tournesol", 0], ["lavande", "Lavande", 3], ["rose", "Rose", 6], ["etoile", "Fleur-étoile", 10], ["coquelicot", "Coquelicot", null], ["bleuet", "Bleuet", null],
+].map(([id, name, after]) => ({ id, name, after }));
+export const flowerOf = (id) => flowers.find((f) => f.id === id);
+export const PLOTS = 8, BOUQUETS = 4, FIRST_SEEDS = 4;
+// Les graines rares s'ouvrent avec les missions : apprendre fait pousser de nouvelles fleurs.
+export const seedKinds = (state) => flowers.filter((f) => f.after !== null && state.completed.length >= f.after);
+export const newSeed = (state) => flowers.find((f) => f.after && f.after === state.completed.length) ?? null;
+export const looks = { skins: ["#f4c7a3", "#dca578", "#b97a51", "#875039"], hairs: ["#59382e", "#a56539", "#e4bc68", "#302c39", "#c4562d", "#efe1b8", "#8a6a4a", "#7a2f2a", "#e58fb0", "#a68fd6", "#5f93d0", "#6bbf9d"], styles: [["longs", "Longs", 0], ["couettes", "Couettes", 5], ["carre", "Au carré", 4], ["chignon", "Chignon", 3]] };
+// Dix anciennes coiffures, quatre dessins : la plus proche.
+export const styleOf = (n = 0) => ["longs", "couettes", "couettes", "chignon", "carre", "couettes", "chignon", "carre", "carre", "longs"][n] ?? "longs";
+
+/* État */
+const num = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 100) / 100)) : null);
+const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+export const SLOTS = ["table", "rebord"];
+export function newWorld() {
+  return { owned: [], wear: { outfit: "salopette", hat: "" }, wall: "creme", placed: Object.fromEntries(Object.entries(START).map(([id, [r, x, y]]) => [id, { r, x, y }])), plants: {}, bouquets: {}, sown: 0, off: {} };
+}
+// Une donnée abîmée est retirée, jamais bloquante : le décor ne doit pas empêcher d'ouvrir les leçons.
+export function cleanWorld(raw, gifts = []) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const w = { owned: [...new Set(Array.isArray(raw.owned) ? raw.owned : [])].filter((id) => itemOf(id)?.price) };
+  const has = (id) => free.has(id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
+  w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette", hat: mine(raw.wear?.hat, "chapeau") ? raw.wear.hat : "" };
+  w.wall = mine(raw.wall, "mur") ? raw.wall : "creme";
+  w.bouquets = {};
+  for (const [id, b] of Object.entries(obj(raw.bouquets)).sort((a, b) => (a[1]?.at ?? 0) - (b[1]?.at ?? 0)).slice(-BOUQUETS)) if (/^b[\w-]{1,40}$/.test(id) && Array.isArray(b?.f) && b.f.length === 3 && b.f.every(flowerOf)) w.bouquets[id] = { f: [...b.f], at: num(b.at, 0, 1e14) ?? 0 };
+  w.placed = {};
+  const taken = new Set();
+  for (const [id, p] of Object.entries(obj(raw.placed)).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    if (w.bouquets[id] && SLOTS.includes(p?.on) && !taken.has(p.on)) (taken.add(p.on), (w.placed[id] = { on: p.on }));
+    if (!placeable(id) || !has(id)) continue;
+    const x = num(p?.x, 0, 16), y = num(p?.y, 0, 12);
+    w.placed[id] = p?.r === itemOf(id).tab && x !== null && y !== null ? { r: p.r, x, y } : { r: "" };
+  }
+  w.plants = {};
+  for (let i = 0; i < PLOTS; i++) {
+    const p = obj(raw.plants)[i];
+    if (p && flowerOf(p.k)) w.plants[i] = { k: p.k, s: [0, 1, 2].includes(p.s) ? p.s : 0, day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : "", c: num(p.c, 0, 1e6) ?? 0 };
+  }
+  w.sown = Number.isSafeInteger(raw.sown) && raw.sown >= 0 ? raw.sown : 0;
+  w.off = Object.fromEntries(Object.keys(obj(raw.off)).filter((id) => itemOf(id)?.light && raw.off[id] === true).map((id) => [id, true]));
+  if (raw.told === true) w.told = true;
+  if (raw.walked === true) w.walked = true;
+  return w;
+}
+export const world = (state) => (state.world ??= newWorld());
+export const owns = (state, id) => free.has(id) || Boolean(state.world?.owned.includes(id)) || giftsOf(state).includes(id);
+
+/* Porte-monnaie. On ne « migre » jamais les pièces : le solde se calcule. Ce qu'elle a gagné, plus la valeur de tout l'ancien
+   décor, moins ce qu'elle a acheté ici. Recharger, rejouer une copie ou ouvrir un second appareil ne peut donc rien compter deux fois. */
+const spent = (state) => (state.world?.owned ?? []).reduce((n, id) => n + (giftsOf(state).includes(id) ? 0 : itemOf(id)?.price ?? 0), 0);
+export const balance = (state) => state.rpg.coins + oldCoins(state) - spent(state);
+export const wallet = (state) => Math.max(0, balance(state));
+export const seeds = (state) => Math.max(0, state.seeds + oldSeeds(state) + FIRST_SEEDS - (state.world?.sown ?? 0));
+export const refund = oldCoins;
+
+/* Actions : chacune répond true ou false, et ne change rien quand elle refuse. */
+export function buy(state, id) {
+  const it = itemOf(id);
+  if (!it?.price || owns(state, id) || wallet(state) < it.price) return false;
+  world(state).owned.push(id);
+  return true;
+}
+export function wear(state, id) {
+  const it = itemOf(id), w = world(state);
+  if (!it || !owns(state, id) || !["tenue", "chapeau", "mur"].includes(it.tab)) return false;
+  if (it.tab === "tenue") w.wear.outfit = id;
+  if (it.tab === "chapeau") w.wear.hat = w.wear.hat === id ? "" : id;
+  if (it.tab === "mur") w.wall = id;
+  return true;
+}
+export function place(state, id, x, y) {
+  if (!placeable(id) || !owns(state, id)) return false;
+  world(state).placed[id] = { r: itemOf(id).tab, x: num(x, 0, 16), y: num(y, 0, 12) };
+  return true;
+}
+export function store(state, id) {
+  const w = world(state);
+  if (!w.placed[id]) return false;
+  if (w.bouquets[id]) delete w.placed[id];
+  else w.placed[id] = { r: "" };
+  // Sans table, le bouquet qu'elle portait revient dans le tiroir.
+  if (id === "table") for (const [b, p] of Object.entries(w.placed)) if (p.on === "table") delete w.placed[b];
+  return true;
+}
+export const isPlaced = (state, id) => { const p = state.world?.placed[id]; return Boolean(p && (p.on || p.r)); };
+export function sow(state, plot, kind, day) {
+  const w = world(state);
+  if (!Number.isInteger(plot) || plot < 0 || plot >= PLOTS || w.plants[plot] || seeds(state) < 1 || !seedKinds(state).some((f) => f.id === kind)) return false;
+  w.plants[plot] = { k: kind, s: 0, day, c: state.completed.length };
+  w.sown++;
+  return true;
+}
+// Premier arrosage : la pousse sort. Fleur : un autre jour, ou après une mission. Rien ne meurt, rien ne recule.
+export const thirsty = (state, p, day) => Boolean(p) && (p.s === 0 || (p.s === 1 && (p.day !== day || state.completed.length > p.c)));
+export function water(state, plot, day) {
+  const p = world(state).plants[plot];
+  if (!thirsty(state, p, day)) return false;
+  Object.assign(p, { s: p.s + 1, day, c: state.completed.length });
+  return true;
+}
+export function digUp(state, plot) {
+  const w = world(state);
+  if (!w.plants[plot]) return false;
+  delete w.plants[plot];
+  w.sown = Math.max(0, w.sown - 1);
+  return true;
+}
+// Les fleurs sauvages du massif, et toutes celles qui ont fleuri dans son potager.
+export const bouquetKinds = (state) => flowers.filter((f) => f.after === null || f.id === "marguerite" || Object.values(state.world?.plants ?? {}).some((p) => p.k === f.id && p.s === 2));
+export function compose(state, three, now = Date.now()) {
+  const w = world(state), ok = bouquetKinds(state).map((f) => f.id);
+  if (!Array.isArray(three) || three.length !== 3 || !three.every((k) => ok.includes(k))) return null;
+  const list = Object.keys(w.bouquets).sort((a, b) => w.bouquets[a].at - w.bouquets[b].at);
+  if (list.length >= BOUQUETS) { const old = list.find((b) => !w.placed[b]) ?? list[0]; delete w.bouquets[old]; delete w.placed[old]; }
+  const id = "b" + now.toString(36);
+  w.bouquets[id] = { f: [...three], at: now };
+  return id;
+}
+export function putBouquet(state, id, on) {
+  const w = world(state);
+  if (!w.bouquets[id] || !SLOTS.includes(on) || (on === "table" && w.placed.table?.r !== "in")) return false;
+  for (const b of Object.keys(w.bouquets)) if (w.placed[b]?.on === on) delete w.placed[b];
+  w.placed[id] = { on };
+  return true;
+}
+
+/* Deux appareils. Les achats sont réunis ; pour chaque objet, le dernier choix l'emporte ; une plante garde son plus bel état.
+   Un appareil resté sur l'ancienne version ne connaît pas ce champ : son silence n'efface rien. */
+export function mergeWorld(out, newer, older, base) {
+  const n = newer.world, o = older.world, b = base?.world;
+  if (!n && !o) return void delete out.world;
+  if (!n || !o) return void (out.world = cleanWorld(structuredClone(n ?? o), giftsOf(out)));
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const pick = (x, y, z) => (!b ? x ?? y : same(x, z) ? y : x);
+  const each = (k) => {
+    const r = {};
+    for (const id of new Set([...Object.keys(n[k]), ...Object.keys(o[k])])) { const v = pick(n[k][id], o[k][id], b?.[k]?.[id]); if (v !== undefined) r[id] = v; }
+    return r;
+  };
+  const w = { ...n, owned: [...n.owned, ...o.owned], wall: pick(n.wall, o.wall, b?.wall), told: n.told || o.told, walked: n.walked || o.walked };
+  w.wear = { outfit: pick(n.wear.outfit, o.wear.outfit, b?.wear.outfit), hat: pick(n.wear.hat, o.wear.hat, b?.wear.hat) };
+  for (const k of ["placed", "bouquets", "off", "plants"]) w[k] = each(k);
+  for (const i of Object.keys(w.plants)) { const p = n.plants[i], q = o.plants[i]; if (p && q && p.k === q.k && q.s !== p.s) w.plants[i] = p.s > q.s ? p : q; }
+  w.sown = b ? Math.max(0, n.sown + o.sown - b.sown) : Math.max(n.sown, o.sown);
+  out.world = cleanWorld(structuredClone(w), giftsOf(out));
+  // Deux achats faits chacun de leur côté avec les mêmes pièces : on les lui laisse, sans dette cachée.
+}
+export function forgive(out) {
+  const debt = -balance(out);
+  if (debt > 0) out.rpg.coins += debt;
+}

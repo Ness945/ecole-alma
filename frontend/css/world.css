@@ -1,0 +1,110 @@
+/* « Chez Alma » : la scène remplit l'écran, les commandes flottent dessus. Règles : docs/WORLD.md. */
+html:has(body.in-world),body.in-world.text-large{zoom:1}
+body.in-world{overflow:hidden;background:#5d9a45}
+.in-world #app{visibility:hidden}
+.world-stage{--ink-w:#4a3440;--cream:#fff8ea;--line:#e8d5b7;--grow:#2f7d4f;position:fixed;inset:0;z-index:0;overflow:hidden;background:#5d9a45;color:var(--ink-w)}
+.world-stage[hidden],.world-stage [hidden]{display:none!important}
+.world-stage[data-mode=play]{z-index:40}
+.world-stage[data-mode=home] .w-hud{display:none}
+.w-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;user-select:none;-webkit-user-select:none}
+.world-stage[data-mode=home] .w-canvas{pointer-events:none}
+.w-canvas:focus-visible{box-shadow:inset 0 0 0 4px #ffcf4a}
+.w-hud{position:absolute;inset:0;pointer-events:none;font-size:18px}
+.w-hud button,.w-tray,.w-card{pointer-events:auto}
+.w-hud button{min-height:52px;margin:0;padding:10px 18px;border:2px solid var(--line);border-radius:18px;background:#fff;color:var(--ink-w);font:700 18px/1.15 inherit;font-family:inherit;box-shadow:0 3px 0 #4a344022;cursor:pointer;touch-action:manipulation}
+.w-hud button:hover:not(:disabled){background:#fffdf6;border-color:#d8b98a}
+.w-hud button:active:not(:disabled){translate:0 2px;box-shadow:none}
+.w-hud button:focus-visible{outline:4px solid #ffcf4a;outline-offset:2px}
+.w-hud button:disabled{opacity:.45;cursor:default}
+.w-hud button.primary,.w-hud button.primary:hover:not(:disabled){background:var(--grow);border-color:var(--grow);color:#fff}
+.w-top{position:absolute;inset:max(14px,env(safe-area-inset-top)) 16px auto;display:flex;align-items:center;gap:12px}
+.w-hud .w-round{display:grid;place-items:center;width:60px;height:60px;padding:0;border-radius:50%;background:var(--cream)}
+.w-title{margin:0;padding:9px 20px;background:var(--cream);border-radius:20px;font:750 23px/1.2 var(--serif);color:var(--ink-w);box-shadow:0 3px 0 #4a344022}
+.w-purse{margin-left:auto;display:flex;align-items:center;gap:8px;padding:9px 18px;background:var(--cream);border-radius:22px;font-size:23px;box-shadow:0 3px 0 #4a344022}
+.w-hud .coin-symbol{color:#d9901a;font-weight:700}
+.w-purse.paid{animation:w-paid .5s ease}
+@keyframes w-paid{40%{scale:1.18;background:#ffe9a8}}
+.w-bubble{position:absolute;top:92px;left:50%;translate:-50% 0;width:max-content;max-width:min(560px,86vw);padding:13px 24px;border-radius:24px;background:var(--cream);font:700 21px/1.3 var(--serif);text-align:center;box-shadow:0 6px 20px #2d1f2a44}
+.w-pills{position:absolute;top:0;left:0;display:flex;gap:10px;width:max-content}
+.w-hud .w-pills button{min-height:56px;padding:12px 24px;border:3px solid #fff;border-radius:28px;background:var(--grow);color:#fff;font-size:21px;box-shadow:0 5px 16px #1f2d2255;animation:w-in .2s ease}
+.w-hud .w-pills button+button{background:#fff;color:var(--ink-w);border-color:var(--line)}
+@keyframes w-in{from{opacity:0;scale:.8}}
+.w-hand{position:absolute;top:0;left:0;animation:w-tap 1.3s ease-in-out infinite;filter:drop-shadow(0 4px 6px #0004)}
+@keyframes w-tap{50%{transform:translateY(-14px)}}
+.w-hud .w-decor{position:absolute;right:20px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;min-height:64px;padding:12px 26px;border-radius:32px;background:var(--cream);font-size:22px;box-shadow:0 5px 0 #4a344033,0 8px 24px #2d1f2a44}
+.look-decor .w-decor{animation:w-look 1.1s ease-in-out infinite}
+@keyframes w-look{50%{scale:1.09;background:#ffe9a8}}
+.decorating .w-decor,.w-hud:has(.w-tray:not([hidden])) .w-decor{display:none}
+.w-tray{position:absolute;inset:auto 0 0;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--cream);border-radius:28px 28px 0 0;box-shadow:0 -6px 26px #2d1f2a44;animation:w-up .22s ease}
+@keyframes w-up{from{translate:0 40px;opacity:0}}
+.w-tray.slim{inset:auto auto max(18px,env(safe-area-inset-bottom)) 50%;translate:-50% 0;padding:10px 14px 10px 24px;border-radius:32px;animation:none;width:max-content;max-width:94vw}
+.w-bar{display:flex;align-items:center;gap:14px}
+.w-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.w-head>strong{font:750 23px/1.2 var(--serif)}
+.w-head nav{display:flex;gap:8px}
+.w-head nav button{display:flex;align-items:center;gap:8px;padding:8px 18px;background:none;border-color:transparent;box-shadow:none}
+.w-hud .w-head nav button[aria-pressed=true]{background:#fff;border-color:var(--ink-w)}
+.w-note{font-size:17px;opacity:.8}
+.w-hud .w-done{margin-left:auto;display:flex;align-items:center;gap:8px}
+.w-hud .w-x{margin-left:auto;padding:0;width:52px;display:grid;place-items:center;border-radius:50%}
+.w-row{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 4px 8px;scrollbar-width:thin;scrollbar-color:#d8b98a transparent}
+.w-row section{flex:none}
+.w-row section+section{padding-left:14px;border-left:2px dashed var(--line)}
+.w-row h3{margin:0 0 6px;font:700 16px/1.2 inherit;font-family:inherit;color:#7a5a4a}
+.w-row section>div{display:flex;gap:10px;align-items:center}
+.w-hud .w-tile{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:124px;padding:8px 6px;font-size:16px;line-height:1.15}
+.w-tile canvas{width:84px;height:84px}
+.w-tile small{font-size:17px;font-weight:700}
+.w-hud .w-tile[aria-pressed=true]{border-color:var(--grow);box-shadow:0 0 0 3px var(--grow)}
+.w-hud .w-tile.mine{background:#f0f8e8}
+.w-row .w-dots{display:grid;grid-template-rows:repeat(2,52px);grid-auto-flow:column;gap:8px}
+.w-hud .w-dots button{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.w-hud .w-dots button[aria-pressed=true]{box-shadow:0 0 0 4px var(--grow)}
+.w-buy{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;min-height:56px;padding-top:8px}
+.w-buy:empty{display:none}
+.w-buy strong{font:750 21px/1.2 var(--serif)}
+.w-price{font-size:22px;font-weight:700}
+.w-short{color:#8a3b12;font-weight:700}
+.w-compose{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:center}
+.w-compose .w-row{min-width:0}
+.w-vase{width:150px;height:157px}
+.w-side{display:flex;flex-direction:column;gap:10px}
+.w-card{position:absolute;inset:0;margin:auto;width:min(620px,92vw);height:fit-content;display:flex;align-items:center;gap:20px;padding:24px 30px;border-radius:32px;background:var(--cream);box-shadow:0 0 0 100vmax #2d1f2a66,0 16px 50px #0005}
+.w-card canvas{width:170px;height:230px;flex:none;object-fit:contain}
+.w-card h2{margin:0 0 8px;font:750 28px/1.15 var(--serif)}
+.w-card p{margin:0 0 16px;font-size:19px;line-height:1.45}
+.header-girl canvas{width:100%;height:100%;display:block}
+.place-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.place-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px;border-radius:24px;background:#fff;color:var(--ink);text-align:center}
+.place-card>span{display:grid;place-items:center;height:72px;font-size:52px;line-height:1}
+.place-card>span svg{width:72px;height:72px}
+.place-card strong{font:750 20px/1.15 var(--serif)}
+.place-card small{font-size:15px}
+.market-avatar canvas{width:100%;height:100%;object-fit:contain}
+/* Décorer : une seule bande basse. Le choix en cours se lit dans l'en-tête, la scène garde la place. */
+.w-tray.decor{display:grid;grid-template:"nav buy done" auto "row row row" auto/auto 1fr auto;gap:8px 16px}
+.w-tray.decor .w-split{display:contents}
+.w-tray.decor nav{grid-area:nav}
+.w-tray.decor .w-done{grid-area:done;margin:0}
+.w-tray.decor .w-row{grid-area:row;min-width:0}
+.w-tray.decor .w-buy{grid-area:buy;padding:0;justify-content:center;display:flex}
+.w-row section:only-child h3{display:none}
+@media(max-width:960px){.w-tray.decor{grid-template:"nav done" auto "row row" auto "buy buy" auto/1fr auto}.w-tray.decor .w-buy{min-height:62px}}
+@media(max-width:700px){
+  .w-title{display:none}
+  .w-compose{grid-template-columns:110px 1fr}
+  .w-vase{width:110px;height:115px}
+  .w-side{grid-column:1/-1;flex-direction:row-reverse}
+  .w-side button{flex:1}
+  .w-card{flex-direction:column;text-align:center}
+  .w-bar span{display:none}
+}
+@media(max-height:560px){
+  .w-tile canvas{width:56px;height:56px}
+  .w-row h3{display:none}
+  .w-bubble{top:80px;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){.world-stage *{animation:none!important}}
+/* Sur l'accueil, toucher le jardin y entre. */
+.garden-friends .garden-enter,.garden-friends .garden-enter:hover:not(:disabled){position:absolute;inset:0;width:100%;min-height:0;background:none;border-radius:24px}
+.garden-luna{position:relative}

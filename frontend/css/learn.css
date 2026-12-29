@@ -78,23 +78,20 @@ body { min-height: 100vh; }
 .footer { font-size: 13px; color: #54496a; }
 .sub, .muted, .extra-card small { color: #5d5273; }
 .extra-card small { font-size: 14px; }
-.room-stage .studio-label { position: static; margin: 16px 0 8px; font-size: 13px; color: #5d5273; }
-.studio-caption { color: #5d5273; font-size: 13px; }
 .celebration p:has(> button + button), .bridge-end { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 summary { min-height: 44px; align-content: center; }
 .words-page [data-action="words-check"], .words-banner button, .market-teaser button, [data-action="market-start"], [data-action="market-check"], [data-action="market-next"] { background: #7044b7; color: #fff; border-color: #7044b7; }
 :is(.words-page [data-action="words-check"], .words-banner button, .market-teaser button, [data-action="market-start"], [data-action="market-check"], [data-action="market-next"]):hover:not(:disabled) { background: #5b339d; color: #fff; }
 .words-banner button.quiet, .words-banner button.quiet:hover:not(:disabled) { background: none; color: var(--ink); border-color: transparent; }
-@media (min-width: 901px) { .play-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 901px) { .play-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .digest-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .digest-cards article { background: #faf7ff; border: 1px solid #e3d9f3; border-radius: 18px; padding: 14px 16px; }
-@media (min-width: 560px) and (max-width: 860px) { .digest-cards article:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 560px) and (max-width: 860px) { .digest-cards article:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .digest-cards h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .digest-cards p { margin: 0 0 8px; }
 
 .parent-fold { margin: 0 0 10px; border: 1px solid #e3d8ec; border-radius: 16px; background: #fffdf9; padding: 0 16px; }
 .parent-fold > summary { min-height: 52px; }
 .parent-fold > .panel { border: 0; box-shadow: none; padding: 4px 0 16px; margin: 0; background: none; }
-.shop-group > summary::before { content: "▸"; font-size: 1.2em; }
-.shop-group[open] > summary::before { content: "▾"; }
-.shop-group > summary > span { flex: 1; }

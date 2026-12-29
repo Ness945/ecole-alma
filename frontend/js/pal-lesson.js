@@ -202,7 +202,7 @@ function board(g, state) {
   return memoryFrame(g.f, ex, 2);
 }
 function buttons(g) {
-  const home = (cls = "") => b("Retour au royaume", "finish", 'data-to="kingdom"', cls);
+  const home = (cls = "") => b("Retour chez moi", "finish", 'data-to="world"', cls);
   if (g.phase === "learned") return g.mode === "lesson" ? b("À moi d’essayer", "try", "", "primary") + home() : home("primary");
   if (g.phase === "after") return home("primary") + b("Voir son carnet", "finish", 'data-to="pal-book"');
   if (g.phase === "power") return b("Voir ce qu’il sait faire", "finish", 'data-to="pal"', "primary") + home();

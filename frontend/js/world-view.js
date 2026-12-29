@@ -1,0 +1,460 @@
+// La scène de « Chez Alma » : images, caméra, marche, compagnon, lumière. Elle montre l'état, elle ne le change jamais.
+import { ATLAS } from "./world-atlas.js";
+import { itemOf, looks, styleOf, world, flowerOf } from "./world-data.js";
+import { scenes, grid, route, slide, nearest, open, flood, plotAt, CELL, PAL_HOME } from "./world-map.js";
+import { village, growth, colors } from "./village.js";
+const TILT = (40 * Math.PI) / 180;
+export const SIN = Math.sin(TILT), COS = Math.cos(TILT);
+const PPU = 160, GIRL = { w: 208, h: 284, x: 104, y: 244, p: 200 }, PAL = { w: 224, h: 196, x: 112, y: 160, p: 200 };
+const SPEED = 2.3, STRIDE = 0.86, INK = "#4a3440";
+export const RIM = [6.35, 0.19, 1.1]; // rebord de la fenêtre : x, y, hauteur
+const ease = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const heading = (dx, dy) => ((Math.round(Math.atan2(dx, dy) / (Math.PI / 4)) % 8) + 8) % 8;
+
+/* Images : chargées à la demande, gardées ensuite. */
+const images = new Map();
+export function image(name) {
+  if (!images.has(name)) {
+    const img = new Image();
+    img.src = `./assets/world/${name}.webp`;
+    const e = { img, ok: false };
+    e.ready = img.decode().then(() => (e.ok = true)).catch(() => (setTimeout(() => images.delete(name), 4000), false)); // hors ligne : on réessaie plus tard, sans insister
+    images.set(name, e);
+  }
+  return images.get(name);
+}
+const pic = (name) => { const e = image(name); return e.ok ? e.img : null; };
+const paper = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+// Couche claire teintée d'une couleur (peau, cheveux, compagnon), sans toucher à sa transparence.
+function tinted(name, color) {
+  const src = pic(name), c = paper(src.width, src.height), g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = "multiply";
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(src, 0, 0);
+  return c;
+}
+const light = (hex, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, "0")).join("");
+export function lookOf(state, wear = world(state).wear) {
+  const l = state.rpg.look ?? {};
+  return { skin: looks.skins[l.skin] ?? looks.skins[0], hair: looks.hairs[l.hair] ?? looks.hairs[0], style: styleOf(l.style), ...wear };
+}
+const dressed = new Map();
+const lookLayers = (k) => ["alma-skin", "alma-face", "alma-eyes", "alma-outfit-" + k.outfit, "alma-hair-" + k.style, ...(["couettes", "chignon"].includes(k.style) ? ["alma-tie-" + k.style] : []), ...(k.hat ? ["alma-hat-" + k.hat] : []), "alma-blink"];
+export const loadLook = (k) => Promise.all(lookLayers(k).map((n) => image(n).ready));
+// La planche complète d'Alma habillée : assemblée une fois par tenue, puis simplement recopiée à chaque image.
+export function girlSheet(k) {
+  const key = JSON.stringify(k);
+  if (dressed.has(key)) return dressed.get(key);
+  const layers = lookLayers(k);
+  if (!layers.every((n) => pic(n))) return void loadLook(k);
+  const open = paper(GIRL.w * 11, GIRL.h * 8), g = open.getContext("2d");
+  const put = (l) => g.drawImage(l, 0, 0);
+  const skin = tinted("alma-skin", k.skin), hair = tinted("alma-hair-" + k.style, light(k.hair, 0.06));
+  put(skin);
+  put(pic("alma-face"));
+  // Onzième colonne : le même repos, yeux fermés.
+  g.drawImage(skin, 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
+  g.drawImage(pic("alma-face"), 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
+  g.drawImage(pic("alma-blink"), GIRL.w * 10, 0);
+  put(pic("alma-eyes"));
+  for (const l of [pic("alma-outfit-" + k.outfit), hair, ...layers.filter((n) => /-(tie|hat)-/.test(n)).map(pic)]) {
+    put(l);
+    g.drawImage(l, 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
+  }
+  if (dressed.size > 3) dressed.delete(dressed.keys().next().value);
+  dressed.set(key, open);
+  return open;
+}
+// Portrait (tête) ou silhouette entière, pour l'en-tête et le tiroir : une seule vignette, sans monter toute la planche.
+export async function portrait(canvas, k, whole = false, dir = 0) {
+  await loadLook(k);
+  if (!lookLayers(k).every((n) => pic(n))) return;
+  const cell = paper(GIRL.w, GIRL.h), c = cell.getContext("2d");
+  for (const n of lookLayers(k)) {
+    if (n === "alma-blink") continue;
+    const one = paper(GIRL.w, GIRL.h), o = one.getContext("2d"), color = n === "alma-skin" ? k.skin : n.startsWith("alma-hair") ? light(k.hair, 0.06) : null, put = () => o.drawImage(pic(n), 0, dir * GIRL.h, GIRL.w, GIRL.h, 0, 0, GIRL.w, GIRL.h);
+    put();
+    if (color) { o.globalCompositeOperation = "multiply"; o.fillStyle = color; o.fillRect(0, 0, GIRL.w, GIRL.h); o.globalCompositeOperation = "destination-in"; put(); }
+    c.drawImage(one, 0, 0);
+  }
+  const g = canvas.getContext("2d"), [x, y, w, h] = whole ? [0, 0, GIRL.w, GIRL.h] : [14, 6, 180, 180], f = Math.min(canvas.width / w, canvas.height / h);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(cell, x, y, w, h, (canvas.width - w * f) / 2, (canvas.height - h * f) / 2, w * f, h * f);
+}
+const palSheets = new Map();
+export const palOf = (state) => { const v = village(state); return { kind: growth(v) ? ["dragon", "licorne", "renard"][v.friend] : "oeuf", color: colors[v.color] }; };
+function palSheet({ kind, color }) {
+  const key = kind + color;
+  if (palSheets.has(key)) return palSheets.get(key);
+  if (![`ami-${kind}-body`, `ami-${kind}-detail`].every((n) => pic(n))) return;
+  const c = paper(PAL.w * 5, PAL.h * 8), g = c.getContext("2d");
+  g.drawImage(tinted(`ami-${kind}-body`, light(color, 0.22)), 0, 0);
+  g.drawImage(pic(`ami-${kind}-detail`), 0, 0);
+  palSheets.set(key, c);
+  return c;
+}
+// Un objet de la planche, point au sol en (px, py).
+export function drawItem(g, art, px, py, scale, alpha = 1) {
+  const s = pic("objets"), a = ATLAS[art];
+  if (!s || !a) return;
+  const k = scale / PPU;
+  if (alpha < 1) g.globalAlpha *= alpha;
+  g.drawImage(s, a[0], a[1], a[2], a[3], px - a[4] * k, py - a[5] * k, a[2] * k, a[3] * k);
+  if (alpha < 1) g.globalAlpha /= alpha;
+}
+export function drawBouquet(g, f, px, py, scale, vase = true) {
+  const order = [[0, -0.42], [2, 0.42], [1, 0]];
+  for (const [i, turn] of order) {
+    if (!f[i]) continue;
+    g.save();
+    g.translate(px + turn * 0.05 * scale, py - (vase ? 0.1 : 0.02) * scale);
+    g.rotate(turn);
+    drawItem(g, "tige_" + f[i], 0, 0, scale * 1.02);
+    g.restore();
+  }
+  if (vase) drawItem(g, "vase", px, py, scale * 1.05);
+}
+// Vignette d'un objet, cadrée sur sa forme.
+export async function thumb(canvas, draw) {
+  await image("objets").ready;
+  const g = canvas.getContext("2d");
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.imageSmoothingQuality = "high";
+  draw(g, canvas.width, canvas.height);
+}
+export function drawThumb(g, art, W, H) {
+  const a = ATLAS[art];
+  if (!a) return;
+  const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
+  drawItem(g, art, px, py, k * PPU);
+}
+
+export function createView(getState) {
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { alpha: false });
+  canvas.className = "w-canvas";
+  const view = { canvas, scene: "out", me: { x: 6.9, y: 7.05, dir: 1, gone: 0, path: [], pose: 0 }, pal: { x: 7.8, y: 7.4, dir: 7, path: [], hop: 0, gone: 0, wait: 0 }, cam: null, wear: null, wall: null, ghost: null, carry: null, ball: null, hint: null, mark: null, home: true, hour: null, fx: [], keys: new Set(), motion: true };
+  const { me, pal } = view;
+  let raf = 0, last = 0, iris = null, shade = null, cachedGrid = null, onArrive = null, zoom = 0, blink = 3, idle = 0;
+  const st = () => getState(), placed = () => (view.ghost ? { ...world(st()).placed, [view.ghost.id]: view.ghost.bouquet ? { r: "" } : { r: "" } } : world(st()).placed);
+  view.placed = placed;
+  view.grid = () => {
+    const key = view.scene + JSON.stringify(placed());
+    if (cachedGrid?.key !== key) cachedGrid = { key, g: grid(view.scene, placed()) };
+    return cachedGrid.g;
+  };
+  /* Déplacements */
+  view.go = (x, y, done, mark = true) => {
+    const path = route(view.grid(), [me.x, me.y], [x, y]);
+    onArrive = done ?? null;
+    me.path = path;
+    if (mark && path.length) view.mark = { x: path.at(-1)[0], y: path.at(-1)[1], t: 0 };
+    if (!path.length) arrive();
+    return path.length > 0;
+  };
+  view.stop = () => { me.path = []; onArrive = null; view.mark = null; };
+  view.face = (d) => (me.dir = d);
+  // Un geste bref (creuser, arroser, lancer) : promesse tenue à la fin.
+  view.gesture = (ms = 600) => new Promise((ok) => { me.pose = ms / 1000; me.posed = ok; });
+  // Un objet vient d'être posé sur elle : elle fait un pas de côté.
+  view.unstick = () => {
+    const G = view.grid(), reach = flood(G, ...scenes[view.scene].start), c = nearest(G, me.x, me.y, reach);
+    if (c && (!open(G, me.x, me.y) || !reach[Math.round(me.y / CELL) * G.nx + Math.round(me.x / CELL)])) [me.x, me.y] = [c[0] * CELL, c[1] * CELL];
+    const p = nearest(G, pal.x, pal.y, reach);
+    if (p && !open(G, pal.x, pal.y)) [pal.x, pal.y] = [p[0] * CELL, p[1] * CELL];
+    pal.path = [];
+  };
+  function arrive() {
+    me.path = [];
+    const f = onArrive;
+    onArrive = null;
+    f?.();
+  }
+  function stepMe(dt) {
+    let dx = 0, dy = 0;
+    const k = view.keys;
+    if (k.size && !iris) {
+      dx = (k.has("ArrowRight") ? 1 : 0) - (k.has("ArrowLeft") ? 1 : 0);
+      dy = (k.has("ArrowDown") ? 1 : 0) - (k.has("ArrowUp") ? 1 : 0);
+      if (dx || dy) {
+        view.stop();
+        const n = Math.hypot(dx, dy), [x, y] = slide(view.grid(), me.x, me.y, (dx / n) * SPEED * dt, (dy / n) * SPEED * dt), moved = Math.hypot(x - me.x, y - me.y);
+        me.dir = heading(dx, dy);
+        [me.x, me.y] = [x, y];
+        me.gone += moved;
+        return moved > 0.0005;
+      }
+    }
+    let left = SPEED * dt, moved = false;
+    while (left > 0 && me.path.length) {
+      const [tx, ty] = me.path[0], d = Math.hypot(tx - me.x, ty - me.y);
+      if (d > 0.02) me.turn = heading(tx - me.x, ty - me.y);
+      if (d <= left) { [me.x, me.y] = me.path.shift(); left -= d; me.gone += d; moved ||= d > 0; if (!me.path.length) { me.dir = me.turn ?? me.dir; arrive(); break; } }
+      else { me.x += ((tx - me.x) / d) * left; me.y += ((ty - me.y) / d) * left; me.gone += left; left = 0; moved = true; }
+    }
+    if (moved && me.turn !== undefined) {
+      // Elle tourne par huitièmes de tour, sans jamais se retourner d'un coup.
+      me.lag = (me.lag ?? 0) - dt;
+      const diff = ((me.turn - me.dir + 12) % 8) - 4;
+      if (diff && me.lag <= 0) { me.dir = (me.dir + Math.sign(diff) + 8) % 8; me.lag = 0.035; }
+    }
+    return moved;
+  }
+  function stepPal(dt) {
+    pal.think = (pal.think ?? 0) - dt;
+    const errand = pal.errand, d = Math.hypot(me.x - pal.x, me.y - pal.y);
+    if (!errand && pal.think <= 0) {
+      pal.think = 0.35;
+      const G = view.grid(), rest = view.scene === "in" && idle > 3.5;
+      if (rest && Math.hypot(pal.x - PAL_HOME[0], pal.y - PAL_HOME[1]) > 0.3 && !pal.resting) { pal.path = [...route(G, [pal.x, pal.y], [7.15, 1.85]), PAL_HOME]; pal.resting = true; }
+      else if (!rest) {
+        if (pal.resting) { pal.resting = false; pal.path = [[7.15, 1.85]]; }
+        else if (d > 1.25) {
+          const back = [me.x - Math.sin((me.dir * Math.PI) / 4) * 0.75 + 0.2, me.y - Math.cos((me.dir * Math.PI) / 4) * 0.7];
+          pal.path = route(G, [pal.x, pal.y], back);
+        }
+      }
+    }
+    const v = (errand ? 3.4 : d > 2.4 ? 3.2 : 2.35) * dt, [tx, ty] = pal.path[0] ?? [];
+    if (tx === undefined) {
+      if (errand) { pal.errand = null; errand(); }
+      if (pal.hop % 1 > 0.02) pal.hop = Math.min(Math.ceil(pal.hop), pal.hop + dt * 3.4);
+      if (!pal.resting && d < 2 && !pal.path.length) pal.dir = heading(me.x - pal.x, me.y - pal.y + 0.4);
+      if (pal.resting) pal.dir = 7;
+      return;
+    }
+    const l = Math.hypot(tx - pal.x, ty - pal.y);
+    if (l > 0.03) pal.dir = heading(tx - pal.x, ty - pal.y);
+    if (l <= v) { [pal.x, pal.y] = pal.path.shift(); } else { pal.x += ((tx - pal.x) / l) * v; pal.y += ((ty - pal.y) / l) * v; }
+    pal.hop += dt * (errand ? 4.4 : 3.4);
+  }
+  view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
+  view.palJump = () => { pal.hop = Math.floor(pal.hop) + 0.05; };
+  /* Passage d'un lieu à l'autre : le rond se referme sur elle, puis s'ouvre dans l'autre lieu. */
+  view.travel = (to, then) => {
+    if (iris) return;
+    view.stop();
+    iris = { t: 0, to, then };
+  };
+  view.setScene = (to, x, y, dir) => {
+    view.scene = to;
+    [me.x, me.y, me.dir] = [x, y, dir];
+    [pal.x, pal.y] = to === "in" ? [x + 0.55, y - 0.1] : [x + 0.7, y + 0.3];
+    Object.assign(pal, { path: [], errand: null, resting: false, dir });
+    me.path = [];
+    view.cam = null;
+  };
+  view.busy = () => Boolean(iris) || me.pose > 0;
+  /* Effets : gouttes, étoiles, cœurs, poussière. */
+  view.burst = (kind, x, y, h = 0.3, n = 8) => {
+    if (!view.motion && kind !== "goutte") n = Math.min(n, 3);
+    for (let i = 0; i < n; i++) view.fx.push({ kind, x: x + (Math.random() - 0.5) * 0.5, y, h: h + Math.random() * 0.25, vx: (Math.random() - 0.5) * (kind === "goutte" ? 0.5 : 0.9), vh: kind === "goutte" ? 0.2 : 0.8 + Math.random() * 0.8, t: -i * 0.03, life: kind === "coeur" ? 1.2 : 0.8, r: 0.5 + Math.random() * 0.6 });
+  };
+  /* Caméra */
+  const S = () => view.cam.s;
+  view.toScreen = (x, y, h = 0) => { const r = canvas.width / (canvas.clientWidth || 1); return [((x - view.cam.x) * S()) / r, ((y * SIN - h * COS - view.cam.y) * S()) / r]; };
+  view.toWorld = (clientX, clientY) => {
+    const b = canvas.getBoundingClientRect(), u = ((clientX - b.left) / b.width) * canvas.width / S() + view.cam.x, v = ((clientY - b.top) / b.height) * canvas.height / S() + view.cam.y;
+    return { x: u, y: v / SIN, v };
+  };
+  function wanted() {
+    const W = canvas.width, H = canvas.height, b = scenes[view.scene].view, tall = H > W;
+    let s = view.scene === "out" ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
+    if (view.home) s = Math.max(W / (tall ? 9.6 : 13.6), H / 10.25, W / 15.8);
+    const drawer = view.pad ? (view.pad * W) / (canvas.clientWidth || W) : 0, vw = W / s, vh = (H - drawer) / s;
+    let fx = me.x, fy = me.y * SIN - 0.55;
+    if (view.ghost && !view.ghost.bouquet) [fx, fy] = [view.ghost.x * 0.6 + me.x * 0.4, view.ghost.y * SIN * 0.8 + (me.y * SIN) * 0.2 - 0.85];
+    if (view.closer) s *= 1.45;
+    if (view.home) [fx, fy] = tall ? [6.3, 3.6] : [7.6, 2.55];
+    const VW = W / s, VH = (H - drawer) / s, pin = (c, size, lo, span) => (size >= span ? lo + (span - size) / 2 : clamp(c - size / 2, lo, lo + span - size));
+    return { s, x: pin(fx, VW, b.x + 0.02, b.w - 0.04), y: pin(fy, VH, b.y + 0.02, b.h - 0.04) };
+  }
+  function moveCam(dt) {
+    const w = wanted();
+    if (!view.cam) return void (view.cam = w);
+    const k = view.motion ? 1 - Math.exp(-dt * (zoom > 0 ? 3.2 : 5)) : 1;
+    zoom = Math.max(0, zoom - dt);
+    for (const p of ["s", "x", "y"]) view.cam[p] += (w[p] - view.cam[p]) * k;
+  }
+  view.enter = () => { view.home = false; zoom = 2; };
+  /* Dessin */
+  const X = (x) => (x - view.cam.x) * S(), Y = (y, h = 0) => (y * SIN - h * COS - view.cam.y) * S();
+  function oval(x, y, rx, color, h = 0) { g.fillStyle = color; g.beginPath(); g.ellipse(X(x), Y(y, h), rx * S(), rx * S() * SIN, 0, 0, 7); g.fill(); }
+  function drawGirl() {
+    const k = lookOf(st(), view.wear ?? undefined), sheet = girlSheet(k) ?? view.lastSheet;
+    if (!sheet) return;
+    view.lastSheet = sheet;
+    const f = me.pose > 0 ? 9 : me.walking ? 1 + (Math.floor((me.gone / STRIDE) * 8) % 8) : blink < 0.13 ? 10 : 0, q = S() / GIRL.p, breath = me.walking || !view.motion ? 0 : Math.sin(last / 620) * 0.006;
+    oval(me.x + 0.05, me.y + 0.005, 0.25, "#26313a55");
+    const d = view.spin ?? me.dir, h = GIRL.h * q * (1 + breath);
+    const carry = () => {
+      const a = (d * Math.PI) / 4, cx = X(me.x + Math.sin(a) * 0.2), cy = Y(me.y + Math.cos(a) * 0.16, 0.36);
+      if (view.carry?.f) drawBouquet(g, view.carry.f, cx, cy, S() * 0.8, false);
+      if (view.carry === "ball" && !view.ball) drawItem(g, "balle", cx, cy, S());
+      if (view.carry === "arrosoir") drawItem(g, "arrosoir", cx, cy, S() * 0.95);
+    };
+    const behind = [3, 4, 5].includes(d);
+    if (behind) carry();
+    g.drawImage(sheet, f * GIRL.w, d * GIRL.h, GIRL.w, GIRL.h, X(me.x) - GIRL.x * q, Y(me.y) - (GIRL.y / GIRL.h) * h, GIRL.w * q, h);
+    if (!behind) carry();
+  }
+  function drawPal() {
+    const sheet = palSheet(palOf(st()));
+    if (!sheet) return;
+    const p = pal.hop % 1, f = p < 0.04 ? 0 : 1 + Math.min(3, Math.floor(p * 4)), q = S() / PAL.p, up = Math.sin(p * Math.PI) * 0.13;
+    oval(pal.x + 0.04, pal.y, 0.2, "#26313a50");
+    g.drawImage(sheet, f * PAL.w, pal.dir * PAL.h, PAL.w, PAL.h, X(pal.x) - PAL.x * q, Y(pal.y, up + (pal.resting && Math.hypot(pal.x - PAL_HOME[0], pal.y - PAL_HOME[1]) < 0.1 ? 0.1 : 0)) - PAL.y * q, PAL.w * q, PAL.h * q);
+    if (pal.ball) drawItem(g, "balle", X(pal.x + Math.sin((pal.dir * Math.PI) / 4) * 0.27), Y(pal.y + Math.cos((pal.dir * Math.PI) / 4) * 0.25, 0.28 + up), S());
+  }
+  function drawFx(dt) {
+    view.fx = view.fx.filter((e) => (e.t += dt) < e.life);
+    for (const e of view.fx) {
+      if (e.t < 0) continue;
+      e.x += e.vx * dt; e.h += e.vh * dt; e.vh -= (e.kind === "goutte" ? 5 : e.kind === "coeur" ? 0 : 1.6) * dt;
+      const a = clamp(((e.life - e.t) / e.life) * 1.6, 0, 1), x = X(e.x), y = Y(e.y, Math.max(0, e.h)), r = e.r * S() * 0.07;
+      g.globalAlpha = a;
+      if (e.kind === "goutte") { g.fillStyle = "#8fd8f5"; g.beginPath(); g.ellipse(x, y, r * 0.45, r * 0.75, 0, 0, 7); g.fill(); }
+      if (e.kind === "terre" || e.kind === "poussiere") { g.fillStyle = e.kind === "terre" ? "#7a4c33" : "#f3ead2"; g.globalAlpha = a * (e.kind === "terre" ? 1 : 0.55); g.beginPath(); g.arc(x, y, r * (e.kind === "terre" ? 0.5 : 0.8 + e.t), 0, 7); g.fill(); }
+      if (e.kind === "etoile") { g.fillStyle = e.r > 0.8 ? "#fff6c9" : "#ffd75e"; g.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? r * 0.35 : r * 1.25, q = (i * Math.PI) / 4 + e.t; g.lineTo(x + Math.cos(q) * R, y + Math.sin(q) * R); } g.fill(); }
+      if (e.kind === "coeur") { const k = r * 1.4; g.fillStyle = "#f2557f"; g.beginPath(); g.moveTo(x, y + k * 0.75); g.bezierCurveTo(x - k * 1.4, y - k * 0.2, x - k * 0.6, y - k * 1.1, x, y - k * 0.35); g.bezierCurveTo(x + k * 0.6, y - k * 1.1, x + k * 1.4, y - k * 0.2, x, y + k * 0.75); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  }
+  const flies = [[8.6, 6.2, "#ffffff", 0], [13.2, 6.7, "#ffd166", 2.1], [4.2, 8.1, "#b79af0", 4.4]];
+  function drawAir(t) {
+    // Papillons et fumée : le jardin respire même quand elle ne bouge pas.
+    for (const [bx, by, c, p] of flies) {
+      const x = bx + Math.sin(t * 0.31 + p) * 1.3 + Math.sin(t * 0.9 + p) * 0.3, y = by + Math.cos(t * 0.27 + p) * 0.6, h = 0.75 + Math.sin(t * 1.3 + p) * 0.2, w = 0.35 + 0.65 * Math.abs(Math.sin(t * 9 + p)), k = S() * 0.075;
+      oval(x, y, 0.05, "#26313a30");
+      g.fillStyle = c;
+      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(X(x) + s * k * 0.55 * w, Y(y, h) - k * 0.25, k * 0.6 * w, k * 0.8, s * 0.5, 0, 7); g.ellipse(X(x) + s * k * 0.4 * w, Y(y, h) + k * 0.4, k * 0.4 * w, k * 0.45, 0, 0, 7); g.fill(); }
+      g.fillStyle = INK; g.beginPath(); g.ellipse(X(x), Y(y, h), k * 0.12, k * 0.6, 0, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 5; i++) { const q = (t * 0.16 + i / 5) % 1; g.globalAlpha = 0.42 * Math.sin(q * Math.PI); g.fillStyle = "#fff"; g.beginPath(); g.arc(X(6.7 + Math.sin(q * 5 + i) * 0.12 + q * 0.55), Y(2.15, 4.75 + q * 1.5), S() * (0.08 + q * 0.2), 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  const night = () => { const h = view.hour ?? new Date().getHours() + new Date().getMinutes() / 60, d = h < 12 ? clamp((8.2 - h) / 1.4, 0, 1) : clamp((h - 16.8) / 2, 0, 1); return ease(d); };
+  function lights() {
+    const n = night(), out = view.scene === "out", dark = out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
+    for (const [id, p] of Object.entries(placed())) { const l = itemOf(id)?.light; if (l && p.r === view.scene && !w.off[id]) on.push([p.x, p.y, ...l]); }
+    if (view.ghost && itemOf(view.ghost.id)?.light) on.push([view.ghost.x, view.ghost.y, ...itemOf(view.ghost.id).light]);
+    if (out && n > 0.05) for (const x of [3.3, 5, 6.7]) on.push([x, 4.15, x === 5 ? 1.2 : 0.9, 1.5, "255,205,120"]);
+    if (dark < 0.02) return;
+    const W = Math.ceil(canvas.width / 6), H = Math.ceil(canvas.height / 6);
+    if (!shade || shade.width !== W || shade.height !== H) shade = paper(W, H);
+    const c = shade.getContext("2d");
+    c.globalCompositeOperation = "copy";
+    c.fillStyle = `rgba(${out ? "28,30,84" : "46,30,74"},${dark})`;
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = "destination-out";
+    const spot = (ctx, k, [x, y, h, r], stops) => { const px = X(x) * k, fy = Y(y) * k, R = r * S() * k; ctx.save(); ctx.translate(px, fy); ctx.scale(1, SIN * 1.12); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, R); stops.forEach((s, i) => q.addColorStop(i / (stops.length - 1), s)); ctx.fillStyle = q; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.restore(); };
+    for (const l of on) spot(c, 1 / 6, l, ["#000f", "#000d", "#0007", "#0000"]);
+    if (!out) spot(c, 1 / 6, [6.6, 1.6, 0, 2.4], [`rgba(0,0,0,${0.75 * (1 - n)})`, `rgba(0,0,0,${0.35 * (1 - n)})`, "#0000"]);
+    g.drawImage(shade, 0, 0, canvas.width, canvas.height);
+    g.globalCompositeOperation = "soft-light";
+    for (const l of on) spot(g, 1, l, [`rgba(${l[4]},.95)`, `rgba(${l[4]},.55)`, `rgba(${l[4]},0)`]);
+    g.globalCompositeOperation = "source-over";
+    for (const [x, y, h, , c2] of on) { const R = S() * 0.55, q = g.createRadialGradient(X(x), Y(y, h), 0, X(x), Y(y, h), R); q.addColorStop(0, `rgba(${c2},.55)`); q.addColorStop(1, `rgba(${c2},0)`); g.fillStyle = q; g.fillRect(X(x) - R, Y(y, h) - R, 2 * R, 2 * R); }
+  }
+  function slot(on) { if (on === "rebord") return RIM; const t = view.ghost?.id === "table" ? view.ghost : placed().table; return t && (t.r === "in" || view.ghost?.id === "table") ? [t.x, t.y - 0.02, itemOf("table").top] : null; }
+  view.slot = slot;
+  function draw(dt) {
+    const t = last / 1000, w = world(st()), s = S(), out = view.scene === "out", b = scenes[view.scene].view;
+    g.imageSmoothingQuality = "medium";
+    g.fillStyle = out ? "#5d9a45" : "#3b2a3d";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    const wall = itemOf(view.wall ?? w.wall).art, bg = pic(out ? "jardin" : "maison-" + wall) ?? (out ? null : view.lastRoom);
+    if (!out && bg) view.lastRoom = bg;
+    if (bg) g.drawImage(bg, (b.x - view.cam.x) * s, (b.y - view.cam.y) * s, b.w * s, b.h * s);
+    if (out) {
+      const d = Math.hypot(me.x - 5, me.y - 4.3), leaf = view.home ? null : d < 0.8 ? "porte-2" : d < 1.55 ? "porte-1" : null;
+      if (leaf && pic(leaf)) g.drawImage(pic(leaf), (4.2 - view.cam.x) * s, (0.9 - view.cam.y) * s, 1.6 * s, 2.2 * s);
+    }
+    const list = [], put = (y, f) => list.push([y, f]), all = placed(), flat = [];
+    if (out) {
+      put(4.6, () => { const under = me.y < 4.5 && me.y > 1.2 && Math.abs(me.x - 12.6) < 1.9; view.tree = (view.tree ?? 1) + ((under ? 0.45 : 1) - (view.tree ?? 1)) * Math.min(1, dt * 6); drawItem(g, "arbre", X(12.6), Y(4.6), s, view.tree); });
+      put(7.3, () => drawItem(g, "massif", X(14.2), Y(7.3), s));
+      put(9.45, () => drawItem(g, "atelier", X(13.4), Y(9.45), s));
+      put(9.95, () => drawItem(g, "panier", X(11.02), Y(9.95), s));
+      if (view.carry !== "arrosoir") put(8.62, () => drawItem(g, "arrosoir", X(6.42), Y(8.62), s));
+      for (const [i, p] of Object.entries(w.plants)) {
+        const [x, y] = plotAt(+i), wet = p.s === 1 && p.day === view.day && p.c >= st().completed.length || (p.s === 2) || view.wet === +i;
+        flat.push(() => drawItem(g, wet ? "humide" : "sec", X(x), Y(y, 0.05), s * 1.25));
+        const pop = view.pop?.plot === +i ? clamp((last - view.pop.at) / 420, 0, 1) : 1, k = pop < 1 ? Math.sin(pop * 2.1) * 1.14 : 1, sway = view.motion ? Math.sin(t * 1.4 + i * 1.7) * 0.025 : 0;
+        if (p.s) put(y, () => { g.save(); g.translate(X(x), Y(y, 0.08)); g.rotate(sway); drawItem(g, p.s === 2 ? "fleur_" + p.k : "pousse", 0, 0, s * k * (p.s === 1 ? 1.35 : 1.05)); g.restore(); });
+      }
+      if (view.hole !== undefined && view.hole !== null) { const [x, y] = plotAt(view.hole); flat.push(() => { drawItem(g, "sec", X(x), Y(y, 0.05), s * 1.25); oval(x, y, 0.1, "#3f2618", 0.09); }); }
+    } else put(PAL_HOME[1] - 0.12, () => drawItem(g, "coussin", X(PAL_HOME[0]), Y(PAL_HOME[1] - 0.05), s));
+    for (const [id, p] of Object.entries(all)) {
+      const it = itemOf(id);
+      if (p.r === view.scene) it.flat ? flat.push(() => drawItem(g, it.art, X(p.x), Y(p.y), s)) : put(p.y, () => drawItem(g, it.art, X(p.x), Y(p.y), s));
+      if (!out && w.bouquets[id] && slot(p.on)) { const [x, y, h] = slot(p.on); put(y + 0.03, () => drawBouquet(g, w.bouquets[id].f, X(x), Y(y, h), s * 0.92)); }
+    }
+    const gh = view.ghost;
+    if (gh) {
+      const it = itemOf(gh.id);
+      if (gh.bouquet) { const q = slot(gh.on); if (q) put(q[1] + 0.05, () => drawBouquet(g, gh.bouquet, X(q[0]), Y(q[1], q[2]), s * 0.92)); }
+      else {
+        flat.push(() => {
+          // Grille discrète et socle vert ou rouge : on voit tout de suite si l'objet tient là.
+          g.fillStyle = "#ffffff66";
+          for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const x = Math.round(gh.x * 2) / 2 + i * 0.5, y = Math.round(gh.y * 2) / 2 + j * 0.5; if (x > 0.2 && x < scenes[view.scene].w - 0.2 && y > 0.5 && y < scenes[view.scene].h - 0.3) { g.globalAlpha = Math.max(0, 1 - Math.hypot(i, j) / 5.5); g.beginPath(); g.ellipse(X(x), Y(y), s * 0.028, s * 0.02, 0, 0, 7); g.fill(); } }
+          g.globalAlpha = 1;
+          const W = (it.w + 0.3) * s, H = (it.d + 0.3) * SIN * s;
+          g.fillStyle = gh.ok ? "#6fe08a88" : "#ff5a4f88"; g.strokeStyle = gh.ok ? "#f4fff2" : "#fff0ee"; g.lineWidth = s * 0.035; g.setLineDash([s * 0.12, s * 0.08]);
+          g.beginPath(); g.roundRect(X(gh.x) - W / 2, Y(gh.y) - H / 2, W, H, s * 0.16); g.fill(); g.stroke(); g.setLineDash([]);
+        });
+        const lift = view.motion ? 0.05 + Math.sin(t * 4) * 0.02 : 0.05, f = () => drawItem(g, it.art, X(gh.x), Y(gh.y, lift), s, gh.ok ? 1 : 0.6);
+        it.flat ? flat.push(f) : put(gh.y, f);
+      }
+    }
+    if (view.mark) { const m = view.mark, q = view.motion ? (m.t % 0.9) / 0.9 : 0.5; m.t += dt; flat.push(() => { g.lineWidth = s * 0.04; g.strokeStyle = `rgba(255,255,255,${0.95 - q * 0.75})`; g.beginPath(); g.ellipse(X(m.x), Y(m.y), s * (0.12 + q * 0.2), s * (0.12 + q * 0.2) * SIN, 0, 0, 7); g.stroke(); oval(m.x, m.y, 0.085, "#ffcf4a"); }); if (!me.path.length) view.mark = null; }
+    flat.forEach((f) => f());
+    put(me.y, drawGirl);
+    put(pal.y + 0.001, drawPal);
+    if (view.ball) { const o = view.ball; put(o.y, () => { oval(o.x, o.y, 0.09, "#26313a44"); drawItem(g, "balle", X(o.x), Y(o.y, o.h), s); }); }
+    if (view.drop) { const o = view.drop; put(o.y + 0.02, () => { g.fillStyle = "#6b4a2b"; g.beginPath(); g.ellipse(X(o.x), Y(o.y, o.h), s * 0.035, s * 0.05, 0.4, 0, 7); g.fill(); }); }
+    list.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
+    if (out && view.motion) drawAir(t);
+    lights();
+    drawFx(dt);
+    if (iris) {
+      const r = Math.hypot(canvas.width, canvas.height) * 0.55, q = iris.t < 1 ? 1 - ease(iris.t) : ease(iris.t - 1), cx = X(me.x), cy = Y(me.y, 0.5);
+      g.fillStyle = "#3b2a3d"; g.beginPath(); g.rect(0, 0, canvas.width, canvas.height); g.arc(cx, cy, Math.max(0.01, q * r * 1.35), 0, 7, true); g.fill("evenodd");
+    }
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    view.now = now;
+    const r = Math.min(window.devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(2.6e6 / (canvas.clientWidth * canvas.clientHeight * r * r || 1))), W = Math.round(canvas.clientWidth * r * k), H = Math.round(canvas.clientHeight * r * k);
+    if (!W || !H) return;
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; view.cam = null; }
+    if (iris) {
+      const before = iris.t;
+      iris.t += dt / 0.42;
+      if (before < 1 && iris.t >= 1) { const i = iris; iris.to(); i.then?.(); }
+      if (iris.t >= 2) iris = null;
+    }
+    const before = Math.floor((me.gone / STRIDE) * 2);
+    me.walking = me.pose > 0 ? false : stepMe(dt);
+    if (me.pose > 0 && (me.pose -= dt) <= 0) { me.pose = 0; const f = me.posed; me.posed = null; f?.(); }
+    idle = me.walking || view.ghost ? 0 : idle + dt;
+    blink = blink < 0 ? 2 + Math.random() * 3 : blink - dt;
+    if (me.walking && Math.floor((me.gone / STRIDE) * 2) !== before) { if (view.motion) { view.burst("poussiere", me.x, me.y, 0.02, 1); if ((view.wear ?? world(st()).wear).outfit === "fee") view.burst("etoile", me.x, me.y, 0.5, 2); } view.onStep?.(); }
+    stepPal(dt);
+    moveCam(dt);
+    draw(dt);
+    view.onFrame?.(dt);
+  }
+  view.start = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  view.pause = () => { cancelAnimationFrame(raf); raf = 0; view.keys.clear(); };
+  view.running = () => raf !== 0;
+  view.night = night;
+  return view;
+}
+export const flowerName = (id) => flowerOf(id)?.name ?? "";

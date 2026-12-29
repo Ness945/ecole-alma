@@ -6,7 +6,7 @@ import { notebook } from "./notebook.js";
 import { forChild } from "./tasks.js";
 import { homeworkPanel } from "./tasks-ui.js";
 import { dueText, hasPoem, heardStar, poemOf } from "./poetry.js";
-import { reviewQueue, warmupReady } from "./extras.js";
+import { dailyAvailable, reviewQueue, warmupReady } from "./extras.js";
 import { weakQueue } from "./evaluation.js";
 import { currentChallenge, offscreenCard } from "./offscreen.js";
 import { playTeaser } from "./play-games.js";
@@ -14,10 +14,42 @@ import { invitation } from "./luna-memory.js";
 import { activities, activityCards } from "./activities.js";
 import { teacherCard } from "./teacher.js";
 import { conjugationTeaser } from "./evaluation-ui.js";
-import { learnExtras } from "./rpg-ui.js";
+import { realmIcon } from "./realm-icons.js";
+import { conjugationQueue, personalizedQueue } from "./progression.js";
 import { imposedBanner } from "./imposed.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const b = (text, action, attr = "", cls = "") => `<button class="${cls}" data-action="${action}" ${attr}>${text}</button>`;
+const extra = (label, action, cls = "") => `<button data-action="${action}" class="${cls}">${label}</button>`;
+// Petites invitations facultatives en haut de « J’apprends » : jamais de série à tenir ni de perte.
+function learnExtras(state, shown = "") {
+  const due = reviewQueue(state).length,
+    daily = !state.session && dailyAvailable(state),
+    cards = [];
+  if (!state.session) {
+    cards.push(extra(`<span>${realmIcon("bilan")}</span><strong>Bilan général</strong><small>${state.placement ? "Mes résultats et mes niveaux" : "Des exercices à mon niveau"}</small>`, "bilan", "extra-card general-link"));
+    if (personalizedQueue(state).length)
+      cards.push(extra(`<span>${realmIcon("missions")}</span><strong>Ma mission personnalisée</strong><small>6 défis selon mes résultats</small>`, "personal-start", "extra-card"));
+    if (conjugationQueue(state).length)
+      cards.push(extra(`<span>${realmIcon("conjugation-start")}</span><strong>Je conjugue au présent</strong><small>Je, tu, il/elle, ils/elles</small>`, "conjugation-start", "extra-card"));
+  } else if (state.session.mode === "general") {
+    cards.push(extra(`<span>${realmIcon("bilan")}</span><strong>Reprendre le bilan général</strong><small>Continuer là où je me suis arrêtée</small>`, "resume", "extra-card general-link"));
+  } else {
+    cards.push(extra(`<span>${realmIcon("bilan")}</span><strong>Bilan général</strong><small>Mes niveaux et mes bilans</small>`, "bilan", "extra-card general-link"));
+  }
+  if (daily)
+    cards.push(
+      extra("<span>☀️</span><strong>L’échauffement du jour</strong><small>3 petites questions, une fois par jour</small>", "daily", "extra-card"),
+    );
+  if (due && !state.session)
+    cards.push(
+      extra(`<span>🦄</span><strong>Luna te repose une question</strong><small>${due} notion${due > 1 ? "s" : ""} à retrouver</small>`, "review", "extra-card"),
+    );
+  if (!state.session) {
+    if (weakQueue(state).length)
+      cards.push(extra("<span>🎯</span><strong>Points à renforcer</strong><small>6 défis choisis par Luna</small>", "weak-start", "extra-card"));
+  }
+  return `<section class="home-extras" aria-label="Invitations du jour">${cards.filter((c) => !shown || !c.includes(`data-action="${shown}"`)).join("")}</section>`;
+}
 const nameOf = (id) => skills.find((s) => s.id === id).name;
 
 // La prochaine action utile, et une seule. L'ordre : ce qui est commencé, ce que le parent attend, puis la mémoire.

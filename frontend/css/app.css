@@ -226,10 +226,6 @@ p.sub {
   top: 77%;
   left: 14%;
 }
-.world .forest {
-  top: 59%;
-  right: 7%;
-}
 .world-pet {
   position: absolute;
   font-size: 42px;
@@ -506,69 +502,10 @@ p.sub {
   gap: 12px;
   flex-wrap: wrap;
 }
-.garden-layout {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 25px;
-}
-.plots {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  background: #dce4cd;
-  border-radius: 25px;
-  padding: 25px;
-  align-content: center;
-  min-height: 350px;
-}
-.plots button {
-  min-height: 100px;
-  padding: 5px;
-  background: #f1e6cb;
-  border: 2px dashed #a8b28e;
-  font-size: 35px;
-}
-.shop {
-  display: grid;
-  gap: 12px;
-}
-.shop button {
-  text-align: left;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-}
-.shop .emoji {
-  font-size: 30px;
-}
 .collection {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
-}
-.collect-item {
-  background: #fffdf7;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 25px 15px;
-  text-align: center;
-}
-.collect-item .emoji {
-  display: block;
-  font-size: 46px;
-  margin: 10px;
-}
-.collect-item.locked {
-  opacity: 0.6;
-}
-.avatar-preview {
-  text-align: center;
-  font-size: 110px;
-  padding: 30px;
-  background: #e8ecdf;
-  border-radius: 30px;
-  margin: 20px 0;
 }
 .parent-grid {
   display: grid;
@@ -835,16 +772,6 @@ main {
   }
   .choices {
     grid-template-columns: 1fr;
-  }
-  .garden-layout {
-    grid-template-columns: 1fr;
-  }
-  .plots {
-    padding: 15px;
-    gap: 8px;
-  }
-  .plots button {
-    min-height: 70px;
   }
   .collection {
     grid-template-columns: repeat(2, 1fr);

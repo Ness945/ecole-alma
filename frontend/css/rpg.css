@@ -118,32 +118,6 @@ body {
   font-weight: 400;
   margin-top: 7px;
 }
-.rpg-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 26px;
-  align-items: stretch;
-}
-.rpg-world {
-  position: relative;
-  min-height: 470px;
-  overflow: hidden;
-  border-radius: 30px;
-  background: #e8edf1;
-  box-shadow: 0 12px 30px #77708512;
-  border: 1px solid #e1dfed;
-}
-.rpg-world > .castle-art {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  object-fit: cover;
-}
-.castle-art {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .island-label {
   position: absolute;
   top: 24px;
@@ -176,26 +150,6 @@ body {
 .garden-link {
   left: 9%;
   top: 70%;
-}
-.hero-girl {
-  position: absolute;
-  right: 8%;
-  bottom: 12%;
-  width: 138px;
-  height: 180px;
-  border: 0;
-  background: transparent !important;
-  padding: 0;
-  filter: drop-shadow(0 9px 5px #66706d22);
-  transition: transform 0.2s;
-}
-.hero-girl:hover {
-  transform: translateY(-4px);
-}
-.girl-avatar {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 .world-caption {
   position: absolute;
@@ -277,52 +231,8 @@ body {
   color: #948a80;
   margin-top: 5px;
 }
-.rpg-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 15px;
-  margin: 25px 0;
-}
-.rpg-shortcuts button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  padding: 20px 16px;
-  background: #fffaf5;
-  border-color: #e9e0e7;
-  border-radius: 20px;
-  min-height: 105px;
-  box-shadow: 0 4px 0 #eae4ed80;
-}
-.rpg-shortcuts button:nth-child(2) {
-  background: #f1ebf8;
-}
-.rpg-shortcuts button:nth-child(3) {
-  background: #eaf0f4;
-}
-.rpg-shortcuts button:nth-child(4) {
-  background: #fbe9ee;
-}
-.rpg-shortcuts button:nth-child(5) {
-  background: #f6eddf;
-}
 .shortcut-icon {
   font-size: 31px;
-}
-.rpg-shortcuts strong {
-  display: block;
-  font-family: var(--serif);
-  font-size: 19px;
-  font-weight: normal;
-}
-.rpg-shortcuts small {
-  display: block;
-  font-size: 10px;
-  font-weight: 400;
-  color: #8a8394;
-  line-height: 1.4;
-  margin-top: 5px;
 }
 .shortcut-arrow {
   margin-left: auto;
@@ -586,86 +496,6 @@ body {
   font-size: 13px;
   color: #938599;
 }
-.studio {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 28px;
-}
-.studio-stage {
-  position: relative;
-  min-height: 495px;
-  border: 1px solid #ddd8e6;
-  border-radius: 30px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  background: radial-gradient(ellipse at center, #fff9e8, #e4ddf0);
-}
-.dressing-stage::before {
-  content: "";
-  position: absolute;
-  width: 75%;
-  height: 80%;
-  border-radius: 50% 50% 5% 5%;
-  border: 10px solid #ffffff55;
-  box-shadow: inset 0 0 0 2px #c6bcd280;
-  background: #fcf6ef33;
-  top: 12%;
-}
-.dressing-stage > .girl-avatar {
-  width: 280px;
-  height: 365px;
-  z-index: 1;
-  filter: drop-shadow(0 10px 6px #84728e15);
-}
-.castle-stage {
-  background: #e8edf6;
-}
-.castle-stage .castle-art {
-  width: 100%;
-  margin: 20px 0;
-}
-.room-stage {
-  background: #f3e9db;
-  padding-bottom: 44px;
-}
-.room-stage .room-art {
-  width: 100%;
-  margin: 24px 0 12px;
-  border-radius: 14px;
-}
-.room-art-icon {
-  border-radius: 8px;
-}
-.studio-label {
-  position: absolute;
-  top: 24px;
-  left: 15px;
-  right: 15px;
-  text-align: center;
-  font-size: 10px;
-  letter-spacing: 1px;
-  z-index: 2;
-  color: #8e7c98;
-}
-.studio-caption {
-  font-size: 12px;
-  text-align: center;
-  position: absolute;
-  bottom: 18px;
-  left: 25px;
-  right: 25px;
-  color: #90829b;
-  z-index: 2;
-}
-.studio-controls {
-  background: #fffcfa;
-  border: 1px solid #e4dce8;
-  border-radius: 25px;
-  padding: 26px;
-}
 .wallet {
   background: #f7edd6;
   border-radius: 17px;
@@ -682,87 +512,6 @@ body {
   font-size: 11px;
   margin-top: 6px;
   color: #a48d67;
-}
-.studio-controls > p {
-  font-size: 14px;
-  color: #8d8195;
-}
-.purchase-card {
-  margin-bottom: 25px;
-}
-.purchase-card h2 {
-  font-size: 25px;
-}
-.purchase-card p {
-  font-size: 14px;
-  color: #8b7f94;
-}
-.appearance {
-  border-top: 1px solid #e9e2ec;
-  margin-top: 20px;
-  padding-top: 20px;
-}
-.appearance h3 {
-  font-size: 14px;
-}
-.swatches {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-.swatches button {
-  padding: 8px;
-  min-width: 54px;
-  min-height: 54px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid #e3dbe8;
-}
-.swatches span {
-  display: block;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
-.swatches .selected {
-  border-color: #8e6dab !important;
-  background: #eee1f4 !important;
-}
-.shop-heading {
-  margin: 35px 0 20px;
-}
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.shop-tile {
-  min-height: 178px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 21px 13px;
-  background: #fffdfb;
-  box-shadow: 0 5px 0 #e7dfeb88;
-  border-color: #e7dfea;
-}
-.shop-item-art {
-  font-size: 40px;
-  display: grid;
-  place-items: center;
-  background: #f3ecf7;
-  border-radius: 20px;
-  width: 73px;
-  height: 73px;
-}
-.shop-tile strong {
-  font-size: 14px;
-}
-.shop-tile small {
-  font-size: 12px;
-  color: #a38453;
 }
 .page {
   max-width: 1100px;
@@ -784,44 +533,21 @@ body {
 .row .quiet {
   box-shadow: none;
 }
-.hero-girl:focus-visible {
-  outline: 3px solid #766399;
-}
 .course-preparation p {
   max-width: 700px;
 }
 @media (max-width: 1100px), (pointer: coarse) and (max-width: 1375px) {
-  .rpg-hero {
-    grid-template-columns: minmax(0, 1fr) 260px;
-    gap: 20px;
-  }
   .quest-aside {
     padding: 24px 20px;
   }
   .quest-aside h2 {
     font-size: 29px;
   }
-  .rpg-world {
-    min-height: 440px;
-  }
-  .rpg-shortcuts {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .hero-girl {
-    width: 115px;
-    height: 151px;
-  }
   .course-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (max-width: 850px) and (orientation: portrait), (pointer: coarse) and (max-width: 1062px) and (orientation: portrait) {
-  .rpg-hero {
-    grid-template-columns: 1fr;
-  }
-  .rpg-world {
-    min-height: 470px;
-  }
   .quest-aside {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -852,18 +578,6 @@ body {
   .daily-reward {
     grid-column: 1/3;
     margin-top: 3px;
-  }
-  .studio {
-    grid-template-columns: 1fr;
-  }
-  .studio-stage {
-    min-height: 450px;
-  }
-  .castle-stage {
-    min-height: 400px;
-  }
-  .castle-stage .castle-art {
-    max-height: 430px;
   }
 }
 @media (max-width: 650px), (pointer: coarse) and (max-width: 812px) {
@@ -909,22 +623,10 @@ body {
   .level-badge {
     display: none;
   }
-  .rpg-hero {
-    grid-template-columns: 1fr;
-  }
-  .rpg-world {
-    min-height: 340px;
-  }
   .island-label {
     top: 17px;
     left: 17px;
     font-size: 8px;
-  }
-  .hero-girl {
-    width: 88px;
-    height: 116px;
-    right: 6%;
-    bottom: 15%;
   }
   .island-link {
     font-size: 11px;
@@ -959,13 +661,6 @@ body {
     width: 100%;
     margin-top: 10px;
   }
-  .rpg-shortcuts {
-    gap: 12px;
-  }
-  .rpg-shortcuts button {
-    padding: 17px 13px;
-    display: block;
-  }
   .shortcut-icon {
     font-size: 28px;
     display: block;
@@ -973,12 +668,6 @@ body {
   }
   .shortcut-arrow {
     display: none;
-  }
-  .rpg-shortcuts strong {
-    font-size: 20px;
-  }
-  .rpg-shortcuts small {
-    font-size: 11px;
   }
   .story-strip {
     flex-wrap: wrap;
@@ -1018,40 +707,11 @@ body {
   .lesson-launch button {
     width: 100%;
   }
-  .studio {
-    grid-template-columns: 1fr;
-  }
-  .studio-stage {
-    min-height: 400px;
-  }
-  .dressing-stage > .girl-avatar {
-    height: 310px;
-    width: 235px;
-  }
-  .castle-stage {
-    min-height: 320px;
-  }
-  .studio-label {
-    font-size: 9px;
-  }
-  .studio-caption {
-    font-size: 11px;
-    bottom: 15px;
-  }
-  .shop-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .shop-tile {
-    min-height: 170px;
-  }
   .ten-bars {
     padding: 12px 0;
   }
   .ten-bar i {
     width: 15px;
-  }
-  .studio-controls {
-    padding: 22px;
   }
   .footer {
     font-size: 10px;
@@ -1059,11 +719,6 @@ body {
   .page-head h1 {
     font-size: 30px;
   }
-}
-:root .item-art {
-  display: block;
-  width: 65px;
-  height: 65px;
 }
 .coin-symbol {
   display: inline-grid;
@@ -1110,66 +765,11 @@ body {
   background: #f6f1fa;
   letter-spacing: normal;
 }
-
-/* Dressing : apparence nommée, coiffures, boutique par emplacement */
-.appearance-label {
-  margin: 14px 0 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: #6f6580;
-}
 .styles {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 10px 0 4px;
-}
-.style-choice {
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: 24px;
-  background: #fff;
-  border: 2px solid #e3dbe8;
-  font-size: 14px;
-}
-.style-choice.selected {
-  border-color: #8e6dab;
-  background: #eee1f4;
-}
-.shop-group {
-  margin: 0 0 10px;
-  border: 1px solid #e3d8ec;
-  border-radius: 16px;
-  background: #fffdf9;
-  padding: 0 14px;
-}
-.shop-group > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  cursor: pointer;
-  font-weight: 700;
-  color: #554a68;
-}
-.shop-group > summary small {
-  font-weight: 400;
-}
-.shop-group > .shop-grid {
-  margin-bottom: 14px;
-}
-.shop-item-art .item-art {
-  width: 100%;
-  height: 100%;
-}
-.legacy-avatar {
-  display: flex;
-  justify-content: center;
-}
-.legacy-avatar .girl-avatar {
-  width: 220px;
-  height: auto;
 }
 
 @media (pointer: coarse) and (min-width: 651px) and (max-width: 1400px) {
@@ -1326,102 +926,12 @@ body {
     columns: 1;
   }
 }
-
-/* ───────── Jardin extensible et compagnons ───────── */
-.garden-side {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-}
-.plots {
-  min-height: 0;
-}
-.plots button {
-  position: relative;
-}
-.plots .plot {
-  border-style: solid;
-  border-color: #b7c19b;
-  background: #f7efd9;
-}
-.plots .plot.selected {
-  outline: 3px solid #9180ae;
-  outline-offset: 2px;
-}
-.plots .plot.lv1 {
-  background: #fbf1d4;
-  border-color: #e7bf6a;
-}
-.plots .plot.lv2 {
-  background: radial-gradient(circle, #fff8cf 20%, #f6dfa0 100%);
-  border-color: #dfa93e;
-  box-shadow: 0 0 14px #f3d27a;
-}
 .plant-lv1 {
   filter: drop-shadow(0 0 6px #f3d27a);
 }
 .plant-lv2 {
   filter: drop-shadow(0 0 10px #f0b93e);
   font-size: 1.15em;
-}
-.plant-star {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 16px;
-  font-style: normal;
-}
-.garden-pet {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-.pet-art {
-  width: 74px;
-  height: 74px;
-  display: block;
-}
-.garden-pet .pet-art {
-  width: 90px;
-  height: 90px;
-}
-.shop-item-art .pet-art {
-  width: 66px;
-  height: 66px;
-}
-.pet-emoji .pet-art {
-  width: 90px;
-  height: 90px;
-  margin: 0 auto;
-}
-.shop-tile.locked {
-  opacity: 0.65;
-}
-.plant-care h2 {
-  margin-top: 0;
-}
-.garden-expand p {
-  margin-top: 0;
-}
-.shop.rare {
-  grid-template-columns: 1fr 1fr;
-}
-.shop.rare button {
-  padding: 10px;
-  font-size: 14px;
-}
-@media (max-width: 650px), (pointer: coarse) and (max-width: 812px) {
-  .shop.rare {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 900px), (pointer: coarse) and (max-width: 1125px) {
-  .garden-layout {
-    grid-template-columns: 1fr;
-  }
-  .plots {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 
 /* ───────── Invitations du jour, album, bilan de la semaine ───────── */
@@ -1552,36 +1062,6 @@ body {
   font-size: 10px;
   color: #8a8394;
 }
-/* Plantes dessinées */
-.plant-art {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.plots .plot .plant {
-  display: block;
-  width: 78%;
-  height: 78%;
-  margin: auto;
-  font-size: 0;
-}
-.shop .emoji .plant-art,
-.collect-item .emoji .plant-art,
-.plant-care h2 .plant-art {
-  width: 40px;
-  height: 40px;
-  display: inline-block;
-  vertical-align: middle;
-}
-/* Chambre vivante : le compagnon respire, la lueur de la lampe palpite */
-.room-pet {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: room-breathe 3.4s ease-in-out infinite;
-}
-.room-glow {
-  animation: room-glow 4s ease-in-out infinite;
-}
 @keyframes room-breathe {
   50% {
     transform: scale(1.03, 0.97);
@@ -1603,68 +1083,30 @@ body {
     font-size: 112%;
   }
 }
-
-/* ───────── Le royaume en mouvement (uniquement en CSS : « Animations douces » les coupe) ───────── */
-.castle-art * {
-  transform-box: fill-box;
-}
-.c-cloud {
-  animation: c-drift 46s ease-in-out infinite alternate;
-}
-.c-cloud.c2 {
-  animation-duration: 58s;
-  animation-direction: alternate-reverse;
-}
-.c-cloud.c3 {
-  animation-duration: 38s;
-}
 @keyframes c-drift {
   to {
     transform: translateX(90px);
   }
-}
-.c-flag {
-  transform-origin: 0 100%;
-  animation: c-wave 2.6s ease-in-out infinite;
 }
 @keyframes c-wave {
   50% {
     transform: skewY(-4deg) scaleX(0.94);
   }
 }
-.c-twinkle {
-  animation: c-twinkle 2.8s ease-in-out infinite;
-}
 @keyframes c-twinkle {
   50% {
     opacity: 0.25;
   }
-}
-.c-flicker {
-  transform-origin: 50% 100%;
-  animation: c-flicker 0.9s ease-in-out infinite;
 }
 @keyframes c-flicker {
   50% {
     transform: scale(0.9, 1.1);
   }
 }
-.c-glow {
-  animation: c-glow 3.6s ease-in-out infinite;
-}
 @keyframes c-glow {
   50% {
     opacity: 0.18;
   }
-}
-.c-drop {
-  animation: c-drop 1.6s ease-in infinite;
-}
-.c-drop.d2 {
-  animation-delay: -0.5s;
-}
-.c-drop.d3 {
-  animation-delay: -1s;
 }
 @keyframes c-drop {
   from {
@@ -1676,52 +1118,25 @@ body {
     opacity: 0;
   }
 }
-.c-spin {
-  transform-origin: 50% 50%;
-  animation: c-spin 14s linear infinite;
-}
 @keyframes c-spin {
   to {
     transform: rotate(360deg);
   }
-}
-.c-float {
-  animation: c-float 6s ease-in-out infinite;
 }
 @keyframes c-float {
   50% {
     transform: translateY(-14px);
   }
 }
-.c-wing {
-  transform-origin: 50% 80%;
-  animation: c-wing 0.7s ease-in-out infinite alternate;
-}
 @keyframes c-wing {
   to {
     transform: scaleY(0.55);
   }
 }
-.c-flap {
-  transform-origin: 50% 50%;
-  animation: c-flap 0.5s ease-in-out infinite alternate;
-}
 @keyframes c-flap {
   to {
     transform: scaleX(0.5);
   }
-}
-.c-creature {
-  animation: c-bob 5s ease-in-out infinite alternate;
-}
-.c-creature.c-fly {
-  animation: c-fly 34s linear -14s infinite;
-}
-.c-creature.c-fly2 {
-  animation: c-fly 22s linear -9s infinite reverse;
-}
-.c-creature.c-orbit {
-  animation: c-orbit 14s ease-in-out infinite alternate;
 }
 @keyframes c-bob {
   to {
@@ -1747,16 +1162,10 @@ body {
     transform: translate(-200px, 10px);
   }
 }
-.c-rain {
-  animation: c-rain 0.9s linear infinite;
-}
 @keyframes c-rain {
   to {
     transform: translate(-40px, 470px);
   }
-}
-.c-snow {
-  animation: c-snow 9s linear infinite;
 }
 @keyframes c-snow {
   50% {
@@ -1765,9 +1174,6 @@ body {
   to {
     transform: translate(-10px, 480px);
   }
-}
-.c-fire {
-  animation: c-fire 6s ease-in-out infinite alternate;
 }
 @keyframes c-fire {
   33% {
@@ -1778,77 +1184,10 @@ body {
     transform: translate(-16px, 14px);
   }
 }
-.c-walk {
-  animation: c-walk 16s ease-in-out infinite alternate;
-}
 @keyframes c-walk {
   to {
     transform: translate(190px, 52px);
   }
-}
-/* Icônes de la boutique : le dessin est figé */
-.castle-icon-still *,
-.castle-icon-still {
-  animation: none !important;
-}
-/* Sélecteur de moment de la journée */
-.time-picker {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.time-picker button {
-  min-height: 40px;
-  padding: 6px 14px;
-  font-size: 13px;
-}
-.castle-stage {
-  padding-bottom: 52px;
-}
-.castle-stage .castle-art {
-  border-radius: 24px;
-  margin-top: 36px;
-}
-
-/* ───────── Château en 3D (canvas WebGL par-dessus le dessin de secours) ───────── */
-.castle3d {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-.rpg-world > .castle3d {
-  position: absolute;
-  inset: 0;
-}
-.rpg-world > .castle3d > .castle-art {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-}
-.castle-stage .castle3d {
-  border-radius: 24px;
-  margin-top: 36px;
-  overflow: hidden;
-}
-.castle-stage .castle3d > .castle-art {
-  margin: 0;
-}
-.castle3d-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: none;
-  touch-action: pan-y;
-  cursor: grab;
-  outline-offset: -4px;
-}
-.castle3d.ready > .castle3d-canvas {
-  display: block;
-}
-.castle3d.ready > .castle-art {
-  visibility: hidden;
 }
 
 /* Bilan, points à renforcer, rapport (v0.19) */

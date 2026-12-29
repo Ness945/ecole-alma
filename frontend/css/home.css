@@ -2,6 +2,8 @@
 /* Le zoom des tablettes agrandirait aussi les hauteurs en vh et pousserait les portes hors de l’écran. */
 html:has(body.at-home),body.at-home.text-large{zoom:1}
 body.at-home{background:#a8d36a}
+/* La scène vivante (world.css) est derrière ; la page flotte devant. */
+.at-home #app{position:relative;z-index:1}
 .at-home .shell{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:none}
 .at-home .topbar{border:none;flex:none;flex-wrap:nowrap}
 .at-home .brand{flex-shrink:1;min-width:0}
@@ -11,10 +13,8 @@ body.at-home{background:#a8d36a}
 .home-tool{min-height:48px;padding:8px 16px;font-weight:700}
 .garden-home{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:0;min-height:0}
 .garden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.garden-friends{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:12px;min-height:250px}
+.garden-friends{flex:1;position:relative;display:flex;justify-content:flex-end;padding-right:9%;align-items:flex-end;gap:12px;min-height:250px}
 .garden-friends button,.garden-friends button:hover:not(:disabled){background:none;border:none;box-shadow:none;padding:0}
-.garden-friends .garden-girl{position:relative;inset:auto;width:clamp(150px,20vw,250px);height:clamp(230px,42vh,370px)}
-.garden-girl svg{width:100%;height:100%}
 .garden-luna{display:flex;flex-direction:column;align-items:center;gap:8px}
 .garden-luna img{width:clamp(110px,15vw,190px);height:auto}
 .garden-say{background:#fffdf6;color:var(--ink);border-radius:22px;padding:12px 18px;font:700 clamp(17px,1.7vw,22px)/1.25 var(--serif);max-width:290px;box-shadow:0 6px 18px #0003}
@@ -30,7 +30,6 @@ body.at-home{background:#a8d36a}
 .at-home .footer{flex:none;border:none;margin:12px 0 10px;padding:6px 16px;background:#fffdf6e6;border-radius:18px;align-self:center}
 .at-home .footer br{display:none}
 @media(min-width:600px) and (min-height:900px){
-  .garden-friends .garden-girl{width:clamp(220px,34vw,320px);height:clamp(330px,38vh,480px)}
   .garden-luna img{width:clamp(170px,26vw,240px)}
   .garden-say{font-size:26px;max-width:340px}
 }
@@ -55,7 +54,6 @@ body.at-home{background:#a8d36a}
 }
 @media(max-height:620px) and (min-width:600px){
   .garden-friends{min-height:180px}
-  .garden-friends .garden-girl{height:200px;width:130px}
   .garden-luna{flex-direction:row-reverse}
   .garden-doors{grid-template-columns:1.2fr 1fr 1fr 1fr}
   .garden-door{min-height:84px;padding:8px 12px}
@@ -64,8 +62,4 @@ body.at-home{background:#a8d36a}
 @media(min-width:900px){
   .text-large .garden-door strong{font-size:clamp(24px,2.3vw,31px)}
   .text-large .garden-door small{font-size:18px}
-}
-/* « Mon royaume » : la scène et ses boutons tiennent sous le titre en paysage. */
-@media(min-width:900px) and (max-height:900px){
-  .page .rpg-world{min-height:clamp(380px,62vh,540px)}
 }

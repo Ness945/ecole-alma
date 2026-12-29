@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fresh, validate, record, reward, DAY, dayKey, SESSION_LENGTHS, ROOM_GIFT_EVERY } from "../frontend/js/core.js";
-import { items } from "../frontend/js/content.js";
-import { shop, roomSvg, defaultRpg } from "../frontend/js/rpg.js";
+import { fresh, validate, record, reward, DAY, dayKey, SESSION_LENGTHS } from "../frontend/js/core.js";
 import {
   reviewQueue,
   dailyAvailable,
@@ -14,7 +12,6 @@ import {
   exportDue,
   giftNote,
 } from "../frontend/js/extras.js";
-import { plantIcon, plantIds } from "../frontend/js/plant-art.js";
 
 const ok = (n, d = "production", at = Date.now(), correct = true) => ({
   correct,
@@ -67,23 +64,15 @@ test("modes de session daily et review acceptés, mode inconnu refusé", () => {
     assert.throws(() => validate(s));
   }
 });
-test("cadeau de chambre toutes les 5 missions, jamais deux fois le même", () => {
-  const s = fresh();
-  const gifts = [];
-  for (let i = 1; i <= ROOM_GIFT_EVERY * 3; i++) {
-    delete s.newRoomGift;
+test("une nouvelle graine annoncée à la 3e, à la 6e et à la 10e mission", () => {
+  const s = fresh(), told = [];
+  for (let i = 1; i <= 12; i++) {
     reward(s, { id: "m" + i, queue: ["number"], index: 1, mode: "normal" });
-    if (s.newRoomGift) gifts.push(s.newRoomGift);
-    assert.equal(Boolean(s.newRoomGift), i % ROOM_GIFT_EVERY === 0, "mission " + i);
+    if (giftNote(s)) told.push(i);
   }
-  assert.equal(gifts.length, 3);
-  assert.equal(new Set(gifts).size, 3);
-  assert.ok(gifts.every((g) => s.rpg.owned.includes(g) && shop.find((i) => i.id === g).kind === "room"));
-  assert.match(giftNote(s), /Un cadeau pour ta chambre/);
+  assert.deepEqual(told, [3, 6, 10]);
   assert.equal(giftNote(fresh()), "");
   assert.ok(validate(s));
-  s.newRoomGift = "head-hat";
-  assert.throws(() => validate(s), "cadeau doit être un objet de chambre");
 });
 test("album : 25 autocollants uniques, calculés, « nouveau » jusqu'à ouverture", () => {
   assert.equal(stickers.length, 25);
@@ -141,25 +130,4 @@ test("réglages facultatifs : valeurs permises seulement", () => {
     assert.throws(() => validate(s), JSON.stringify(bad));
   }
   assert.ok(validate(fresh()), "anciennes sauvegardes sans ces champs");
-});
-test("plantes dessinées : une pour chaque plante du jardin, sans identifiant SVG", () => {
-  const garden = items.filter((i) => i.kind === "garden").map((i) => i.id);
-  assert.deepEqual([...plantIds].sort(), [...garden].sort());
-  for (const id of garden) {
-    const svg = plantIcon(id, "x");
-    assert.match(svg, /^<svg viewBox="0 0 80 80"/);
-    assert.doesNotMatch(svg, /undefined|NaN| id="/, id);
-  }
-  assert.equal(plantIcon("inconnue"), null);
-});
-test("chambre vivante : la nuit assombrit la scène et allume la lampe", () => {
-  const r = defaultRpg();
-  r.room.lamp = "lamp-moon";
-  const day = roomSvg(r, "x", { pet: "fox" }),
-    night = roomSvg(r, "x", { pet: "fox", night: true });
-  assert.doesNotMatch(day, /room-glow|#1b2150/);
-  assert.match(night, /room-glow/);
-  assert.match(night, /#1b2150/);
-  assert.match(day, /room-pet/);
-  assert.doesNotMatch(roomSvg(defaultRpg(), "x", { night: true }), /room-glow/, "pas de lampe : pas de lueur");
 });

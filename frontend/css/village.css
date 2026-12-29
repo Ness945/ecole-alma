@@ -1,4 +1,4 @@
-.town-links,
+
 .town-map,
 .pet-options,
 .game-options,
@@ -8,36 +8,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-.town-links {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 22px 0;
-}
-.town-links button {
-  background: linear-gradient(120deg, #ffefd5, #fff9f0);
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 14px;
-  border: 3px solid white;
-  box-shadow: 0 5px #decaeb;
-  border-radius: 22px;
-  font: 800 24px/1.1 Baloo;
-  padding: 10px 20px;
-}
-.town-links button + button {
-  background: linear-gradient(120deg, #f5e6ff, #fff6ff);
-}
-.town-links button span:nth-child(2) {
-  flex: 1;
-}
-.town-links small,
+
 .town-house small {
   display: block;
   font: 700 15px/1.25 Nunito;
   margin-top: 5px;
-}
-.town-sign {
-  font-size: 52px;
 }
 .hatch {
   display: flex;
@@ -47,8 +22,7 @@
   font: 800 21px Baloo;
   color: #643ca6;
 }
-.hatch .pal-art,
-.town-links .pal-art {
+.hatch .pal-art {
   width: 72px;
 }
 .town-map {
@@ -237,14 +211,6 @@
   top: 0;
   background: #f2eaff;
 }
-.room-stage [data-furniture] {
-  touch-action: none;
-  cursor: grab;
-}
-.room-stage [data-furniture]:active {
-  cursor: grabbing;
-  filter: drop-shadow(0 3px 4px #693b8877);
-}
 .cube-columns {
   text-align: center;
   gap: 6px;
@@ -303,17 +269,6 @@
   }
 }
 @media (max-width: 900px) {
-  .town-links button {
-    padding: 10px;
-    gap: 6px;
-    font-size: 20px;
-  }
-  .town-links .pal-art {
-    width: 56px;
-  }
-  .town-sign {
-    font-size: 38px;
-  }
   .town-map,
   .week-days {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -324,7 +279,7 @@
   }
 }
 @media (max-width: 650px) {
-  .town-links,
+  
   .week-days {
     grid-template-columns: 1fr;
   }

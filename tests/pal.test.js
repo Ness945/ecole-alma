@@ -12,7 +12,7 @@ import { exercise } from "../frontend/js/exercises.js";
 import { exampleKey } from "../frontend/js/examples.js";
 import { addHomework, homeworkList, notebook } from "../frontend/js/notebook.js";
 import { impose, imposedList } from "../frontend/js/imposed.js";
-import { gardenHome } from "../frontend/js/garden-home.js";
+import { gardenHome } from "../frontend/js/home.js";
 import { nextStep } from "../frontend/js/learn.js";
 import { validActivity } from "../frontend/js/activities.js";
 import { tierFor } from "../frontend/js/progression.js";

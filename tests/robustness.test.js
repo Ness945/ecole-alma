@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAY, dayKey, expandGarden, fresh, plant, record, validate } from "../frontend/js/core.js";
+import { DAY, dayKey, fresh, record, validate } from "../frontend/js/core.js";
 import { addHomework } from "../frontend/js/notebook.js";
 import { blocking, impose, imposedList, imposedQueue, pending, settleImposed } from "../frontend/js/imposed.js";
 import { mergeStates, slim } from "../frontend/js/sync.js";
@@ -54,20 +54,14 @@ test("une mission rangée survit ; illisible, elle part sans rien emporter", () 
   assert.equal(mergeStates(s, other).parked, undefined, "finie ailleurs, elle ne revient pas");
   assert.equal(mergeStates(s, fresh()).parked.id, "m1");
 });
-test("deux jardins cultivés chacun de leur côté : aucune plante payée ne disparaît", () => {
+test("deux anciens jardins cultivés chacun de leur côté : aucune plante payée ne disparaît", () => {
   const base = fresh();
   base.seeds = 20;
   base.rpg.coins = 50;
   const a = structuredClone(base), b = structuredClone(base);
-  assert.ok(plant(a, "flower", 0) && plant(b, "flower", 1));
+  a.garden[0] = "flower"; b.garden[1] = "flower";
   let m = mergeStates(a, b, slim(base));
   assert.equal(m.garden.filter(Boolean).length, 2);
-  const c = structuredClone(base), d = structuredClone(base);
-  assert.ok(expandGarden(c) && plant(d, "flower", 0));
-  m = mergeStates(c, d, slim(base));
-  assert.equal(m.garden.length, 12);
-  assert.equal(m.garden[0], "flower");
-  validate(m);
   // Même parcelle, plantes différentes : la seconde trouve une place libre.
   const e = structuredClone(base), f = structuredClone(base);
   e.garden[0] = "flower"; f.garden[0] = "tree"; f.gardenLevels[0] = 2;

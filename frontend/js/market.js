@@ -1,4 +1,3 @@
-import { avatarSvg } from "./rpg.js";
 import { clockSvg } from "./expansion.js";
 import { plural } from "./curriculum-core.js";
 import { skills } from "./content.js";
@@ -188,17 +187,17 @@ const btn = (label, action, extra = "") =>
 export function marketScene(count, decor = "rose") {
   const stripe =
     { rose: "#c88183", sage: "#659580", gold: "#c49a43" }[decor] || "#c88183";
-  return `<svg viewBox="0 0 720 230" class="market-scene" role="img" aria-label="Marché du royaume, ${count} préparatifs terminés sur 4"><rect width="720" height="230" rx="28" fill="#e9efdc"/><ellipse cx="365" cy="195" rx="295" ry="23" fill="#c9d4b5"/><path d="M115 88 350 42 608 92 370 151Z" fill="#c8916b"/><path d="M115 88v85l255 43v-65Z" fill="#b87e5b"/><path d="m370 151 238-59v85l-238 39Z" fill="#986445"/><path d="M100 87 350 10 625 88 370 137Z" fill="#f3d9a0"/><path d="m160 69 55-17 268 67-57 12Zm110-34 55-17 268 67-56 14Z" fill="${stripe}"/><path d="M115 90v87m493-87v87" stroke="#735344" stroke-width="9"/><text x="185" y="145" font-size="34">${count > 0 ? "📜" : "🌿"}</text><text x="285" y="167" font-size="34">${count > 1 ? "🍎 🍐" : "🧺"}</text><text x="442" y="155" font-size="34">${count > 2 ? "🌷" : "🌱"}</text><text x="620" y="180" font-size="44">${count === 4 ? "🎉" : "🌳"}</text></svg>`;
+  return `<svg viewBox="0 0 720 230" class="market-scene" role="img" aria-label="Marché de Rose, ${count} préparatifs terminés sur 4"><rect width="720" height="230" rx="28" fill="#e9efdc"/><ellipse cx="365" cy="195" rx="295" ry="23" fill="#c9d4b5"/><path d="M115 88 350 42 608 92 370 151Z" fill="#c8916b"/><path d="M115 88v85l255 43v-65Z" fill="#b87e5b"/><path d="m370 151 238-59v85l-238 39Z" fill="#986445"/><path d="M100 87 350 10 625 88 370 137Z" fill="#f3d9a0"/><path d="m160 69 55-17 268 67-57 12Zm110-34 55-17 268 67-56 14Z" fill="${stripe}"/><path d="M115 90v87m493-87v87" stroke="#735344" stroke-width="9"/><text x="185" y="145" font-size="34">${count > 0 ? "📜" : "🌿"}</text><text x="285" y="167" font-size="34">${count > 1 ? "🍎 🍐" : "🧺"}</text><text x="442" y="155" font-size="34">${count > 2 ? "🌷" : "🌱"}</text><text x="620" y="180" font-size="44">${count === 4 ? "🎉" : "🌳"}</text></svg>`;
 }
 export function marketTeaser(s) {
-  return `<section class="market-teaser"><div><p class="eyebrow">UNE NOUVELLE HISTOIRE · ${marketCount(s)}/4</p><h2>Le marché du royaume</h2><p>${marketCount(s) === 4 ? "Rose a ouvert son étal ! Reviens lui rendre visite." : "Rose prépare une fête. Des commandes, des paniers et des pièces à manipuler."}</p>${btn(s.market?.started ? "Reprendre avec Rose →" : "Rencontrer Rose →", "open")}</div>${marketScene(marketCount(s), s.marketDecor)}</section>`;
+  return `<section class="market-teaser"><div><p class="eyebrow">UNE NOUVELLE HISTOIRE · ${marketCount(s)}/4</p><h2>Le marché de Rose</h2><p>${marketCount(s) === 4 ? "Rose a ouvert son étal ! Reviens lui rendre visite." : "Rose prépare une fête. Des commandes, des paniers et des pièces à manipuler."}</p>${btn(s.market?.started ? "Reprendre avec Rose →" : "Rencontrer Rose →", "open")}</div>${marketScene(marketCount(s), s.marketDecor)}</section>`;
 }
 export function marketView(s) {
   const m = s.market || newMarket(marketCount(s)),
     count = marketCount(s);
-  const head = `<div class="market-party"><div class="market-avatar">${avatarSvg(s.rpg)}</div><div><p class="eyebrow">TON AVENTURIÈRE & ROSE</p><h1>Le marché du royaume</h1><p>Une fête se prépare, un petit pas à la fois.</p></div></div>${marketScene(count, s.marketDecor)}<ol class="market-steps">${marketStages.map((x, i) => `<li ${i === m.stage ? 'aria-current="step"' : ""}>${i < count ? "✓" : x.icon} ${x.name}</li>`).join("")}</ol>`;
+  const head = `<div class="market-party"><div class="market-avatar"><canvas data-portrait="whole" width="220" height="300"></canvas></div><div><p class="eyebrow">TON AVENTURIÈRE & ROSE</p><h1>Le marché de Rose</h1><p>Une fête se prépare, un petit pas à la fois.</p></div></div>${marketScene(count, s.marketDecor)}<ol class="market-steps">${marketStages.map((x, i) => `<li ${i === m.stage ? 'aria-current="step"' : ""}>${i < count ? "✓" : x.icon} ${x.name}</li>`).join("")}</ol>`;
   if (m.stage === 4)
-    return `<main class="page">${head}<section class="panel"><h2>Le marché est ouvert !</h2><p>Rose et les habitants peuvent se retrouver autour de ton nouvel étal. Tu as aussi reçu le sac d’exploratrice : retrouve-le dans ta garde-robe.</p><h3>Décorer mon étal</h3><div class="market-controls">${[
+    return `<main class="page">${head}<section class="panel"><h2>Le marché est ouvert !</h2><p>Rose et les habitants peuvent se retrouver autour de ton nouvel étal.</p><h3>Décorer mon étal</h3><div class="market-controls">${[
       ["rose", "Rose"],
       ["sage", "Sauge"],
       ["gold", "Miel"],
@@ -212,7 +211,7 @@ export function marketView(s) {
       )
       .join(
         "",
-      )}</div>${btn("Équiper mon sac", "equip")} ${btn("Rejouer l’aventure", "replay")}<p class="sub">Les souvenirs et les récompenses restent acquis. Rejouer ne redonne pas les récompenses.</p></section></main>`;
+      )}</div>${btn("Rejouer l’aventure", "replay")}<p class="sub">Les souvenirs et les récompenses restent acquis. Rejouer ne redonne pas les récompenses.</p></section></main>`;
   const stage = marketStages[m.stage];
   if (!m.started)
     return `<main class="page">${head}<section class="panel"><p class="eyebrow">ÉTAPE ${m.stage + 1} · PETITE LEÇON</p><h2>${stage.name}</h2><p class="passage">${stage.lesson}</p>${btn("🔊 Écouter Rose", "read")} ${btn("À moi de préparer →", "start")}<p class="sub">Trois préparatifs réussis pour cette étape. Les essais et les indices sont toujours permis.</p></section></main>`;

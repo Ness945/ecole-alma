@@ -6,16 +6,8 @@ import {
   load,
   KEY,
   reward,
-  plant,
-  expandGarden,
-  upgradePlant,
-  adopt,
-  nextGardenSize,
-  GARDEN_SIZES,
-  EXPAND_COST,
-  UPGRADE_COST,
 } from "../frontend/js/core.js";
-import { skills, items } from "../frontend/js/content.js";
+import { skills } from "../frontend/js/content.js";
 import {
   chapters,
   books,
@@ -157,57 +149,7 @@ test("sauvegarde : une mission de chapitre incohérente est refusée, une missio
   validate(old);
 });
 
-// ───────────── Jardin ─────────────
-test("jardin : 8 parcelles au départ, agrandissement par paliers payés en pièces", () => {
-  const s = fresh();
-  assert.equal(s.garden.length, 8);
-  assert.equal(nextGardenSize(s), 12);
-  assert.equal(expandGarden(s), false, "pas de pièces, pas d'agrandissement");
-  s.rpg.coins = 500;
-  const sizes = [s.garden.length];
-  while (expandGarden(s)) sizes.push(s.garden.length);
-  assert.deepEqual(sizes, GARDEN_SIZES);
-  assert.equal(s.rpg.coins, 500 - Object.values(EXPAND_COST).reduce((a, b) => a + b, 0));
-  assert.equal(s.gardenLevels.length, 24);
-  assert.equal(nextGardenSize(s), null);
-  assert.equal(expandGarden(s), false);
-  validate(JSON.parse(JSON.stringify(s)));
-});
-test("jardin : planter dans une parcelle ajoutée, plante rare payée en pièces, graines inchangées", () => {
-  const s = fresh();
-  s.rpg.coins = 100;
-  assert.equal(plant(s, "flower", 9), false, "parcelle inexistante avant l'agrandissement");
-  expandGarden(s);
-  const coins = s.rpg.coins;
-  assert.equal(plant(s, "flower", 9), false, "plante à graines sans graine");
-  assert.equal(plant(s, "sunflower", 9), true);
-  assert.equal(s.rpg.coins, coins - 6);
-  assert.equal(s.seeds, 0);
-  assert.equal(s.garden[9], "sunflower");
-  assert.equal(plant(s, "sunflower", 9), false, "parcelle occupée");
-  s.rpg.coins = 3;
-  assert.equal(plant(s, "rainbow", 0), false);
-  assert.equal(plant(s, "hat", 0), false);
-  assert.equal(plant(s, "sunflower", -1), false);
-  assert.equal(plant(s, "sunflower", 1.5), false);
-});
-test("jardin : une plante fleurit puis devient magique, une seule fois chaque, sans débit si impossible", () => {
-  const s = fresh();
-  s.rpg.coins = 100;
-  assert.equal(upgradePlant(s, 0), false, "rien à améliorer sur une parcelle vide");
-  plant(s, "rose", 0);
-  assert.equal(upgradePlant(s, 0), true);
-  assert.equal(s.gardenLevels[0], 1);
-  assert.equal(upgradePlant(s, 0), true);
-  assert.equal(s.gardenLevels[0], 2);
-  assert.equal(upgradePlant(s, 0), false);
-  assert.equal(s.rpg.coins, 100 - 6 - UPGRADE_COST[0] - UPGRADE_COST[1]);
-  plant(s, "rose", 1);
-  s.rpg.coins = UPGRADE_COST[0] - 1;
-  assert.equal(upgradePlant(s, 1), false);
-  assert.equal(s.rpg.coins, UPGRADE_COST[0] - 1);
-  validate(JSON.parse(JSON.stringify(s)));
-});
+// ───────────── Ancien jardin ─────────────
 test("jardin : sauvegardes antérieures valides (8 parcelles, sans niveaux) et incohérences refusées", () => {
   const old = JSON.parse(JSON.stringify(fresh()));
   delete old.gardenLevels;
@@ -233,24 +175,3 @@ test("jardin : sauvegardes antérieures valides (8 parcelles, sans niveaux) et i
   assert.equal(load(storage).garden.length, 8);
 });
 
-// ───────────── Compagnons ─────────────
-test("compagnons : adoption payée, sans doublon, jamais offerte comme cadeau de mission", () => {
-  const s = fresh();
-  assert.equal(adopt(s, "owl"), false);
-  s.rpg.coins = 60;
-  assert.equal(adopt(s, "owl"), true);
-  assert.equal(s.rpg.coins, 32);
-  assert.equal(adopt(s, "owl"), false);
-  assert.equal(adopt(s, "fox"), false, "le renard est un cadeau, pas un achat");
-  assert.equal(adopt(s, "hat"), false);
-  s.pet = "owl";
-  validate(JSON.parse(JSON.stringify(s)));
-  const t = fresh();
-  const gifts = [];
-  for (let i = 0; i < 6; i++) {
-    const g = reward(t, { id: "m" + i, index: 5, queue: Array(5).fill("number") });
-    gifts.push(g);
-  }
-  assert.deepEqual(gifts.filter((g) => typeof g === "string"), ["hat", "crown", "fox", "dragon"]);
-  assert.ok(items.filter((i) => i.kind === "pet" && i.price).every((i) => !t.inventory.includes(i.id)));
-});
