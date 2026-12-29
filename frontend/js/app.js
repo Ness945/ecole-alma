@@ -1,10 +1,10 @@
 import { skills, chapters, items } from "./content.js";
 import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, writeGrid, gridFor, cellsFor, selectedWord, arrowPuzzles, answerWord, nextWord } from './word-workshop.js';
-import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
+import { hearPoem, isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
 import { lunaShows } from './luna-shows.js';
 import { chooseTeacher, hintTeacher, newTeacher, nextSheet, teacherCard, teacherMenu, teacherView } from './teacher.js';
-import { dictationParentPanel, dictationTeaser, dictationView, logWord, newDictation, nextWordIn, peekWord, placeTile, saveWords, takeTile, writeWord } from './dictation.js';
+import { adultStep, dictationParentPanel, dictationTeaser, dictationView, excuse, hasVoice, logWord, newDictation, nextWordIn, peekWord, placeTile, saveWords, setMode, skipWord, takeTile, writeWord } from './dictation.js';
 import { approveChallenge, changeChallenge, claimChallenge, offscreenCard, offscreenParentPanel, refuseChallenge, setChallenge } from './offscreen.js';
 import { lunaSteps, newCoaching, stepsView, tryStep } from './luna-steps.js';
 import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
@@ -300,25 +300,46 @@ function toast(text) {
   document.body.append(el);
   setTimeout(() => el.remove(), 5000);
 }
-function speak(text, lang = "fr-FR") {
-  if (!state.settings.sound) {
-    toast("Le son est désactivé. Activez-le en haut de l’écran.");
-    return;
-  }
-  if (!("speechSynthesis" in window)) {
-    toast("La lecture vocale n’est pas disponible sur cet appareil.");
-    return;
-  }
+const voices = () => window.speechSynthesis?.getVoices?.() ?? [];
+let speakTurn = 0;
+// « fail » : ce que l'écran fait si aucune voix ne répond ; sinon, un message court.
+function speak(text, lang = "fr-FR", { rate = state.settings.slow ? 0.65 : 0.85, fail } = {}) {
+  if (!state.settings.sound) return toast("Le son est coupé. Touche 🔇 pour le remettre.");
+  const missing = fail ?? (() => toast(lang.startsWith("en") ? "Il n’y a pas de voix anglaise ici. Demande à un adulte de te lire le mot." : "Il n’y a pas de voix française ici. Demande à un adulte de te lire le texte."));
+  if (!("speechSynthesis" in window) || hasVoice(voices(), lang) === false) return missing();
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(text), turn = ++speakTurn;
   u.lang = lang;
-  u.rate = state.settings.slow ? 0.65 : 0.85;
-  u.onerror = () =>
-    toast(
-      "La voix n’est pas disponible. Pour l’anglais, faites lire le mot par un adulte.",
-    );
+  u.rate = rate;
+  // Certains appareils se taisent sans prévenir : sans début de lecture, on propose autre chose.
+  const timer = fail && setTimeout(() => turn === speakTurn && missing(), 5000);
+  u.onstart = u.onend = () => clearTimeout(timer);
+  u.onerror = (e) => {
+    clearTimeout(timer);
+    // Une lecture coupée par la suivante n'est pas une panne.
+    if (turn === speakTurn && !["canceled", "interrupted"].includes(e.error)) missing();
+  };
   speechSynthesis.speak(u);
 }
+// Dictée : la voix manque, le mot peut être regardé ou lu par un adulte.
+const canSay = () => state.settings.sound && "speechSynthesis" in window && hasVoice(voices()) !== false;
+function voiceMissing(g) {
+  if (g !== dictation || g.mode !== "voice" || g.finished) return;
+  setMode(g, "look");
+  g.trouble = "voice";
+  if (route === "dictation") showDictation();
+}
+const sayWord = (rate) => {
+  const g = dictation;
+  if (g?.mode === "voice" && !g.finished) speak(g.word, "fr-FR", { ...(rate && { rate }), fail: () => voiceMissing(g) });
+};
+function showDictation() {
+  render();
+  const g = dictation, next = g.finished ? "" : g.phase === "solved" ? '[data-action="dictation-next"]' : g.adult ? ".dictation-adult .primary" : g.phase === "build" ? ".dictation-tiles button:not(:disabled)" : "#dictation-input";
+  if (next) app.querySelector(next)?.focus({ preventScroll: true });
+}
+voices();
+window.speechSynthesis?.addEventListener?.("voiceschanged", () => dictation && hasVoice(voices()) === false && voiceMissing(dictation));
 // Retour d'une page vers la porte de l'accueil qui y mène.
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
@@ -1338,30 +1359,50 @@ app.addEventListener("click", (e) => {
     return render();
   }
   if (a.startsWith("dictation-")) {
-    const say = () => dictation?.voice && !dictation.finished && speak(dictation.word);
     if (a === "dictation-start") {
-      dictation = newDictation(state, Math.random, state.settings.sound && "speechSynthesis" in window);
+      dictation = newDictation(state, Math.random, canSay());
+      if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
       go("dictation");
-      return say();
+      return sayWord();
     }
     const g = dictation;
     if (!g || g.finished) return;
-    if (a === "dictation-listen") return say();
+    if (a === "dictation-listen") return sayWord();
+    if (a === "dictation-slow") return sayWord(0.45);
     if (a === "dictation-tile") placeTile(g, Number(b.dataset.i));
     if (a === "dictation-back") takeTile(g);
     if (a === "dictation-peek") peekWord(g);
+    if (a === "dictation-mode") {
+      if (b.dataset.mode === "voice" && !state.settings.sound) return toast("Le son est coupé. Touche 🔇 pour le remettre.");
+      setMode(g, b.dataset.mode);
+      showDictation();
+      return sayWord();
+    }
+    if (a === "dictation-show") adultStep(g, "show");
+    if (a === "dictation-read") adultStep(g, "");
+    if (a === "dictation-reread") adultStep(g, "give");
+    if (a === "dictation-hear" || a === "dictation-slip") {
+      excuse(g, a.slice(10));
+      showDictation();
+      return sayWord();
+    }
+    if (a === "dictation-skip") {
+      const entry = skipWord(g);
+      if (entry) {
+        logWord(state, entry);
+        persist();
+      }
+    }
     if (a === "dictation-next") {
       nextWordIn(g);
       if (g.finished) {
-        g.gift = Boolean(reward(state, { id: `dictation:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+        g.gift = g.written > 0 && Boolean(reward(state, { id: `dictation:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
         persist();
       }
       go("dictation");
-      return say();
+      return sayWord();
     }
-    render();
-    if (g.phase === "write" && !g.peek) document.querySelector("#dictation-input")?.focus({ preventScroll: true });
-    return;
+    return showDictation();
   }
   if (a.startsWith("sheet-"))
     return sheetDo(a.slice(6), { ...b.dataset, ids: [...app.querySelectorAll('[name="sheet"]:checked')].map((x) => x.value) });
@@ -1374,6 +1415,7 @@ app.addEventListener("click", (e) => {
       else {
         const id = approveChallenge(state);
         if (id && reward(state, { id, index: 3, queue: Array(3).fill("noun") })) toast("Défi validé : votre enfant a gagné ses étoiles.");
+        else if (!id) toast("Un défi est déjà validé pour ce jour-là.");
       }
     }
     persist();
@@ -1387,6 +1429,12 @@ app.addEventListener("click", (e) => {
       poemDraft = null;
       poemGame = null;
       persist();
+      return render();
+    }
+    if (a === "poem-heard") {
+      if (!parentUnlocked) return;
+      hearPoem(state, b.dataset.alone === "1");
+      if (persist()) toast("C’est noté. Une petite étoile apparaît sur sa poésie.");
       return render();
     }
     if (a === "poem-open") {
@@ -2202,7 +2250,7 @@ app.addEventListener("submit", (e) => {
       logWord(state, entry);
       persist();
     }
-    return render();
+    return showDictation();
   }
   if (e.target.id === "dictation-words") {
     const problem = saveWords(state, new FormData(e.target).get("words"));
@@ -2266,6 +2314,7 @@ app.addEventListener("input", (e) => {
     persist();
   }
   // Le texte en cours de saisie survit aux autres réglages de la page.
+  if (e.target.id === "dictation-input" && dictation) dictation.draft = e.target.value;
   if (e.target.form?.id === "dictation-words") wordsDraft = e.target.value;
   if (e.target.form?.id === "poem-form") poemDraft = Object.fromEntries(new FormData(e.target.form));
   if (e.target.id === "answer-input") {

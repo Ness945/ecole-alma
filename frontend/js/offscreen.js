@@ -28,13 +28,16 @@ const text = (t) => typeof t === "string" && t.length > 0 && t.length <= 160;
 export const validOffscreen = (o) =>
   o === undefined ||
   (!!o && Number.isFinite(o.at) && Number.isInteger(o.n) && o.n >= 0 && (o.custom === "" || text(o.custom)) && Number.isFinite(o.claimed) &&
-    Array.isArray(o.done) && o.done.length <= 40 && o.done.every((d) => d && text(d.text) && Number.isFinite(d.at)));
+    Array.isArray(o.done) && o.done.length <= 40 && o.done.every((d) => d && text(d.text) && Number.isFinite(d.at) && (d.claimed === undefined || Number.isFinite(d.claimed))));
 const read = (state) => state.offscreen ?? { at: 0, n: 0, custom: "", claimed: 0, done: [] };
 export function currentChallenge(state) {
   const o = read(state), [icon, words] = o.custom ? ["🌟", o.custom] : CHALLENGES[o.n % CHALLENGES.length];
   return { icon, text: words, custom: Boolean(o.custom), claimed: o.claimed };
 }
-export const doneToday = (state, now = Date.now()) => read(state).done.some((d) => dayKey(d.at) === dayKey(now));
+// Le défi compte pour le jour où l'enfant l'a annoncé, même si le parent le valide le lendemain.
+const dayOf = (d) => dayKey(d.claimed ?? d.at);
+const doneOn = (done, at) => done.some((d) => dayOf(d) === dayKey(at));
+export const doneToday = (state, now = Date.now()) => doneOn(read(state).done, now);
 export function changeChallenge(state, at = Date.now()) {
   const o = read(state);
   if (!o.claimed && !o.custom) state.offscreen = { ...o, at, n: o.n + 1 };
@@ -53,19 +56,23 @@ export function setChallenge(state, words, at = Date.now()) {
   state.offscreen = { ...read(state), at, custom, claimed: 0 };
   return "";
 }
-// Retourne l'identifiant de la récompense, ou "" si aucun défi n'attend.
+// Retourne l'identifiant de la récompense, ou "" si aucun défi n'attend ou si ce jour a déjà le sien.
 export function approveChallenge(state, at = Date.now()) {
   const o = read(state);
   if (!o.claimed) return "";
+  if (doneOn(o.done, o.claimed)) return refuseChallenge(state, at), "";
   const id = `offscreen:${o.claimed}`, c = currentChallenge(state);
-  state.offscreen = { at, n: o.custom ? o.n : o.n + 1, custom: "", claimed: 0, done: [...o.done, { text: c.text, at }].slice(-40) };
+  state.offscreen = { at, n: o.custom ? o.n : o.n + 1, custom: "", claimed: 0, done: [...o.done, { text: c.text, at, claimed: o.claimed }].slice(-40) };
   return id;
 }
 export function mergeOffscreen(out, newer, older) {
   if (!older.offscreen) return;
   const a = newer.offscreen, base = !a || older.offscreen.at > a.at ? older.offscreen : a, seen = new Set();
+  // La même annonce validée sur deux appareils ne fait qu'un seul défi.
+  const id = (d) => d.claimed ?? d.at;
   out.offscreen = structuredClone(base);
-  out.offscreen.done = [...(a?.done ?? []), ...older.offscreen.done].filter((d) => !seen.has(d.at) && seen.add(d.at)).sort((x, y) => x.at - y.at).slice(-40).map((d) => ({ ...d }));
+  out.offscreen.done = [...(a?.done ?? []), ...older.offscreen.done].sort((x, y) => x.at - y.at).filter((d) => !seen.has(id(d)) && seen.add(id(d))).slice(-40).map((d) => ({ ...d }));
+  if (base.claimed && doneOn(out.offscreen.done, base.claimed)) out.offscreen.claimed = 0;
 }
 const esc = (x) =>
   String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -74,11 +81,12 @@ export function offscreenCard(state) {
   const c = currentChallenge(state);
   if (doneToday(state) && !c.claimed)
     return `<section class="words-banner offscreen-banner"><span aria-hidden="true">🏡</span><div><p class="eyebrow">LE DÉFI SANS ÉCRAN</p><h2>Défi validé, bravo !</h2><p>Tu as gagné tes étoiles. Le prochain arrive demain.</p></div></section>`;
-  return `<section class="words-banner offscreen-banner"><span aria-hidden="true">${c.icon}</span><div><p class="eyebrow">LE DÉFI SANS ÉCRAN</p><h2>${esc(c.text)}</h2><p>${c.claimed ? "C’est noté ! Un parent va le valider, et tu gagneras tes étoiles." : "Pose la tablette, fais ton défi, puis reviens me le dire."}</p></div>${c.claimed ? "" : `<div class="offscreen-actions">${b("J’ai fini !", "claim")}${c.custom ? "" : b("Un autre défi", "change", "", "quiet small")}</div>`}</section>`;
+  const last = read(state).done.at(-1), news = last && dayKey(last.at) === dayKey() && !c.claimed;
+  return `<section class="words-banner offscreen-banner"><span aria-hidden="true">${c.icon}</span><div><p class="eyebrow">LE DÉFI SANS ÉCRAN</p><h2>${esc(c.text)}</h2>${news ? "<p><strong>Ton défi d’avant est validé, bravo !</strong></p>" : ""}<p>${c.claimed ? "C’est noté ! Un parent va le valider, et tu gagneras tes étoiles." : "Pose la tablette, fais ton défi, puis reviens me le dire."}</p></div>${c.claimed ? "" : `<div class="offscreen-actions">${b("J’ai fini !", "claim")}${c.custom ? "" : b("Un autre défi", "change", "", "quiet small")}</div>`}</section>`;
 }
 export function offscreenParentPanel(state) {
   const o = read(state), c = currentChallenge(state);
   return `<section class="panel offscreen-parent"><p class="eyebrow">Sans écran</p><h2>${c.claimed ? "Un défi à valider" : "Le défi à la maison"}</h2><p>${c.icon} ${esc(c.text)}</p>${
     c.claimed ? `<div class="row">${b("Valider le défi", "approve", "", "primary")}${b("Pas encore fait", "refuse")}</div><p class="sub">La validation donne 3 étoiles, 2 graines et 10 pièces.</p>` : '<p class="sub">Quand votre enfant l’annonce terminé, vous le validez ici.</p>'
-  }<form id="offscreen-form"><label>Proposer votre propre défi <input name="text" type="text" maxlength="160" autocomplete="off"></label><button>Remplacer le défi</button></form>${o.done.length ? `<p class="sub">Derniers défis validés : ${o.done.slice(-3).reverse().map((d) => `${esc(d.text)} (${new Date(d.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })})`).join(" ")}</p>` : ""}</section>`;
+  }<form id="offscreen-form"><label>Proposer votre propre défi <input name="text" type="text" maxlength="160" autocomplete="off"></label><button>Remplacer le défi</button></form>${o.done.length ? `<p class="sub">Derniers défis validés : ${o.done.slice(-3).reverse().map((d) => `${esc(d.text)} (${new Date(d.claimed ?? d.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })})`).join(" ")}</p>` : ""}</section>`;
 }

@@ -1,3 +1,4 @@
+import { dayKey } from "./core.js";
 // Ma poésie : trois jeux pour apprendre un texte par cœur, repris d'École Alma.
 // Le texte vient du parent et reste dans la sauvegarde : aucun poème sous droits dans le dépôt.
 export const defaultPoem = {
@@ -67,11 +68,17 @@ function byFour(verses) {
   }
   return out;
 }
+// Deux vers qui ne diffèrent que par la ponctuation ou une majuscule sont interchangeables pour l'enfant.
+const plain = (v) => v.toLocaleLowerCase("fr").normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, " ").trim() || v;
+const fits = (g, option, slot) => {
+  const r = g.rounds[g.round], a = r.options[option], b = r.answers[slot];
+  return option !== null && (a === b || (g.kind === "order" && plain(a) === plain(b)));
+};
 function orderRound(verses, rng) {
   // Un refrain seul (« La la la » deux fois) n'a pas d'ordre à retrouver.
-  if (new Set(verses).size < 2) return null;
+  if (new Set(verses.map(plain)).size < 2) return null;
   let options = shuffle(verses, rng);
-  if (options.every((v, i) => v === verses[i]))
+  if (options.every((v, i) => plain(v) === plain(verses[i])))
     options = [...options.slice(1), options[0]];
   return { answers: verses, options };
 }
@@ -107,6 +114,12 @@ function wordsRound(verses, rng) {
     options: shuffle(answers, rng),
   };
 }
+// Empreinte courte du texte : elle change avec les mots, pas avec la ponctuation.
+export function textKey(poem) {
+  let n = 5381;
+  for (const c of versesOf(poem).map(plain).join("/")) n = (Math.imul(n, 33) ^ c.codePointAt(0)) >>> 0;
+  return n.toString(36);
+}
 export function newPoemGame(state, kind, rng = Math.random) {
   if (!Object.hasOwn(poemGames, kind)) return null;
   const poem = poemOf(state),
@@ -114,6 +127,7 @@ export function newPoemGame(state, kind, rng = Math.random) {
   const base = {
     kind,
     title: poem.title,
+    text: textKey(poem),
     round: 0,
     helped: false,
     errors: 0,
@@ -128,13 +142,12 @@ export function newPoemGame(state, kind, rng = Math.random) {
     .map((v) => make(v, rng))
     .filter(Boolean);
   if (!all.length) return null;
-  // Une longue poésie se joue en plusieurs fois : la partie suivante reprend plus loin.
-  const played = (state.poemLog ?? []).filter(
-    (e) => e.game === kind && e.title === poem.title,
-  ).length;
-  const start =
-    all.length > MAX_ROUNDS ? (played * MAX_ROUNDS) % all.length : 0;
-  const g = { ...base, rounds: all.slice(start, start + MAX_ROUNDS) };
+  // Une longue poésie se joue en plusieurs fois : la partie suivante reprend plus loin, sauf si le texte a changé.
+  const mine = (e) => e.game === kind && e.title === poem.title && (e.text === undefined ? e.at >= (poem.at ?? 0) : e.text === base.text);
+  const played = (state.poemLog ?? []).filter(mine), last = played.at(-1)?.from;
+  const next = last === undefined ? (played.length * MAX_ROUNDS) % all.length : last + MAX_ROUNDS;
+  const from = all.length > MAX_ROUNDS && next < all.length ? next : 0;
+  const g = { ...base, from, rounds: all.slice(from, from + MAX_ROUNDS) };
   resetSlots(g);
   return g;
 }
@@ -158,7 +171,7 @@ export function placeOption(g, option) {
   g.feedback = "";
   if (g.placed.includes(null)) return;
   g.placed.forEach((o, i) => {
-    g.fixed[i] = r.options[o] === r.answers[i];
+    g.fixed[i] = fits(g, o, i);
   });
   settle(g);
 }
@@ -189,18 +202,20 @@ export function poemHint(g) {
     g.feedback = "Voilà quelques mots pour t’aider.";
     return;
   }
-  const r = g.rounds[g.round],
-    // Un morceau posé au mauvais endroit laisse la place au bon.
-    slot = r.answers.findIndex((a, i) => r.options[g.placed[i]] !== a);
-  const used = (o) => g.placed.some((p, i) => p === o && r.answers[i] === r.options[o]);
-  const option = r.options.findIndex((o, i) => o === r.answers[slot] && !used(i));
+  // Un morceau posé au mauvais endroit laisse la place au bon.
+  const slot = g.placed.findIndex((o, i) => !fits(g, o, i));
+  const option = g.rounds[g.round].options.findIndex((_, o) => fits(g, o, slot) && !g.placed.some((p, i) => p === o && fits(g, p, i)));
   g.placed = g.placed.map((o) => (o === option ? null : o));
   g.placed[slot] = option;
   g.fixed[slot] = true;
   g.target = null;
   g.feedback = "Luna en a remis un à sa place. À toi pour la suite !";
-  g.fixed = g.fixed.map((f, i) => f || (!g.placed.includes(null) && r.options[g.placed[i]] === r.answers[i]));
-  if (g.fixed.every(Boolean)) settle(g);
+  if (g.placed.includes(null)) return;
+  // Le plateau est plein : les morceaux justes restent, les autres reviennent, sans compter d'erreur.
+  g.fixed = g.placed.map((o, i) => fits(g, o, i));
+  if (g.fixed.every(Boolean)) return settle(g);
+  g.placed = g.placed.map((o, i) => (g.fixed[i] ? o : null));
+  g.feedback = "Luna en a remis un à sa place. Replace ceux qui sont revenus.";
 }
 // Clés « vers-mot » des mots cachés à cette étape du spectacle.
 export function hiddenWords(g) {
@@ -243,6 +258,8 @@ export function logPoem(state, g, at = Date.now()) {
       helped: g.helped,
       errors: Math.min(g.errors, 99),
       at,
+      text: g.text,
+      ...(g.from === undefined ? {} : { from: g.from }),
     },
   ].slice(-60);
 }
@@ -258,6 +275,7 @@ export function savePoem(state, { title, text, due }, at = Date.now()) {
     text: String(text).replace(/\r/g, "").trim(),
     due: isDate(due) ? due : "",
     at,
+    ...keptHeard(state),
   };
   if (poem.text.length > 3000)
     return "Le texte est trop long : 3 000 caractères au maximum.";
@@ -271,8 +289,23 @@ export function savePoem(state, { title, text, due }, at = Date.now()) {
 }
 // Un texte vide et daté : la suppression se transmet aussi aux autres appareils.
 export function removePoem(state, at = Date.now()) {
-  state.poem = { title: "", text: "", due: "", at };
+  state.poem = { title: "", text: "", due: "", at, ...keptHeard(state) };
 }
+// Récitations constatées par un adulte : un fait daté, sans récompense ni maîtrise. Une seule par jour et par texte.
+const keptHeard = (state) => (state.poem?.heard ? { heard: state.poem.heard } : {});
+const oncePerDay = (list) => {
+  const days = new Map();
+  for (const h of [...list].sort((a, b) => a.at - b.at || Number(a.alone) - Number(b.alone))) days.set(`${h.text}|${dayKey(h.at)}`, h);
+  return [...days.values()].sort((a, b) => a.at - b.at || (a.text < b.text ? -1 : 1)).slice(-40).map((h) => ({ ...h }));
+};
+export function hearPoem(state, alone, at = Date.now()) {
+  const p = poemOf(state), heard = { title: p.title, text: textKey(p), alone: Boolean(alone), at };
+  // Date nulle : la poésie offerte ne remplacera jamais un texte saisi sur un autre appareil.
+  state.poem ??= { title: "", text: "", due: "", at: 0 };
+  state.poem.heard = oncePerDay([...(state.poem.heard ?? []), heard]);
+}
+export const wasHeard = (state) => (state.poem?.heard ?? []).some((h) => h.text === textKey(poemOf(state)));
+const shortText = (t, max) => typeof t === "string" && t.length <= max;
 export function validPoem(p) {
   return (
     p === undefined ||
@@ -283,7 +316,11 @@ export function validPoem(p) {
       typeof p.text === "string" &&
       p.text.length <= 3000 &&
       (p.due === "" || (typeof p.due === "string" && isDate(p.due))) &&
-      Number.isFinite(p.at))
+      Number.isFinite(p.at) &&
+      (p.heard === undefined ||
+        (Array.isArray(p.heard) &&
+          p.heard.length <= 40 &&
+          p.heard.every((h) => h && shortText(h.title, 80) && shortText(h.text, 12) && typeof h.alone === "boolean" && Number.isFinite(h.at)))))
   );
 }
 export function validPoemLog(log) {
@@ -301,13 +338,17 @@ export function validPoemLog(log) {
           Number.isInteger(e.errors) &&
           e.errors >= 0 &&
           e.errors <= 99 &&
-          Number.isFinite(e.at),
+          Number.isFinite(e.at) &&
+          (e.text === undefined || shortText(e.text, 12)) &&
+          (e.from === undefined || (Number.isInteger(e.from) && e.from >= 0 && e.from <= 3000)),
       ))
   );
 }
 export function mergePoems(out, newer, older) {
   if (older.poem && (!newer.poem || older.poem.at > newer.poem.at))
     out.poem = structuredClone(older.poem);
+  const heard = [...(newer.poem?.heard ?? []), ...(older.poem?.heard ?? [])];
+  if (heard.length) out.poem.heard = oncePerDay(heard);
   if (older.poemLog) {
     const seen = new Set();
     out.poemLog = [...(newer.poemLog ?? []), ...older.poemLog]
@@ -355,9 +396,10 @@ function dueText(state) {
       ? "C’est pour demain !"
       : `Pour le ${longDate(state.poem.due)} : encore ${n} jours.`;
 }
+const heardStar = (state) => (wasHeard(state) ? '<p class="poem-heard"><span aria-hidden="true">⭐</span> Tu l’as récitée à un adulte.</p>' : "");
 export function poemTeaser(state) {
   const p = poemOf(state);
-  return `<section class="words-banner poem-banner"><span aria-hidden="true">🪶</span><div><p class="eyebrow">MA POÉSIE</p><h2>${esc(p.title)}</h2><p>${dueText(state) || "Trois jeux pour l’apprendre par cœur."}</p></div>${b("Apprendre ma poésie →", "open")}</section>`;
+  return `<section class="words-banner poem-banner"><span aria-hidden="true">🪶</span><div><p class="eyebrow">MA POÉSIE</p><h2>${esc(p.title)}</h2><p>${dueText(state) || "Trois jeux pour l’apprendre par cœur."}</p>${heardStar(state)}</div>${b("Apprendre ma poésie →", "open")}</section>`;
 }
 export function poemMenu(state) {
   const p = poemOf(state);
@@ -368,7 +410,7 @@ export function poemMenu(state) {
       ([id, g]) =>
         `<button class="poem-card" data-action="poem-start" data-game="${id}"><span aria-hidden="true">${g.icon}</span><strong>${g.title}</strong><small>${g.short}</small></button>`,
     )
-    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2><p>${stanzas(p).map((s) => s.map(esc).join("<br>")).join("</p><p>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
+    .join("")}</div><article class="panel poem-sheet"><h2>${esc(p.title)}</h2>${heardStar(state)}<p>${stanzas(p).map((s) => s.map(esc).join("<br>")).join("</p><p>")}</p>${b("🔊 Écouter la poésie", "listen", "", "small")}</article>${hasPoem(state) ? "" : '<p class="sub">Un parent peut ajouter la poésie de l’école dans l’espace parent.</p>'}</div>`;
 }
 function slot(g, i, cls = "") {
   const o = g.placed[i],
@@ -420,10 +462,11 @@ export function poemView(g) {
 }
 export function poemParentPanel(state, draft) {
   const p = draft ?? (hasPoem(state) ? state.poem : { title: "", text: "", due: "" });
-  const log = (state.poemLog ?? []).slice(-5).reverse();
-  return `<section class="panel poem-parent"><p class="eyebrow">Poésie de l’école</p><h2>La poésie à apprendre</h2><p>Copiez le texte avec un vers par ligne et une ligne vide entre les strophes. Il sert aux trois jeux de « Ma poésie » et reste dans la sauvegarde.</p><form id="poem-form"><label>Titre <input name="title" type="text" maxlength="80" value="${esc(p.title)}"></label><label>À savoir pour le <input name="due" type="date" value="${esc(p.due)}"></label><label>Texte <textarea name="text" rows="9" maxlength="3000">${esc(p.text)}</textarea></label><div class="poem-actions"><button class="primary">Enregistrer la poésie</button>${hasPoem(state) ? b("Retirer cette poésie", "remove", 'type="button"') : ""}</div></form>${
+  const log = (state.poemLog ?? []).slice(-5).reverse(), heard = (state.poem?.heard ?? []).slice(-5).reverse();
+  const day = (at) => new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  return `<section class="panel poem-parent"><p class="eyebrow">Poésie de l’école</p><h2>La poésie à apprendre</h2><p>Copiez le texte avec un vers par ligne et une ligne vide entre les strophes. Il sert aux trois jeux de « Ma poésie » et reste dans la sauvegarde.</p><form id="poem-form"><label>Titre <input name="title" type="text" maxlength="80" value="${esc(p.title)}"></label><label>À savoir pour le <input name="due" type="date" value="${esc(p.due)}"></label><label>Texte <textarea name="text" rows="9" maxlength="3000">${esc(p.text)}</textarea></label><div class="poem-actions"><button class="primary">Enregistrer la poésie</button>${hasPoem(state) ? b("Retirer cette poésie", "remove", 'type="button"') : ""}</div></form><h3>Je l’ai entendue réciter</h3><p>« ${esc(poemOf(state).title)} », aujourd’hui :</p><div class="poem-actions">${b("Avec un peu d’aide", "heard", 'data-alone="0"')}${b("Toute seule", "heard", 'data-alone="1"')}</div>${heard.length ? `<ul>${heard.map((h) => `<li>${day(h.at)} : ${esc(h.title)}, ${h.alone ? "toute seule" : "avec un peu d’aide"}.</li>`).join("")}</ul>` : ""}<p class="sub">C’est votre constat, gardé à part des jeux. L’enfant voit une petite étoile, sans autre gain.</p>${
     log.length
-      ? `<h3>Dernières parties</h3><ul>${log.map((e) => `<li>${new Date(e.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : ${poemGames[e.game].title}, ${esc(e.title)}. ${e.helped ? "Avec de l’aide" : e.errors ? `Sans aide, ${e.errors} essai${e.errors > 1 ? "s" : ""} à reprendre` : "Sans aide"}.</li>`).join("")}</ul><p class="sub">Pour « Le grand spectacle », l’enfant indique avoir récité : l’application n’écoute pas.</p>`
+      ? `<h3>Les jeux</h3><ul>${log.map((e) => `<li>${day(e.at)} : ${poemGames[e.game].title}, ${esc(e.title)}. ${e.helped ? "Avec de l’aide" : e.errors ? `Sans aide, ${e.errors} essai${e.errors > 1 ? "s" : ""} à reprendre` : "Sans aide"}.</li>`).join("")}</ul><p class="sub">Pour « Le grand spectacle », l’enfant indique avoir récité : l’application n’écoute pas.</p>`
       : ""
   }</section>`;
 }
