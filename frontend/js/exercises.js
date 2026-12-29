@@ -1,7 +1,7 @@
 import { slipOf } from "./slips.js";
 import { confusion } from "./luna-shows.js";
 import { extraExercise, stories, sentences } from "./expansion.js";
-import { between } from "./curriculum-core.js";
+import { between, plural, readTime } from "./curriculum-core.js";
 const nouns = [
   ["renard", "renards", "m"],
   ["livre", "livres", "m"],
@@ -48,7 +48,9 @@ export const normalize = (s) =>
     .normalize("NFC")
     .trim()
     .toLocaleLowerCase("fr")
-    .replace(/[.!?]+$/, "")
+    .replace(/[’‘ʼ`´]/g, "'")
+    .replace(/œ/g, "oe")
+    .replace(/\s*[.!?]+$/, "")
     .replace(/\s+/g, " ");
 
 // Construire a + b colonne par colonne permet de maîtriser les retenues.
@@ -103,6 +105,8 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
   let a = ease ? 1 + Math.floor(r() * 4) : 2 + Math.floor(r() * 8),
     b = ease ? 1 + Math.floor(r() * 3) : 1 + Math.floor(r() * 8);
   if (ease) level = 1;
+  // Question en pause : `oldBank` retrouve les anciennes listes (0.27), sans changer le reste.
+  const old = Boolean(options.legacy || options.oldBank);
   const easy = ease || tier === 0;
   const focused = id === "add_carry" || id === "sub_borrow";
   const calculation = id === "addition" || id === "subtract" || id === "problem" || focused;
@@ -177,7 +181,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       const minus = id === "subtract" || id === "sub_borrow";
       q.prompt = minus ? `Combien font ${a + b} − ${b} ?` : `Combien font ${a} + ${b} ?`;
       q.answer = String(minus ? a : a + b);
-      q.hint = minus ? `Dessine ${a + b} points et barre ${b} points.` : `Pars de ${a}, puis avance de ${b}.`;
+      q.hint = minus ? `Dessine ${plural(a + b, "point")} et barre ${b > 1 ? `${b} points` : "1 point"}.` : `Pars de ${a}, puis avance de ${b}.`;
       if (!minus && level < 3 && a + b <= 20) q.visual = "🍎".repeat(a) + " + " + "🍎".repeat(b);
       break;
     }
@@ -250,7 +254,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       q.hint = `Le nom est ${g.gender === "f" ? "féminin" : "masculin"} et ${g.plural ? "pluriel" : "singulier"}.`;
       break;
     case "sentence": {
-      const v = sentences[seed % sentences.length],
+      const v = sentences[seed % (old ? 12 : sentences.length)],
         words = (v[0] + " " + v[1] + ".").split(" ");
       q.type = "order";
       q.dimension = "manipulation";
@@ -272,7 +276,9 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       q.prompt = v[1];
       q.answer = v[2];
       q.options = [v[2], ...v[3]];
-      q.accepted = [v[4]];
+      q.accepted = v[4];
+      q.loose = true;
+      if (q.type === "input") q.tolerant = "accents";
       q.hint =
         "Relis le texte. Cherche les indices qui répondent précisément à la question.";
       break;
@@ -285,14 +291,33 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
         ["une chaise", "non-vivant"],
         ["un lapin", "vivant"],
         ["une fleur", "vivant"],
-      ][seed % 6];
+        ["un poisson", "vivant"],
+        ["un nuage", "non-vivant"],
+        ["une fourmi", "vivant"],
+        ["un vélo", "non-vivant"],
+        ["un champignon qui pousse", "vivant"],
+        ["un robot", "non-vivant"],
+        ["une grenouille", "vivant"],
+        ["une rivière", "non-vivant"],
+        ["un bébé", "vivant"],
+        ["une poupée", "non-vivant"],
+        ["l’herbe du pré", "vivant"],
+        ["une voiture", "non-vivant"],
+        ["un escargot", "vivant"],
+        ["un livre", "non-vivant"],
+        ["un rosier", "vivant"],
+        ["le Soleil", "non-vivant"],
+        ["une abeille", "vivant"],
+        ["une bougie allumée", "non-vivant"],
+      ].slice(0, old ? 6 : 24);
+      const x = v[seed % v.length];
       q.type = "choice";
       q.dimension = "recognition";
-      q.prompt = `${v[0]} : vivant ou non-vivant ?`;
-      q.answer = v[1];
+      q.prompt = `${x[0][0].toLocaleUpperCase("fr")}${x[0].slice(1)} : vivant ou non-vivant ?`;
+      q.answer = x[1];
       q.options = ["vivant", "non-vivant"];
       q.hint =
-        "Un être vivant grandit et se nourrit. Il peut être immobile, comme un arbre.";
+        "Un être vivant grandit et se nourrit. Il peut être immobile, comme un arbre. Une chose qui bouge ou qui brille n’est pas forcément vivante.";
       break;
     }
     case "seasons": {
@@ -300,7 +325,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
         the = ["le printemps", "l’été", "l’automne", "l’hiver"],
         clues = [
           ["Les fleurs s’ouvrent et les bourgeons apparaissent. Quelle saison est-ce ?", 0],
-          ["On se baigne et on mange des glaces. Quelle saison est-ce ?", 1],
+          ["Les journées sont les plus longues et les plus chaudes. Quelle saison est-ce ?", 1],
           ["Les feuilles changent de couleur et tombent. Quelle saison est-ce ?", 2],
           ["Il fait très froid et il peut neiger. Quelle saison est-ce ?", 3],
         ];
@@ -314,7 +339,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
         q.prompt = `Quelle saison vient avant ${the[i]} en France ?`;
         q.answer = seasons[(i + 3) % 4];
       } else if (v < 12) {
-        q.prompt = `Quelle saison se trouve entre ${the[i]} et ${the[(i + 2) % 4]} ?`;
+        q.prompt = `Quelle saison vient juste après ${the[i]} et juste avant ${the[(i + 2) % 4]} ?`;
         q.answer = seasons[(i + 1) % 4];
       } else {
         q.prompt = clues[i][0];
@@ -335,21 +360,45 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
               ["blue", "bleu"],
               ["green", "vert"],
               ["yellow", "jaune"],
+              ["black", "noir"],
+              ["white", "blanc"],
+              ["pink", "rose"],
+              ["purple", "violet"],
+              ["brown", "marron"],
+              ["grey", "gris"],
+              ["orange", "orange"],
             ]
           : [
               ["cat", "chat"],
               ["dog", "chien"],
               ["rabbit", "lapin"],
               ["bird", "oiseau"],
+              ["fish", "poisson"],
+              ["horse", "cheval"],
+              ["cow", "vache"],
+              ["duck", "canard"],
+              ["mouse", "souris"],
+              ["frog", "grenouille"],
+              ["bear", "ours"],
+              ["crab", "crabe"],
             ];
-      const selected = v[seed % 4];
+      if (old) v.length = 4;
+      // Écouter puis comprendre, ou retrouver le mot anglais. « orange » s'écrit pareil : écoute seulement.
+      const n = v.length, k = seed % (old ? 4 : id === "colors" ? 2 * n - 1 : 2 * n),
+        selected = v[k % n], back = k >= n;
       q.type = "choice";
       q.dimension = "recognition";
+      const three = [1, 2 + (seed % 3), 5 + (seed % 4)].map((d) => v[(k + d) % n]);
+      q.answer = selected[back ? 0 : 1];
+      q.options = (old ? v : [selected, ...three]).map((x) => x[back ? 0 : 1]);
+      if (back) {
+        q.prompt = `Comment dit-on « ${selected[1]} » en anglais ?`;
+        q.hint = `En anglais, « ${selected[1]} » se dit « ${selected[0]} ».`;
+        break;
+      }
       q.prompt = "Écoute le mot anglais, puis choisis ce qu’il signifie.";
       q.audio = selected[0];
       q.lang = "en-GB";
-      q.answer = selected[1];
-      q.options = v.map((x) => x[1]);
       q.hint = `Le mot entendu signifie « ${q.answer} ». Réécoute-le, puis essaie avec un autre mot.`;
       break;
     }
@@ -409,20 +458,40 @@ const plain = (s) =>
 // Une faute proche (« Vandredi », « Hivr », « Ive ») compte comme réussie ; la bonne écriture est montrée.
 export function nearCheck(q, value) {
   if (!q.tolerant || q.type === "choice" || check(q, value)) return false;
-  const got = plain(value).replace(/^h/, ""),
-    want = plain(q.answer).replace(/^h/, "");
+  const rivals = [...(q.options || []), ...(q.confusable || [])].filter((o) => o !== q.answer);
+  // « accents » : la terminaison ou le sens compte, seuls les accents et les espaces peuvent manquer.
+  if (q.tolerant === "accents") {
+    const v = loose(plain, value), same = (a) => loose(plain, a) === v;
+    return Boolean(v) && [q.answer, ...(q.accepted || [])].some(same) && !rivals.some(same);
+  }
+  // Le h muet ne s'entend pas en français ; en anglais, il se prononce.
+  const bare = (s) => (q.lang === "en-GB" ? plain(s) : plain(s).replace(/^h/, "")),
+    got = bare(value),
+    want = bare(q.answer);
   if (got.length < 3 || got[0] !== want[0]) return false;
   const best = distance(got, want);
+  if (want.length <= 3 && best) return false;
   let prefix = 0;
   while (prefix < got.length && got[prefix] === want[prefix]) prefix++;
   const close = best <= Math.max(1, Math.floor(want.length * 0.4)) || (prefix >= 5 && prefix >= want.length * 0.55);
   // Jamais si le mot est au moins aussi proche d'une autre réponse possible (jeudi / lundi…).
-  return close && !(q.options || []).some((o) => o !== q.answer && distance(got, plain(o).replace(/^h/, "")) <= best);
+  return close && !rivals.some((o) => distance(got, bare(o)) <= best);
 }
+// Compréhension : « clé », « une clé » et « c’est une clé » disent la même chose.
+const loose = (key, s) =>
+  key(normalize(s).replace(/^(?:parce que |parce qu'|car |c'est |ce sont |il y a )/, "").replace(/^(?:(?:un|une|des|du|de la|le|la|les) |l')/, ""));
 export function check(q, value) {
-  return [q.answer, ...(q.accepted || [])].some(
-    (answer) => normalize(answer) === normalize(value),
-  );
+  const list = [q.answer, ...(q.accepted || [])];
+  let v = normalize(value);
+  // « 2 000 » : l'espace des milliers est juste.
+  if (/^\d+$/.test(q.answer)) v = v.replace(/^\d{1,3}(?: \d{3})+(?!\d)/, (n) => n.replace(/ /g, ""));
+  if (list.some((answer) => normalize(answer) === v)) return true;
+  if (q.type !== "input") return false;
+  if (q.time) {
+    const at = readTime(value), day = q.time.half ? 720 : 1440;
+    return at !== null && at % day === q.time.at % day;
+  }
+  return Boolean(q.loose) && Boolean(v) && list.some((answer) => loose(String, answer) === loose(String, value));
 }
 // Explication ciblée après une erreur : ce qui s'est sans doute passé, pourquoi, et la bonne réponse.
 // Retourne { why, slip } : `why` explique la bonne réponse ; `slip` (facultatif) nomme l'erreur probable.
@@ -462,14 +531,14 @@ function explainRaw(q, value) {
         num === g + e ? `Tu as additionné ${g} et ${e}. Le signe × veut dire qu’on répète : ${g} fois ${e}.` : near);
     }
     case "number": {
-      if (/^Construis/.test(q.prompt)) return out(`${nums[0]}, c’est ${Math.floor(nums[0] / 10)} dizaines et ${nums[0] % 10} unités. Une dizaine = 10 cubes.`);
+      if (/^Construis/.test(q.prompt)) return out(`${nums[0]}, c’est ${plural(Math.floor(nums[0] / 10), "dizaine")} et ${plural(nums[0] % 10, "unité")}. Une dizaine = 10 cubes.`);
       const [t, u] = nums;
-      return out(`${t} dizaines valent ${t * 10}, et on ajoute ${u} unités : ${t * 10} + ${u} = ${ans}. Le chiffre des dizaines est à gauche, celui des unités à droite.`,
+      return out(`${plural(t, "dizaine")}, cela fait ${t * 10}, et on ajoute ${plural(u, "unité")} : ${t * 10} + ${u} = ${ans}. Le chiffre des dizaines est à gauche, celui des unités à droite.`,
         num !== null && String(num) === `${u}${t}` ? "Tu as écrit les chiffres à l’envers : les dizaines vont d’abord, puis les unités." : near);
     }
     case "hundreds": {
       const [h, t, u] = nums;
-      return out(`${h} centaines = ${h * 100}, ${t} dizaines = ${t * 10}, ${u} unités = ${u}. On les réunit : ${h * 100} + ${t * 10} + ${u} = ${ans}.`,
+      return out(`${plural(h, "centaine")} = ${h * 100}, ${plural(t, "dizaine")} = ${t * 10}, ${plural(u, "unité")} = ${u}. On les réunit : ${h * 100} + ${t * 10} + ${u} = ${ans}.`,
         num !== null && String(num).length !== 3 ? "Un nombre avec des centaines a trois chiffres : centaines, dizaines, unités." : "");
     }
     case "compare":
@@ -485,8 +554,8 @@ function explainRaw(q, value) {
       return out(`La moitié, c’est partager en deux parts égales : ${nums[0]} partagé en deux, c’est ${ans} de chaque côté. Pour vérifier : ${ans} + ${ans} = ${nums[0]}.`, num === nums[0] * 2 ? "Tu as doublé au lieu de partager en deux." : near);
     case "money":
       return /pièces/.test(q.prompt)
-        ? out(`${nums[0]} pièces de 2 euros valent ${nums[0] * 2} euros (2 + 2 …). On ajoute ensuite ${nums[1]} euro${nums[1] > 1 ? "s" : ""} : ${nums[0] * 2} + ${nums[1]} = ${ans}.`,
-            num === nums[0] + nums[1] ? "Tu as compté chaque pièce pour 1 euro. Une pièce de 2 euros vaut 2 euros." : near)
+        ? out(`${plural(nums[0], "pièce")} de 2 euros, cela fait ${nums[0] * 2} euros. On ajoute ensuite ${plural(nums[2], "pièce")} de 1 euro : ${nums[0] * 2} + ${nums[2]} = ${ans}.`,
+            num === nums[0] + nums[2] ? "Tu as compté chaque pièce pour 1 euro. Une pièce de 2 euros vaut 2 euros." : near)
         : out(`On rend la différence entre ce qu’on donne et le prix : ${nums[1]} − ${nums[0]} = ${ans} euros.`, num === nums[1] ? "Tu as écrit la somme donnée. On rend seulement ce qui dépasse le prix." : near);
     case "problem": {
       const [x, y] = nums;
@@ -497,7 +566,7 @@ function explainRaw(q, value) {
     case "clock":
       return out("La petite aiguille donne l’heure ; la grande donne les minutes (sur 12 : heure pile, sur 6 : et demie). Ici, c’est " + ans + ".");
     case "shapes":
-      return out(/côtés/.test(q.prompt) ? `On suit le contour et on compte chaque côté droit une seule fois : ${ans}.` : `Un triangle a 3 côtés, un carré 4 côtés égaux, un rectangle 4 côtés dont deux plus longs. Ici, c’est un ${ans}.`);
+      return out(q.numeric ? `${q.hint} Réponse : ${ans}.` : `Un triangle a 3 côtés, un carré 4 côtés égaux, un rectangle 4 angles droits avec 2 côtés plus longs. Un cercle est tout rond. Ici, c’est un ${ans}.`);
     case "noun":
       return out(`Le nom dit de quelle chose ou de quel animal on parle : « ${ans} ». Le petit mot devant le nom, c’est le déterminant, et le mot qui décrit, c’est l’adjectif.`);
     case "determiner":
@@ -509,7 +578,7 @@ function explainRaw(q, value) {
     case "verb":
       return out(`Le verbe dit ce que fait le personnage : « ${ans} ».`);
     case "subject":
-      return out(`Le sujet répond à « Qui est-ce qui … ? » : c’est « ${ans} ». On garde tous les mots qui désignent ce personnage.`);
+      return out(`Le sujet répond à la question « Qui est-ce qui fait l’action ? » : c’est « ${ans} ». On garde tous les mots qui désignent ce personnage.`);
     case "present_er":
     case "etre":
     case "avoir":

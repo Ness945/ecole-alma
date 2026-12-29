@@ -17,8 +17,8 @@ test("saisons : 16 variantes, toutes avec une bonne réponse parmi les saisons",
   assert.equal(find(/après l’automne/).answer, "hiver");
   assert.equal(find(/avant le printemps/).answer, "hiver");
   assert.equal(find(/avant l’hiver/).answer, "automne");
-  assert.equal(find(/entre l’été et l’hiver/).answer, "automne");
-  assert.equal(find(/entre l’hiver et l’été/).answer, "printemps");
+  assert.equal(find(/après l’été et juste avant l’hiver/).answer, "automne");
+  assert.equal(find(/après l’hiver et juste avant l’été/).answer, "printemps");
   assert.equal(find(/neiger/).answer, "hiver");
 });
 

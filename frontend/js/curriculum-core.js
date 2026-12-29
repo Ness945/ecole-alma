@@ -28,8 +28,41 @@ export function parseBank(lines) {
     return { prompt, answer, wrong: [w1, w2].filter(Boolean), hint: hint || "" };
   });
 }
-export function fromBank(q, bank, seed, turn, r, { writable = true } = {}) {
-  const item = bank[seed % bank.length];
+// Ajoute des questions à la fin d'une banque. `first` : la taille d'avant, pour retrouver une question en pause.
+export function grow(bank, lines) {
+  bank.first ??= bank.length;
+  bank.push(...parseBank(lines));
+  return bank;
+}
+export const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+// Unités : l'enfant peut écrire « cm », « centimètre » ou « centimètres ».
+const UNITS = { cm: "centimètre", m: "mètre", km: "kilomètre", g: "gramme", kg: "kilogramme", L: "litre", min: "minute", h: "heure" };
+export function unitForms(u) {
+  const w = UNITS[u], bare = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return [w, w + "s", bare, bare + "s", `le ${w}`, `en ${w}s`, ...(u === "kg" ? ["kilo", "kilos"] : [])];
+}
+// « 100 », « 100 cm » ou « 100 centimètres » : l'unité répétée dans la réponse est juste.
+export function withUnit(n, prompt) {
+  const word = String(prompt).match(/combien (?:de |d’)([\p{L}]+)/iu)?.[1];
+  if (!word) return [];
+  const u = Object.keys(UNITS).find((k) => word.startsWith(UNITS[k]));
+  return [word, ...(u ? [u, ...unitForms(u).slice(0, 4)] : [word.replace(/s$/, "")])].flatMap((x) => [`${n} ${x}`, `${n}${x}`]);
+}
+const HOURS = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt".split(" ");
+// Lit une heure écrite par l'enfant et la rend en minutes, ou null : « 4h30 », « 4 heures et demie », « midi »…
+export function readTime(text) {
+  const s = String(text).normalize("NFC").trim().toLocaleLowerCase("fr").replace(/[.!]+$/, "").replace(/\s+/g, " ").replace(/^(il est|à) /, "").replace(/ pile$/, "");
+  const m = s.match(/^(midi|minuit)(?: (.+))?$/) || s.match(/^(\d{1,2}) ?(?:(?:heures?|h|:) ?(.*))?$/) || s.match(/^([\p{L}-]+) (?:heures?|h)(?: (.*))?$/u);
+  if (!m) return null;
+  const word = m[1] === "une" ? "un" : m[1],
+    hour = word === "midi" ? 12 : word === "minuit" ? 0 : /^\d/.test(word) ? Number(word) : HOURS.indexOf(word),
+    rest = m[2] || "";
+  if (hour < 0 || hour > 24) return null;
+  if (/^(0?0)?$/.test(rest)) return hour * 60;
+  return /^(30( ?min(utes?)?)?|trente|(et )?demie?)$/.test(rest) ? hour * 60 + 30 : null;
+}
+export function fromBank(q, bank, seed, turn, r, { writable = true, old = false } = {}) {
+  const item = bank[seed % (old ? bank.first ?? bank.length : bank.length)];
   q.prompt = item.prompt;
   q.answer = item.answer;
   q.hint = item.hint || "Relis la question calmement, puis essaie encore.";
@@ -38,6 +71,7 @@ export function fromBank(q, bank, seed, turn, r, { writable = true } = {}) {
   const oneWord = /^[\p{L}\p{N}’'-]{1,16}$/u.test(item.answer);
   if (writable && oneWord && q.type === "input") {
     q.tolerant = true;
+    q.accepted = [...(/^\d+$/.test(item.answer) ? withUnit(item.answer, item.prompt) : ["le ", "la ", "l’", "un ", "une "].map((a) => a + item.answer)), ...(Object.hasOwn(UNITS, item.answer) ? unitForms(item.answer) : [])];
   } else {
     q.type = "choice";
     q.dimension = "recognition";

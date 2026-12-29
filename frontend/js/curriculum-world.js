@@ -1,8 +1,8 @@
-import { parseBank, fromBank } from "./curriculum-core.js";
+import { parseBank, grow, fromBank } from "./curriculum-core.js";
 
 const banks = {
   body: parseBank([
-    "Avec quel sens goûte-t-on un gâteau ?|le goût|la vue|l’ouïe|On goûte avec la langue : c’est le sens du goût.",
+    "Quel sens nous dit si un gâteau est sucré ?|le goût|la vue|l’ouïe|On goûte avec la langue : c’est le sens du goût.",
     "Quel organe nous permet de voir ?|les yeux|les oreilles|le nez|On voit avec les yeux.",
     "Quel organe nous permet d’entendre ?|les oreilles|les yeux|la langue|On entend avec les oreilles.",
     "Quel organe nous permet de sentir une odeur ?|le nez|la main|l’oreille|On sent avec le nez.",
@@ -20,7 +20,7 @@ const banks = {
     "Combien de fois par jour se brosse-t-on les dents ?|2 fois|1 fois|5 fois|Matin et soir : deux fois par jour.",
     "Quelle boisson est la meilleure pour la santé ?|l’eau|le soda|le sirop|L’eau est la meilleure boisson.",
     "Combien de fruits et légumes conseille-t-on de manger par jour ?|5|1|12|« 5 fruits et légumes par jour » est un bon repère.",
-    "Quand on tousse, on met sa main …|devant sa bouche|sur ses yeux|dans ses poches|On protège les autres des microbes.",
+    "Quand on tousse, on tousse …|dans son coude|dans sa main|vers les autres|Dans le coude, les microbes ne vont pas sur les mains.",
     "Pour être en forme, il faut …|bien dormir|veiller très tard|ne jamais bouger|Le sommeil permet au corps de se reposer.",
     "Quel aliment est bon pour la santé ?|une pomme|une sucette|un bonbon|Les fruits donnent des vitamines.",
     "Bouger chaque jour permet de …|rester en forme|se fatiguer pour rien|grandir moins|Le sport aide le corps et le cœur.",
@@ -43,10 +43,10 @@ const banks = {
   ]),
   diet: parseBank([
     "Le lapin mange des plantes. C’est un …|herbivore|carnivore|omnivore|Herbivore : qui mange des plantes.",
-    "Le lion mange de la viande. C’est un …|carnivore|herbivore|omnivore|Carnivore : qui mange de la viande.",
+    "Le lion mange seulement de la viande. C’est un …|carnivore|herbivore|omnivore|Carnivore : qui mange de la viande.",
     "L’ours brun mange de tout. C’est un …|omnivore|carnivore|herbivore|Omnivore : qui mange de tout.",
     "Un animal qui mange seulement des plantes est …|herbivore|carnivore|omnivore|Herbivore.",
-    "Un animal qui mange de la viande est …|carnivore|herbivore|omnivore|Carnivore.",
+    "Un animal qui mange seulement d’autres animaux est …|carnivore|herbivore|omnivore|Carnivore : il mange de la viande ou du poisson.",
     "La vache est …|herbivore|carnivore|omnivore|Elle mange de l’herbe.",
     "Le loup est …|carnivore|herbivore|omnivore|Il chasse d’autres animaux.",
     "Le cochon est …|omnivore|carnivore|herbivore|Il mange de tout.",
@@ -77,7 +77,7 @@ const banks = {
     "Où vit l’abeille ?|dans une ruche|dans un terrier|dans l’eau|Les abeilles vivent dans une ruche.",
     "Où vit le manchot ?|près du pôle Sud|dans le désert|dans la jungle|Le manchot vit dans les régions très froides du sud.",
     "Où dort l’écureuil ?|dans un arbre|dans la mer|dans le sable|Son nid est dans les branches.",
-    "Où vit l’oiseau ?|dans un nid|dans un terrier|dans l’eau|Les oiseaux construisent des nids.",
+    "Où la mésange pond-elle ses œufs ?|dans un nid|dans un terrier|dans l’eau|La mésange fabrique un nid pour ses petits.",
   ]),
   growth: parseBank([
     "Quel est le petit de la poule ?|le poussin|le chiot|le veau|Le poussin sort d’un œuf.",
@@ -104,7 +104,7 @@ const banks = {
     "Le bois est …|solide|liquide|gazeux|On peut le tenir en main et il garde sa forme.",
     "L’air est …|un gaz|un solide|un liquide|On ne le voit pas, mais il est autour de nous.",
     "Un glaçon posé au soleil …|fond|gèle|grossit|La chaleur le fait fondre.",
-    "En hiver, la température est plutôt …|basse|haute|nulle|Il fait froid : température basse.",
+    "En hiver, la température est plutôt …|basse|élevée|la même qu’en été|Il fait froid : température basse.",
     "Quand il pleut, l’eau qui tombe est …|liquide|solide|gazeuse|La pluie est de l’eau liquide.",
   ]),
   electricity: parseBank([
@@ -121,7 +121,7 @@ const banks = {
   materials: parseBank([
     "En quelle matière est une vitre ?|le verre|le bois|la laine|Le verre est transparent.",
     "En quelle matière est une casserole ?|le métal|le papier|la laine|Le métal résiste à la chaleur.",
-    "En quelle matière est une chaise en bois ?|le bois|le verre|le papier|Le bois vient des arbres.",
+    "Un banc est taillé dans un tronc d’arbre. En quelle matière est-il ?|le bois|le verre|le métal|Le tronc d’un arbre est en bois.",
     "Un pull chaud est souvent fait en …|laine|verre|métal|La laine vient des moutons.",
     "Quelle matière est transparente ?|le verre|le bois|le métal|On voit à travers le verre.",
     "Quelle matière vient des arbres ?|le papier|le verre|le plastique|On fabrique le papier avec du bois.",
@@ -146,22 +146,22 @@ const banks = {
   ]),
   space_loc: parseBank([
     "Je tiens mon crayon de la main droite. L’autre main est la …|gauche|droite|haute|Droite et gauche sont les deux côtés.",
-    "Un livre est posé sur la table. Il est …|sur la table|sous la table|derrière la table|« Sur » veut dire au-dessus, en contact.",
-    "Le chat dort sous la chaise. Il est …|sous la chaise|sur la chaise|devant la chaise|« Sous » veut dire en dessous.",
+    "Un livre touche le dessus de la table. Où est-il ?|sur la table|sous la table|derrière la table|« Sur » veut dire au-dessus, en contact.",
+    "Le chat dort par terre, entre les pieds de la chaise. Où est-il ?|sous la chaise|sur la chaise|devant la chaise|« Sous » veut dire en dessous.",
     "Luna est entre Safran et Plume. Elle est …|au milieu|au bout|derrière|« Entre » : au milieu des deux.",
     "Quel est le contraire de « devant » ?|derrière|dessus|près|Devant ↔ derrière.",
     "Quel est le contraire de « gauche » ?|droite|haut|près|Gauche ↔ droite.",
     "Quel est le contraire de « près » ?|loin|haut|dedans|Près ↔ loin.",
     "Quel est le contraire de « dessus » ?|dessous|devant|loin|Dessus ↔ dessous.",
     "Un plan est une vue …|de dessus|de côté|de dessous|On regarde d’en haut pour dessiner un plan.",
-    "Si je tourne à droite en marchant, je vais vers ma …|droite|gauche|tête|Je tourne du côté de ma main droite.",
+    "Je suis face à la porte. Je fais un demi-tour. Où est la porte ?|derrière moi|devant moi|au-dessus de moi|Après un demi-tour, ce qui était devant est derrière.",
   ]),
   sky: parseBank([
     "Quelle étoile nous éclaire le jour ?|le Soleil|la Lune|Mars|Le Soleil est l’étoile la plus proche de nous.",
     "Qu’est-ce qui brille dans le ciel la nuit et change de forme ?|la Lune|le Soleil|un nuage|La Lune montre des phases : croissant, pleine…",
     "Le Soleil se lève à l’…|est|ouest|nord|Il se lève à l’est.",
     "Le Soleil se couche à l’…|ouest|est|nord|Il se couche à l’ouest.",
-    "Combien d’heures dans une journée ?|24|12|60|Un jour dure 24 heures.",
+    "Combien d’heures y a-t-il dans un jour entier ?|24|12|60|Un jour dure 24 heures.",
     "Comment s’appelle notre planète ?|la Terre|Mars|Vénus|Nous vivons sur la Terre.",
     "Pourquoi y a-t-il le jour et la nuit ?|la Terre tourne sur elle-même|le Soleil s’éteint|la Lune bouge|En tournant, la Terre expose un côté puis l’autre au Soleil.",
     "Quand le Soleil se lève, c’est le …|matin|soir|nuit|Le matin commence avec le lever du soleil.",
@@ -173,7 +173,7 @@ const banks = {
     "Dans quelle poubelle jette-t-on une bouteille en plastique ?|la poubelle de tri (jaune)|le compost|la nature|Le plastique se recycle.",
     "Où met-on un pot en verre vide ?|dans le conteneur à verre|dans le compost|dans l’eau|Le verre se recycle presque à l’infini.",
     "Où jette-t-on les épluchures de légumes ?|au compost|au tri jaune|dans la rivière|Elles se transforment en terreau.",
-    "Pour économiser l’eau, on ferme le robinet quand on …|se brosse les dents|a soif|se lave les mains|L’eau coule pour rien sinon.",
+    "Pour économiser l’eau, on ferme le robinet pendant qu’on …|se brosse les dents|remplit son verre|rince le savon|L’eau coule pour rien sinon.",
     "En sortant d’une pièce, on …|éteint la lumière|laisse allumé|ouvre la fenêtre|On économise l’électricité.",
     "Recycler, c’est …|donner une nouvelle vie à la matière|tout jeter|tout brûler|Les matériaux servent à fabriquer de nouveaux objets.",
     "Que fait-on de ses déchets en pique-nique ?|on les remporte|on les enterre|on les jette dans l’herbe|On laisse la nature propre.",
@@ -224,16 +224,16 @@ const banks = {
     "On peut dire ce qu’on ressent avec …|des mots|des coups|des cris|Les mots aident à se faire comprendre.",
     "Avoir peur, c’est …|normal|honteux|interdit|Tout le monde a peur parfois.",
     "Mon ami pleure. Il ressent de la …|tristesse|joie|fierté|Les larmes montrent souvent la tristesse.",
-    "Quand je réussis un défi, je suis …|fier|jaloux|triste|La fierté, c’est être content de soi.",
+    "Je réussis un défi difficile et je suis content de moi. Quelle émotion est-ce ?|la fierté|la jalousie|la peur|La fierté, c’est être content de soi.",
     "Qui peut m’aider si je suis triste ?|un adulte de confiance|personne|un inconnu|Parler à quelqu’un de confiance soulage.",
-    "Quelle émotion ressent-on devant un orage fort ?|la peur|l’ennui|la fierté|Les gros bruits peuvent faire peur.",
+    "Un gros bruit me fait sursauter et trembler. Quelle émotion est-ce ?|la peur|l’ennui|la fierté|Quand on sursaute et qu’on tremble, on ressent souvent de la peur.",
   ]),
   emc_safety: parseBank([
     "On traverse la route …|au passage piéton quand le piéton est vert|en courant|sans regarder|On s’arrête, on regarde, on traverse.",
     "En voiture, on s’attache avec …|la ceinture|un foulard|rien|La ceinture protège en cas de choc.",
     "Un inconnu m’offre des bonbons. Je …|refuse et préviens un adulte|accepte|le suis|On ne suit jamais un inconnu.",
     "Sur internet, on ne donne jamais …|son adresse|son dessin préféré|son jeu préféré|Les informations privées restent secrètes.",
-    "Si je suis perdu, je demande de l’aide à …|un adulte de confiance|n’importe qui|personne|Un policier, un commerçant ou une maman avec enfants.",
+    "Si je suis perdu, je demande de l’aide à …|un adulte de confiance|n’importe qui|personne|Par exemple un policier, un commerçant ou un parent avec ses enfants.",
     "À vélo, on porte …|un casque|un chapeau|des lunettes de soleil|Le casque protège la tête.",
     "Quel numéro appelle-t-on pour les pompiers ?|18|15|17|Le 18 : les pompiers.",
     "Quel numéro appelle-t-on pour le SAMU ?|15|18|17|Le 15 : les urgences médicales.",
@@ -243,9 +243,9 @@ const banks = {
   emc_rights: parseBank([
     "Tous les enfants ont le droit d’aller à …|l’école|la mine|l’usine|Aller à l’école est un droit.",
     "Les filles et les garçons sont …|égaux|différents en droits|séparés|Ils ont les mêmes droits.",
-    "Tous les enfants ont le droit d’être …|soignés|battus|laissés seuls|Se soigner est un droit.",
+    "Quand il est malade, chaque enfant a le droit d’être …|soigné|oublié|puni|Être soigné est un droit pour tous les enfants.",
     "Tous les enfants ont le droit de …|jouer|travailler dur|se taire toujours|Jouer est un droit de l’enfant.",
-    "Tous les enfants ont le droit de donner …|leur avis|des ordres|des coups|Chacun a le droit de s’exprimer.",
+    "Tous les enfants ont le droit de donner …|leur avis|des ordres à tous|des punitions|Chacun a le droit de s’exprimer.",
     "Un enfant peut-il être obligé de travailler comme un adulte ?|non|oui|parfois|Les enfants ont le droit d’être protégés.",
     "« Fraternité » veut dire …|s’entraider|se disputer|se moquer|C’est se comporter comme des frères et sœurs.",
     "La solidarité, c’est …|aider ceux qui en ont besoin|garder pour soi|compter ses pièces|On partage et on aide.",
@@ -253,24 +253,286 @@ const banks = {
   ]),
 };
 
+// Ajouts (0.28) : placés après les questions d'origine, qui gardent leur numéro.
+const more = {
+  body: [
+    "Quelle partie du corps permet de plier la jambe ?|le genou|le coude|le poignet|Le genou est au milieu de la jambe.",
+    "Quelle partie du corps permet de plier le bras ?|le coude|le genou|la cheville|Le coude est au milieu du bras.",
+    "Quel organe reçoit les aliments avalés ?|l’estomac|le cœur|les poumons|Les aliments descendent dans l’estomac.",
+    "Qu’est-ce qui fait bouger nos os ?|les muscles|les cheveux|les ongles|Les muscles tirent sur les os pour les faire bouger.",
+    "Quel sens nous dit qu’une fleur sent bon ?|l’odorat|le toucher|l’ouïe|On sent les odeurs avec le nez : c’est l’odorat.",
+    "Quel sens utilise-t-on pour écouter une chanson ?|l’ouïe|la vue|le goût|On écoute avec les oreilles : c’est l’ouïe.",
+    "Comment s’appellent les premières dents, celles qui tombent ?|les dents de lait|les dents de scie|les dents de lion|Les dents de lait tombent et d’autres dents poussent.",
+    "Que fait le cœur quand on court ?|il bat plus vite|il s’arrête|il bat moins vite|Quand on court, le cœur bat plus vite.",
+  ],
+  health: [
+    "Que met-on sur sa brosse pour se laver les dents ?|du dentifrice|du savon|du shampoing|Le dentifrice aide à nettoyer les dents.",
+    "En sortant des toilettes, on …|se lave les mains|mange tout de suite|se frotte les yeux|Se laver les mains enlève les microbes.",
+    "Que met-on sur sa peau quand le soleil est très fort ?|de la crème solaire|de la peinture|de la colle|La crème solaire protège la peau.",
+    "Où met-on un mouchoir en papier sale ?|à la poubelle|sous la table|dans la cour|On le jette, puis on se lave les mains.",
+    "Quel repas prend-on le matin ?|le petit déjeuner|le dîner|le goûter|Le petit déjeuner donne des forces pour la matinée.",
+    "Le soir, qu’est-ce qui aide à se calmer avant de dormir ?|écouter une histoire|jouer sur un écran|courir partout|Un moment calme prépare le sommeil.",
+    "Je me suis coupé le doigt. Que faire d’abord ?|prévenir un adulte|mettre de la terre dessus|le cacher|Un adulte peut nettoyer et protéger la plaie.",
+    "Quel repas est le plus équilibré ?|poisson, légumes et fruit|gâteau et bonbons|chips et soda|Un repas équilibré est varié.",
+    "Quand il fait très chaud, il faut …|boire souvent de l’eau|rester en plein soleil|courir à midi|Boire de l’eau aide le corps à supporter la chaleur.",
+    "Qui soigne les dents ?|le dentiste|le boulanger|le facteur|Le dentiste vérifie et soigne les dents.",
+    "Pour protéger ses oreilles, on évite …|les sons très forts|le silence|les chuchotements|Les sons très forts abîment les oreilles.",
+  ],
+  animals_groups: [
+    "Le dauphin est un …|mammifère|poisson|oiseau|Il respire hors de l’eau et allaite son petit.",
+    "Le papillon est un …|insecte|oiseau|mammifère|Le papillon a six pattes : c’est un insecte.",
+    "Le lézard est un …|reptile|mammifère|insecte|Le lézard a la peau couverte d’écailles.",
+    "La truite est un …|poisson|reptile|insecte|La truite a des nageoires et des branchies.",
+    "La chauve-souris est un …|mammifère|oiseau|insecte|Elle vole, mais elle a des poils et allaite son petit.",
+    "Le manchot est un …|oiseau|poisson|mammifère|Il ne vole pas, mais il a des plumes et un bec.",
+    "Avec quoi un poisson respire-t-il dans l’eau ?|des branchies|des plumes|des poils|Les branchies prennent l’air qui est dans l’eau.",
+    "Combien de pattes a une araignée ?|8|6|4|L’araignée a huit pattes : ce n’est pas un insecte.",
+  ],
+  diet: [
+    "Le mouton broute de l’herbe. C’est un …|herbivore|carnivore|omnivore|Herbivore : il mange des plantes.",
+    "Le tigre chasse et mange seulement de la viande. C’est un …|carnivore|herbivore|omnivore|Carnivore : il mange d’autres animaux.",
+    "La poule mange des graines et des vers. C’est un animal …|omnivore|herbivore|carnivore|Omnivore : elle mange des plantes et des animaux.",
+    "La girafe mange des feuilles. C’est un animal …|herbivore|carnivore|omnivore|Les feuilles font partie des plantes.",
+    "Que mange un herbivore ?|des plantes|de la viande|des cailloux|Herbe, feuilles, graines : ce sont des plantes.",
+    "Que mange un carnivore ?|d’autres animaux|seulement de l’herbe|seulement des fruits|Le carnivore mange de la viande ou du poisson.",
+    "Un animal qui mange des plantes et des animaux est …|omnivore|herbivore|carnivore|Omnivore : il mange de tout.",
+    "Le cheval mange de l’herbe et du foin. C’est un animal …|herbivore|carnivore|omnivore|Le foin, c’est de l’herbe séchée.",
+  ],
+  plants: [
+    "Par où une plante boit-elle l’eau de la terre ?|par les racines|par les fleurs|par les fruits|Les racines prennent l’eau dans le sol.",
+    "De quelle couleur sont les feuilles de la plupart des plantes ?|vertes|bleues|noires|Les feuilles sont vertes quand elles poussent.",
+    "Que trouve-t-on dans une gousse de petits pois ?|des graines|des racines|des feuilles|Les petits pois sont les graines de la plante.",
+    "La carotte que l’on mange est …|une racine|une fleur|une feuille|La carotte pousse sous la terre : c’est une racine.",
+    "La salade que l’on mange est faite de …|feuilles|racines|graines|On mange les feuilles de la salade.",
+    "Qu’arrive-t-il à une plante qui n’a jamais d’eau ?|elle se fane|elle grandit plus vite|elle devient bleue|Sans eau, une plante ne peut pas vivre.",
+    "Elle a un tronc, des branches et des feuilles. Quelle plante est-ce ?|un arbre|une salade|un radis|Un arbre a un tronc, des branches et des feuilles.",
+    "Où pousse le blé ?|dans un champ|dans la mer|dans une grotte|Avec ses grains, on fait de la farine.",
+    "Quel insecte visite les fleurs pour y prendre du nectar ?|l’abeille|le moustique|l’araignée|L’abeille se nourrit dans les fleurs.",
+    "Range l’histoire d’une plante : graine, petite plante, … ?|fleur|caillou|nuage|La graine germe, la plante grandit, puis elle fleurit.",
+    "Que faut-il mettre dans la terre pour faire pousser un haricot ?|une graine|une pierre|une pièce|Le haricot sec est une graine.",
+  ],
+  habitats: [
+    "Où vit le requin ?|dans la mer|dans une mare|dans un pré|Le requin est un poisson de mer.",
+    "Où vit la taupe ?|sous la terre|dans un arbre|dans la mer|La taupe creuse des galeries sous la terre.",
+    "Où vit la fourmi ?|dans une fourmilière|dans une ruche|dans une coquille|Les fourmis vivent ensemble dans une fourmilière.",
+    "Où l’araignée attend-elle souvent les insectes ?|sur sa toile|dans une ruche|dans un nid|L’araignée fabrique une toile avec du fil.",
+    "Où le têtard grandit-il ?|dans une mare|dans un arbre|dans le sable sec|Le têtard vit dans l’eau douce.",
+    "Où dort souvent la chauve-souris le jour ?|dans une grotte|dans la mer|dans une ruche|Elle dort la tête en bas, à l’abri de la lumière.",
+    "Que cherche un animal dans son milieu de vie ?|de la nourriture et un abri|des jouets|des livres|Un animal a besoin de manger et de se protéger.",
+    "Quel animal vit dans la forêt ?|le cerf|la baleine|le chameau|Le cerf vit dans les bois et les forêts.",
+    "Quel animal vit dans la mer ?|la pieuvre|le hérisson|l’écureuil|La pieuvre vit dans l’eau salée.",
+    "Quel animal vit à la ferme ?|la chèvre|le lion|la baleine|La chèvre est élevée à la ferme.",
+    "Comment s’appelle la maison du chien dans le jardin ?|la niche|la ruche|l’écurie|Le chien dort dans sa niche.",
+  ],
+  growth: [
+    "Quel est le petit de la chèvre ?|le chevreau|l’agneau|le veau|Le petit de la chèvre s’appelle le chevreau.",
+    "Quel est le petit du canard ?|le caneton|le poussin|le chaton|Le petit du canard s’appelle le caneton.",
+    "Quel est le petit du lion ?|le lionceau|le chaton|le poulain|Le petit du lion s’appelle le lionceau.",
+    "Quel est le petit du lapin ?|le lapereau|le chiot|l’agneau|Le petit du lapin s’appelle le lapereau.",
+    "De quoi sort le poussin ?|d’un œuf|d’une graine|d’une fleur|La poule pond l’œuf et le poussin en sort.",
+    "Que devient une graine qui pousse ?|une plante|un animal|une pierre|La graine germe et devient une plante.",
+    "Qu’est-ce qui vient juste avant le papillon ?|la chrysalide|le têtard|le poussin|La chenille devient chrysalide, puis papillon.",
+    "Quand on grandit, notre taille …|augmente|diminue|disparaît|Un enfant qui grandit devient plus grand.",
+  ],
+  matter: [
+    "La neige est de l’eau …|solide|liquide|gazeuse|La neige est faite de petits cristaux de glace.",
+    "Le lait est …|liquide|solide|gazeux|Le lait coule et prend la forme du verre.",
+    "Un caillou est …|solide|liquide|gazeux|Un caillou garde sa forme.",
+    "Quand on verse de l’eau dans un bol, elle prend la forme …|du récipient|d’un cube|d’un long bâton|Un liquide prend la forme de son récipient.",
+    "Une flaque disparaît au soleil. L’eau s’est …|évaporée|cassée|gelée|L’eau est partie dans l’air : elle s’est évaporée.",
+    "Pour faire des glaçons, on met l’eau …|au congélateur|au soleil|dans un four|Le froid du congélateur transforme l’eau en glace.",
+    "Qu’y a-t-il dans un ballon gonflé ?|de l’air|de l’eau|rien du tout|On ne voit pas l’air, mais il gonfle le ballon.",
+    "Quand la glace fond, elle devient …|liquide|solide|gazeuse|La glace fondue est de l’eau liquide.",
+  ],
+  electricity: [
+    "Quel objet a besoin d’électricité ?|le réfrigérateur|la gomme|la cuillère|Le réfrigérateur est branché pour faire du froid.",
+    "Quel objet marche sans électricité ?|un vélo|un ordinateur|une télévision|On fait avancer un vélo avec ses jambes.",
+    "Où trouve-t-on souvent une pile ?|dans une lampe de poche|dans un livre|dans un verre|La pile fait briller la lampe de poche.",
+    "Le fil est débranché de la pile. L’ampoule est …|éteinte|allumée|plus forte|Le circuit est coupé : le courant ne passe plus.",
+    "Combien de bornes a une pile ?|2|1|5|Une borne + et une borne −.",
+    "Je vois un fil électrique abîmé. Je …|préviens un adulte|le touche|tire dessus|On ne touche jamais un fil abîmé.",
+    "Près de l’eau du bain, un appareil branché est …|dangereux|utile|amusant|L’eau et l’électricité ensemble sont très dangereuses.",
+    "L’ampoule est grillée. Que se passe-t-il ?|elle ne brille plus|elle brille plus|elle change de pile|Une ampoule grillée coupe le circuit.",
+    "Que faut-il pour allumer une petite ampoule ?|une pile et des fils|de l’eau et du sel|une corde et du bois|La pile fournit l’énergie, les fils conduisent le courant.",
+    "Pourquoi les fils sont-ils entourés de plastique ?|pour nous protéger|pour faire du bruit|pour les alourdir|Le plastique ne laisse pas passer le courant.",
+    "Qui peut réparer une prise cassée ?|un électricien|un enfant|un boulanger|C’est un métier : l’électricien sait travailler sans danger.",
+    "Ce panneau montre un éclair dans un triangle. Il veut dire …|danger, électricité|salle de jeux|sortie|L’éclair prévient d’un danger électrique.",
+  ],
+  materials: [
+    "En quelle matière est une clé ?|le métal|la laine|le papier|Une clé doit être très solide.",
+    "En quelle matière sont les pages d’un livre ?|le papier|le verre|le métal|Le papier est fin et on peut écrire dessus.",
+    "Quelle matière se casse en morceaux coupants ?|le verre|la laine|le coton|Un verre qui tombe se brise.",
+    "Quelle matière est souple ?|le tissu|le verre|la pierre|Le tissu se plie facilement.",
+    "Quel objet coule dans l’eau ?|un caillou|un bouchon en liège|une planche de bois|Le caillou coule, le liège et le bois flottent.",
+    "Quel objet absorbe l’eau ?|une éponge|une vitre|une clé|L’éponge se remplit d’eau.",
+    "Pour un manteau de pluie, il faut une matière …|imperméable|en papier|pleine de trous|Imperméable : l’eau ne passe pas à travers.",
+    "Quelle matière un aimant attire-t-il ?|le fer|le bois|le papier|L’aimant attire les objets en fer.",
+    "D’où vient la laine ?|du mouton|d’un arbre|de la mer|On tond le mouton et on fabrique du fil.",
+    "Quelle matière sert à fabriquer un pot de fleurs en terre cuite ?|l’argile|le papier|la laine|L’argile est une terre qui durcit en cuisant.",
+    "Quel objet est en métal ?|une cuillère en inox|un cahier|une écharpe|L’inox est un métal qui ne rouille pas facilement.",
+  ],
+  past: [
+    "Si hier était lundi, aujourd’hui est …|mardi|dimanche|mercredi|Après lundi vient mardi.",
+    "Si demain est samedi, aujourd’hui est …|vendredi|dimanche|jeudi|Avant samedi vient vendredi.",
+    "Quel mot parle du présent ?|maintenant|autrefois|demain|Maintenant, c’est le moment où je parle.",
+    "Autrefois, avant les voitures, on voyageait souvent …|à cheval|en avion|en métro|Des chevaux tiraient aussi les charrettes.",
+    "Une semaine, c’est combien de jours ?|7|5|12|De lundi à dimanche, il y a sept jours.",
+    "Mon papi est le papa de …|mon papa ou ma maman|mon frère|mon ami|Les grands-parents sont les parents de nos parents.",
+    "Où habitait un chevalier riche au Moyen Âge ?|dans un château fort|dans un immeuble|dans une fusée|Le château fort protégeait ses habitants.",
+    "Qu’est-ce qui vient en premier dans une vie ?|la naissance|l’école|le travail|On naît, puis on grandit.",
+  ],
+  space_loc: [
+    "Quel est le contraire de « dedans » ?|dehors|dessus|devant|Dedans ↔ dehors.",
+    "Quel est le contraire de « haut » ?|bas|loin|gauche|Haut ↔ bas.",
+    "L’oiseau vole plus haut que la maison. Il est …|au-dessus de la maison|sous la maison|dans la maison|Plus haut, sans toucher : au-dessus.",
+    "Le poisson nage dans le bocal. Il est …|à l’intérieur|à l’extérieur|à côté|Dans le bocal veut dire à l’intérieur.",
+    "Tom est le premier de la file. Les autres sont …|derrière lui|devant lui|au-dessus de lui|Le premier n’a personne devant lui.",
+    "Léa est la dernière de la file. Les autres sont …|devant elle|derrière elle|sous elle|La dernière n’a personne derrière elle.",
+    "Que montre la légende d’un plan ?|ce que veulent dire les dessins|la météo|l’heure|La légende explique les couleurs et les symboles.",
+    "Pour trouver son chemin dans une ville, on utilise …|un plan|une balance|un thermomètre|Le plan montre les rues vues de dessus.",
+    "Sur une carte de France, le bleu montre souvent …|la mer|la montagne|les routes|Sur les cartes, l’eau est souvent en bleu.",
+    "Quel objet montre la Terre en forme de boule ?|un globe|une règle|un calendrier|Le globe est une petite Terre ronde.",
+    "Quel instrument indique le nord ?|la boussole|la montre|la balance|L’aiguille de la boussole se tourne vers le nord.",
+  ],
+  sky: [
+    "Quelle forme a la Terre ?|une boule|un cube|un triangle|La Terre est presque ronde, comme un ballon.",
+    "Le soir, le Soleil …|se couche|se lève|grandit|Quand le Soleil se couche, la nuit arrive.",
+    "Quand la Lune est toute ronde, c’est la …|pleine lune|nouvelle étoile|demi-lune|On voit alors toute sa face éclairée.",
+    "Qui voyage dans l’espace ?|un astronaute|un jardinier|un marin|L’astronaute part dans une fusée.",
+    "Avec quel instrument observe-t-on les étoiles ?|un télescope|un microscope|un thermomètre|Le télescope montre ce qui est très loin.",
+    "Pourquoi ne faut-il jamais regarder le Soleil en face ?|il abîme les yeux|il est trop petit|il s’éteint|Sa lumière est trop forte pour nos yeux.",
+    "Combien de temps la Terre met-elle pour tourner autour du Soleil ?|un an|un jour|une heure|Un tour complet dure une année.",
+    "Vers midi, le Soleil est …|haut dans le ciel|sous nos pieds|invisible|C’est vers le milieu du jour qu’il est le plus haut.",
+    "D’où vient la lumière de la Lune ?|du Soleil|des lampes|de la mer|La Lune renvoie la lumière du Soleil.",
+  ],
+  environment: [
+    "Où jette-t-on un vieux papier propre ?|dans le bac de tri|dans l’herbe|dans la rivière|Le papier se recycle.",
+    "Que faut-il faire des piles usées ?|les rapporter dans un magasin|les jeter dans l’herbe|les enterrer|Les piles contiennent des produits dangereux.",
+    "Pour aller à l’école tout près, le plus propre est …|la marche|la voiture|l’avion|Marcher ne pollue pas l’air.",
+    "Pour les courses, on choisit plutôt …|un sac qui sert longtemps|un sac jeté chaque fois|dix petits sacs|Un sac réutilisé fait moins de déchets.",
+    "Une feuille est écrite d’un seul côté. On peut …|dessiner derrière|la jeter vite|la brûler|On utilise les deux côtés du papier.",
+    "En hiver, quand le chauffage marche, on …|ferme la fenêtre|ouvre la porte|allume le four|On garde la chaleur à l’intérieur.",
+    "Dans la forêt, on peut …|regarder les animaux sans les déranger|casser les branches|crier très fort|La forêt est la maison des animaux.",
+    "Que peut-on faire d’un vélo un peu cassé ?|le réparer|le jeter dans l’eau|l’abandonner|Réparer évite de fabriquer du neuf.",
+    "Un robinet goutte sans arrêt. On …|prévient un adulte|le laisse couler|met la musique|Beaucoup de petites gouttes font beaucoup d’eau.",
+    "Pour aider les oiseaux en hiver, on peut …|leur donner des graines|prendre leur nid|leur faire peur|En hiver, ils trouvent moins à manger.",
+    "Un déchet jeté dans la rue peut finir …|dans la mer|sur la Lune|au soleil|La pluie et le vent l’emportent vers les rivières et la mer.",
+  ],
+  france: [
+    "Dans quelle ville est la tour Eiffel ?|Paris|Lyon|Nice|La tour Eiffel est à Paris.",
+    "Sur quel continent est la ville de Paris ?|l’Europe|l’Asie|l’Afrique|La France est un pays d’Europe.",
+    "Quel est le prénom de la dame qui représente la République ?|Marianne|Jeanne|Alice|On voit le buste de Marianne dans les mairies.",
+    "Quelle monnaie utilise-t-on en France ?|l’euro|le dollar|le franc|On paie avec des euros.",
+    "Quel pays est voisin de la France ?|l’Espagne|le Japon|le Canada|L’Espagne est juste derrière les Pyrénées.",
+    "Quelle montagne est entre la France et l’Espagne ?|les Pyrénées|les Alpes|les Vosges|Les Pyrénées sont au sud-ouest.",
+    "Quel grand fleuve se jette dans la Méditerranée ?|le Rhône|la Seine|la Loire|Le Rhône coule vers le sud.",
+    "Qui dirige une commune ?|le maire|le facteur|le boulanger|Le maire travaille à la mairie.",
+    "Quelle île française est dans la mer Méditerranée ?|la Corse|la Réunion|la Martinique|La Corse est une île au sud-est de la France.",
+    "Qu’y a-t-il devant beaucoup de mairies ?|le drapeau français|une fusée|un volcan|Le drapeau est un symbole de la République.",
+    "Quelle ville est au bord de la Méditerranée ?|Marseille|Lille|Strasbourg|Marseille est un grand port du sud.",
+  ],
+  emc_rules: [
+    "Pendant un jeu, on respecte …|la règle du jeu|seulement ses envies|la règle quand on gagne|Avec la même règle, le jeu est juste pour tous.",
+    "Quand la cloche sonne la fin de la récréation, je …|vais me ranger|continue de jouer|me cache|On rentre ensemble en classe.",
+    "Dans le couloir de l’école, on …|marche|court|se bouscule|On marche pour ne blesser personne.",
+    "Je veux emprunter la gomme d’un camarade. Je …|lui demande|la prends sans rien dire|la cache|Ce qui est à quelqu’un se demande.",
+    "J’ai trouvé un porte-monnaie dans la cour. Je …|le donne à un adulte|le garde|le jette|Un objet perdu se rend.",
+    "Comment choisir un jeu quand on n’est pas d’accord ?|voter ou en discuter|crier plus fort|se battre|Discuter et voter permettent à chacun de donner son avis.",
+    "À la cantine, je …|parle doucement|lance du pain|cours entre les tables|Le calme permet à tous de bien manger.",
+    "Un livre de la bibliothèque est à tout le monde. Je …|en prends soin|dessine dedans|déchire une page|D’autres enfants le liront après moi.",
+    "J’ai perdu au jeu. Je …|félicite le gagnant|casse le jeu|triche la fois suivante|Savoir perdre fait partie du jeu.",
+    "Mon travail d’équipe commence. Je …|fais ma part|laisse tout aux autres|empêche les autres|Dans une équipe, chacun aide.",
+    "Sans règles au bord de la route, que se passerait-il ?|il y aurait des accidents|tout irait mieux|rien ne changerait|Les règles de la route protègent la vie.",
+  ],
+  emc_respect: [
+    "Quand on quitte quelqu’un, on dit …|au revoir|merci|pardon|« Au revoir » est un mot poli pour partir.",
+    "Un nouvel élève est seul dans la cour. Je …|l’invite à jouer|me moque de lui|l’ignore|Se sentir accueilli fait du bien.",
+    "Mon camarade se trompe en lisant. Je …|l’encourage|ris de lui|crie la réponse|Se tromper aide à apprendre.",
+    "Pour entrer dans la chambre de quelqu’un, on …|frappe à la porte|entre en courant|crie|Chacun a droit à un moment tranquille.",
+    "Mon ami ne veut pas de bisou. Je …|respecte son choix|insiste|me fâche|Chacun décide pour son corps.",
+    "Un camarade se déplace en fauteuil roulant. Je …|joue avec lui comme avec les autres|me moque|le laisse seul|On trouve un jeu où chacun a sa place.",
+    "Je bouscule quelqu’un sans faire exprès. Je dis …|pardon|tant pis|merci|On s’excuse, même sans l’avoir fait exprès.",
+    "Quelqu’un me raconte un secret triste. Je peux …|l’aider à parler à un adulte|le dire à toute la classe|rire|Un adulte de confiance peut aider.",
+    "Quelqu’un tient la porte pour moi. Je dis …|merci|pardon|bonsoir|On remercie une personne qui nous aide.",
+    "Un camarade est embêté tous les jours. Il faut …|prévenir un adulte|faire pareil|se taire|C’est du harcèlement : on ne garde pas cela pour soi.",
+    "Mon voisin n’aime pas le même jeu que moi. C’est …|normal|interdit|méchant|Chacun a ses goûts.",
+  ],
+  emc_feelings: [
+    "J’attends mon anniversaire avec impatience. Je ressens …|de la joie|de la peur|de la tristesse|Attendre un bon moment rend joyeux.",
+    "On m’a pris mon jouet et je serre les poings. Je ressens …|de la colère|de la joie|de l’ennui|La colère monte quand quelque chose nous semble injuste.",
+    "Je n’ai rien à faire et le temps paraît long. Je ressens …|de l’ennui|de la peur|de la fierté|Quand on s’ennuie, le temps semble passer lentement.",
+    "Mon ami déménage et il va me manquer. Je ressens …|de la tristesse|de la joie|de la fierté|On est triste quand quelqu’un nous manque.",
+    "On m’offre une fête que je n’attendais pas. Je ressens d’abord …|de la surprise|de l’ennui|de la jalousie|La surprise arrive quand on ne s’attend pas à quelque chose.",
+    "Quand la colère monte, je peux …|m’éloigner un moment|pousser quelqu’un|jeter un objet|Un moment calme aide à retrouver ses idées.",
+    "Une phrase pour dire ma colère sans blesser :|« Je ressens de la colère. »|« Tu es nul. »|« Va-t’en ! »|On parle de ce que l’on ressent.",
+    "Comprendre ce que ressent un ami, c’est …|se mettre à sa place|lui donner des ordres|l’oublier|Imaginer ce que l’autre ressent aide à bien réagir.",
+    "J’ai le trac avant un spectacle. Que faire ?|respirer doucement|se moquer des autres|ne plus parler à personne|Respirer lentement aide le corps à se calmer.",
+    "Peut-on ressentir deux émotions en même temps ?|oui|non|jamais à l’école|On peut être content et un peu inquiet à la fois.",
+    "Ma petite sœur a peur du noir. Je peux …|la rassurer|lui faire peur|rire d’elle|Une parole douce peut rassurer.",
+    "Le visage sourit et les yeux brillent. On voit …|de la joie|de la colère|de la peur|Le visage montre souvent nos émotions.",
+  ],
+  emc_safety: [
+    "Quel numéro appelle-t-on pour la police ?|17|15|18|Le 17 : la police ou la gendarmerie.",
+    "Quel numéro d’urgence marche dans toute l’Europe ?|112|10|100|Le 112 marche dans tous les pays de l’Union européenne.",
+    "Avant de traverser, je regarde …|des deux côtés|mes chaussures|le ciel|Une voiture peut arriver de chaque côté.",
+    "Où marche-t-on dans la rue ?|sur le trottoir|au milieu de la route|sur la piste cyclable|Le trottoir est fait pour les piétons.",
+    "Mon ballon roule sur la route. Je …|m’arrête et j’appelle un adulte|cours le chercher|traverse sans regarder|Une voiture peut arriver très vite.",
+    "À la piscine, je me baigne …|avec un adulte qui surveille|en cachette|la nuit|Un adulte doit toujours regarder les enfants dans l’eau.",
+    "Je trouve des allumettes. Je …|les donne à un adulte|les allume|les cache|Le feu est très dangereux.",
+    "Il y a beaucoup de fumée. Je sors vite et je …|préviens les adultes|retourne chercher un jouet|me cache sous le lit|On sort et on appelle les secours.",
+    "La casserole est sur le feu. Je …|n’y touche pas|tire sur le manche|joue à côté|On peut se brûler très fort.",
+    "Un message me demande mon mot de passe. Je …|ne le donne pas|l’envoie|le crie|Un mot de passe reste secret : on en parle à un parent.",
+    "La nuit, à vélo, il faut …|des lumières|des lunettes de soleil|un parapluie|Les lumières permettent d’être vu.",
+  ],
+  emc_rights: [
+    "Chaque enfant a le droit d’avoir un …|prénom et un nom|château|robot|Avoir un nom fait partie des droits de l’enfant.",
+    "Chaque enfant a le droit de manger …|à sa faim|une fois par semaine|seulement des bonbons|Bien se nourrir est un droit.",
+    "Un enfant subit de la violence. Il a le droit d’être …|protégé|puni|oublié|Les adultes doivent protéger les enfants.",
+    "Qui peut faire du football ?|les filles et les garçons|seulement les garçons|seulement les filles|Tous les sports sont pour tout le monde.",
+    "Qui peut devenir médecin ?|une femme ou un homme|seulement un homme|seulement une femme|Tous les métiers sont ouverts aux femmes et aux hommes.",
+    "Un enfant qui a un handicap a le droit …|d’aller à l’école|de rester toujours seul|de ne pas jouer|L’école accueille tous les enfants.",
+    "« Égalité » veut dire que tout le monde a …|les mêmes droits|le même prénom|le même âge|L’égalité, c’est avoir les mêmes droits.",
+    "« Liberté » veut dire que l’on peut …|choisir en respectant les autres|faire mal aux autres|prendre ce qui est aux autres|Ma liberté respecte celle des autres.",
+    "Un devoir de l’élève, c’est …|respecter les autres|commander les autres|arriver en retard|Nous avons des droits, et aussi des devoirs.",
+    "En France, chacun peut …|croire ou ne pas croire en un dieu|obliger les autres à croire|se moquer des croyances|C’est la liberté de conscience.",
+    "Mes secrets et mon journal intime sont …|à moi|à toute la classe|au voisin|Chaque enfant a droit à sa vie privée.",
+    "Avoir du temps pour se reposer est …|un droit de l’enfant|une punition|une bêtise|Les enfants ont droit au repos et aux loisirs.",
+  ],
+};
+for (const [id, lines] of Object.entries(more)) grow(banks[id], lines);
+
 const pairs = {
   english_days: [["Monday", "lundi"], ["Tuesday", "mardi"], ["Wednesday", "mercredi"], ["Thursday", "jeudi"], ["Friday", "vendredi"], ["Saturday", "samedi"], ["Sunday", "dimanche"]],
-  english_greetings: [["hello", "bonjour"], ["goodbye", "au revoir"], ["thank you", "merci"], ["please", "s’il te plaît"], ["yes", "oui"], ["no", "non"], ["sorry", "pardon"], ["good night", "bonne nuit"], ["good morning", "bonjour (le matin)"]],
-  english_family: [["mother", "mère"], ["father", "père"], ["sister", "sœur"], ["brother", "frère"], ["grandmother", "grand-mère"], ["grandfather", "grand-père"], ["baby", "bébé"], ["friend", "ami"]],
+  english_greetings: [["hello", "bonjour"], ["goodbye", "au revoir"], ["thank you", "merci"], ["please", "s’il te plaît"], ["yes", "oui"], ["no", "non"], ["sorry", "pardon"], ["good night", "bonne nuit"], ["good morning", "bonjour, le matin seulement"], ["good evening", "bonsoir"], ["welcome", "bienvenue"]],
+  english_family: [["mother", "mère"], ["father", "père"], ["sister", "sœur"], ["brother", "frère"], ["grandmother", "grand-mère"], ["grandfather", "grand-père"], ["baby", "bébé"], ["friend", "ami"], ["aunt", "tante"], ["uncle", "oncle"]],
   english_body: [["head", "tête"], ["hand", "main"], ["foot", "pied"], ["eye", "œil"], ["nose", "nez"], ["mouth", "bouche"], ["ear", "oreille"], ["arm", "bras"], ["leg", "jambe"], ["hair", "cheveux"]],
   english_food: [["apple", "pomme"], ["milk", "lait"], ["bread", "pain"], ["water", "eau"], ["cheese", "fromage"], ["egg", "œuf"], ["banana", "banane"], ["cake", "gâteau"], ["chocolate", "chocolat"], ["rice", "riz"]],
 };
+const FIRST = { english_greetings: 9, english_family: 8 };
 export const englishIds = Object.keys(pairs);
+// Autres mots justes, et mots proches à ne jamais prendre pour une faute d'orthographe.
+const ALSO = {
+  hello: ["hi", "good morning"], goodbye: ["bye", "bye bye", "good bye"], "thank you": ["thanks"],
+  mother: ["mum", "mom", "mummy", "mommy"], father: ["dad", "daddy"],
+  grandmother: ["grandma", "granny"], grandfather: ["grandpa", "grandad", "granddad"], aunt: ["auntie"],
+};
+const TRAPS = ["good afternoon", "good day", "feather", "food", "feet", "beard", "bird", "mouse", "month", "noise", "note", "heart", "heat", "back", "thank", "tooth", "eyes", "ears", "chair", "sad"];
+// « Bonjour » se dit de deux façons : jamais les deux dans les mêmes propositions.
+const clash = (a, b) => a[0] === b[0] || [a, b].every((x) => ["hello", "good morning"].includes(x[0]));
 
-export function worldExercise(q, id, seed, turn, r) {
+export function worldExercise(q, id, seed, turn, r, tier = 1, old = false) {
   if (banks[id]) {
-    fromBank(q, banks[id], seed, turn, r, { writable: false });
+    fromBank(q, banks[id], seed, turn, r, { writable: false, old });
     return true;
   }
-  const list = pairs[id];
-  if (!list) return false;
+  if (!pairs[id]) return false;
+  const list = old ? pairs[id].slice(0, FIRST[id]) : pairs[id];
   const w = list[seed % list.length],
-    others = list.filter((x) => x !== w);
+    others = list.filter((x) => !clash(x, w));
+  const one = (seed * 3) % others.length;
+  let two = (seed * 5 + 1) % others.length;
+  if (two === one) two = (two + 1) % others.length;
+  const wrong = [others[one], others[two]];
   if (turn % 3 === 0) {
     q.type = "choice";
     q.dimension = "recognition";
@@ -278,15 +540,17 @@ export function worldExercise(q, id, seed, turn, r) {
     q.audio = w[0];
     q.lang = "en-GB";
     q.answer = w[1];
-    q.options = [w[1], others[(seed * 3) % others.length][1], others[(seed * 5 + 1) % others.length][1]];
+    q.options = [w[1], ...wrong.map((x) => x[1])];
     q.hint = `« ${w[0]} » signifie « ${w[1]} ». Réécoute-le, puis essaie avec un autre mot.`;
   } else {
     q.type = "input";
     q.dimension = "production";
     q.prompt = `Comment dit-on « ${w[1]} » en anglais ?`;
     q.answer = w[0];
-    q.options = [w[0], others[(seed * 3) % others.length][0], others[(seed * 5 + 1) % others.length][0]];
+    q.accepted = ALSO[w[0]] || [];
+    q.options = [w[0], ...wrong.map((x) => x[0])];
     q.tolerant = true;
+    q.confusable = [...pairs[id].flat(), ...TRAPS].filter((x) => x !== w[0] && !q.accepted.includes(x));
     q.lang = "en-GB";
     q.hint = `En anglais, « ${w[1]} » se dit « ${w[0]} ». Écoute-le et répète-le à voix haute.`;
   }

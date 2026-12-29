@@ -19,7 +19,7 @@ test("89 notions avec leçons et exemples pour les 74 ajouts", () => {
   }
   assert.equal(stories.length, 24);
   assert.equal(new Set(stories.map((s) => s[0])).size, 24);
-  assert.equal(sentences.length, 12);
+  assert.equal(sentences.length, 24);
 });
 test("Calculs supplémentaires vérifiés à partir des consignes", () => {
   for (let seed = 0; seed < 1000; seed++)

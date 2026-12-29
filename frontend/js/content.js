@@ -32,7 +32,7 @@ export const skills = [
     name: "La multiplication",
     pre: ["addition"],
     lesson:
-      "Trois paniers contiennent chacun deux pommes. Il y a 2 + 2 + 2 pommes. On peut écrire 3 × 2 = 6 : trois groupes de deux. Le signe × veut dire « fois ».",
+      "Trois paniers contiennent chacun deux pommes. Il y a 2 + 2 + 2 pommes. On peut écrire 3 × 2 = 6 : trois fois deux. Le signe × se lit « fois ». L’ordre ne change pas le résultat : 2 × 3 = 6 aussi.",
     icon: "🧺",
   },
   {
@@ -122,7 +122,7 @@ export const skills = [
     name: "Les couleurs à l’oral",
     pre: [],
     lesson:
-      "Écoute les couleurs en anglais. Red : rouge. Blue : bleu. Green : vert. Yellow : jaune.",
+      "Écoute les couleurs en anglais. Red : rouge. Blue : bleu. Green : vert. Yellow : jaune. Black : noir. White : blanc. Pink : rose. Purple : violet. Brown : marron. Grey : gris.",
     icon: "🎨",
   },
   {
@@ -131,7 +131,7 @@ export const skills = [
     name: "Les animaux à l’oral",
     pre: [],
     lesson:
-      "Écoute les noms en anglais. Cat : chat. Dog : chien. Rabbit : lapin. Bird : oiseau.",
+      "Écoute les noms en anglais. Cat : chat. Dog : chien. Rabbit : lapin. Bird : oiseau. Fish : poisson. Horse : cheval. Cow : vache. Duck : canard. Mouse : souris. Frog : grenouille. Bear : ours. Crab : crabe.",
     icon: "🐱",
   },
 ];

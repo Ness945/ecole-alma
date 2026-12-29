@@ -141,14 +141,14 @@ export function lessonActivity(id, step = 0, tier = 0) {
       "Le printemps, les fleurs. L’été, la plage. L’automne, les feuilles qui tombent. L’hiver, le froid. Après l’hiver, le printemps revient : le cycle recommence. Pour écrire : prin-temps, é-té, au-tomne, hi-ver.",
     ],
     colors: [
-      "🔴 🔵 🟢 🟡",
-      "Red · blue · green · yellow",
-      "Rouge · bleu · vert · jaune",
+      "🔴 🔵 🟢 🟡 ⚫ ⚪ 🟣 🟤",
+      "Red · blue · green · yellow · black · white · purple · brown",
+      "Rouge · bleu · vert · jaune · noir · blanc · violet · marron. Et aussi : pink, rose ; grey, gris ; orange, orange.",
     ],
     animals: [
-      "🐱 🐶 🐰 🐦",
-      "Cat · dog · rabbit · bird",
-      "Chat · chien · lapin · oiseau",
+      "🐱 🐶 🐰 🐦 🐟 🐴 🐮 🦆",
+      "Cat · dog · rabbit · bird · fish · horse · cow · duck",
+      "Chat · chien · lapin · oiseau · poisson · cheval · vache · canard. Et aussi : mouse, souris ; frog, grenouille ; bear, ours ; crab, crabe.",
     ],
   };
   const d = demos[id] || extraDemos[id];
