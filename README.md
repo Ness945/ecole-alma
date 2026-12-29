@@ -26,6 +26,8 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 ## Fonctionnalités présentes
 
+**Trois ateliers et un parcours plus simple (0.28)** : calcul posé en colonnes, atelier des problèmes avec schéma à compléter, petites histoires où il faut montrer la preuve dans le texte, fiches à imprimer avec corrigé séparé. « J’apprends » tient en une page, Luna propose une seule prochaine action, l’espace parent commence par un résumé. L’appareil garde seul une copie de secours par jour. [Ateliers](docs/ACTIVITIES.md), [apprentissage et sauvegarde](docs/LEARNING.md).
+
 **Apprendre autrement (0.27)** : après une erreur, Luna fait refaire le calcul ou la phrase par petites questions, puis propose un exercice proche. « Je suis la maîtresse », échauffement de trois questions, « Tu es sûre ? », dictée magique avec les mots de l’école, défi sans écran validé par un parent, et thèmes imposés en mode court (cinq défis par jour). [Fonctionnement](docs/LEARNING.md).
 
 **Atelier des mots (0.20)** : 36 exercices de mots à trous, infinitifs et adjectifs qualificatifs, plus 503 petites grilles de mots fléchés avec lettres croisées, indices, reprise et rangement automatique des grilles terminées. Accessible depuis l’accueil et les missions de français. [Fonctionnement](docs/WORD-WORKSHOP.md).

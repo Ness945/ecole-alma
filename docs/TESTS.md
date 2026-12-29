@@ -1,5 +1,13 @@
 # Vérification de la version initiale
 
+## Version 0.28
+
+361 tests unitaires et 32 parcours navigateur. Nouveaux parcours : `posed`, `problem-stories`, `reading-tales`, `worksheet`, `dictation` et `resilience`.
+
+`tests/resilience-browser.mjs` sert l'application sous `/ecole-alma/` avec dix minutes de cache, comme GitHub Pages. Il commence une mission dans la 0.27 (extraite de l'historique Git ; étape réduite si le clone est court), passe à la version actuelle, vérifie que la question, les réponses et les étoiles sont gardées, puis essaie le mode hors ligne, le bouton Retour, une sauvegarde abîmée, une copie de secours, une mission rangée pendant une révision imposée et un appareil sans voix.
+
+Ces parcours tournent dans Chromium avec des profils vierges et des sauvegardes fictives. Ils ne remplacent pas un essai sur la vraie tablette : voix, impression, installation et NAS restent à vérifier à la main.
+
 ## Mise à jour : bilan de départ enrichi (0.7)
 
 `tests/discovery.test.js` passe à 43 tests (81 avec les existants) : forme « ordre » (le mélange n'est jamais la bonne réponse), exploration « repères et mesures » (jours/mois et formes toujours proposés, heure et euros conditionnés au parent), prérequis entre explorations, **sauvegarde de la première version** (trois explorations : valide, complétée, bilan récent rouvert, aucune nouvelle récompense, bilan résumé complété), évolution entre deux bilans et réponses en mission depuis le bilan, retours variés identiques pour réussite et erreur, exemples jamais identiques à une question. `tests/discovery-browser.mjs` couvre aussi le rangement (réussi, erroné, « recommencer »), l'impression (boutons masqués), l'export du bilan, l'évolution après un second bilan, le rituel de fin, la reprise d'une sauvegarde à trois explorations, et les quatre explorations aux trois formats d'écran. Les six autres parcours navigateur passent toujours. Le workflow GitHub Actions n'a pas été exécuté localement.
