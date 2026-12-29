@@ -1,5 +1,4 @@
 import { skills, items } from "./content.js";
-import { missing } from "./core.js";
 import {
   shop,
   preview,
@@ -13,10 +12,9 @@ import {
   hairs,
   styles,
 } from "./rpg.js";
-import { subjects } from "./lessons.js";
 import { weakQueue } from "./evaluation.js";
 import { conjugationQueue, personalizedQueue } from "./progression.js";
-import { reviewQueue, dailyAvailable, newStickers, exportDue } from "./extras.js";
+import { reviewQueue, dailyAvailable, newStickers } from "./extras.js";
 import { realmIcon } from "./realm-icons.js";
 import { realmControls, realmTime, lunaGuide, wishCard, wishButton, stageActions } from "./realm.js";
 const esc = (x) =>
@@ -57,10 +55,7 @@ export function learnExtras(state) {
     if (weakQueue(state).length)
       cards.push(btn("<span>🎯</span><strong>Points à renforcer</strong><small>6 défis choisis par Luna</small>", "weak-start", "extra-card"));
   }
-  const backup = exportDue(state)
-    ? `<div class="backup-note" role="note"><span>💾 Pense à garder une copie de la progression (un adulte peut le faire).</span>${btn("Exporter", "export", "small secondary")}${btn("Plus tard", "export-later", "small quiet")}</div>`
-    : "";
-  return `<section class="home-extras" aria-label="Invitations du jour">${cards.join("")}</section>${backup}`;
+  return `<section class="home-extras" aria-label="Invitations du jour">${cards.join("")}</section>`;
 }
 // Château : conteneur 3D (monté par app.js si WebGL est disponible) qui contient le dessin SVG de secours.
 function castleView(rpg, id, opts = {}) {
@@ -95,19 +90,6 @@ export function kingdomView(state, town = "") {
       btn(`${realmIcon(action)}<strong>${label}</strong>`, action, "place-link")
     ).join("")}</nav>
   </div>`;
-}
-export function pickerView(state, subject) {
-  const info = subjects.find((s) => s.name === subject) || subjects[0];
-  return `<p class="sub">Choisis ta matière, puis le petit pouvoir que tu veux travailler.</p><div class="subject-tabs" role="group" aria-label="Matières">${subjects.map((s) => btn(`<span>${s.icon}</span><strong>${s.name}</strong>`, "subject", `subject-tab ${s.className} ${s.name === subject ? "active" : ""}`, `data-subject="${s.name}" aria-pressed="${s.name === subject}"`)).join("")}</div><div class="subject-heading ${info.className}"><p class="eyebrow">${info.name}</p><h2>${info.title}</h2><p>${info.text}</p></div>${state.session ? `<div class="notice">Une mission est en pause. Tu peux regarder les leçons ; reprends ta mission avant d’en commencer une autre. ${btn("Reprendre", "resume", "small")} ${btn("Ranger cette mission", "park-session", "quiet small")}</div>` : ""}<div class="course-grid">${skills
-    .filter((s) => s.subject === subject)
-    .map((s) => {
-      const p = state.skills[s.id],
-        pre = p.status === "seen" ? [] : missing(state, s.id);
-      return `<article class="course-card"><div class="course-icon">${s.icon}</div><span class="course-tag">${p.status === "seen" ? "Déjà exploré" : "À découvrir"}</span><h3>${s.name}</h3><p>${pre.length ? "Un pouvoir à préparer avant cette découverte." : "Une petite leçon à toucher, puis des défis à essayer."}</p>${btn(pre.length ? "Voir le chemin →" : "Ouvrir la leçon →", "lesson", "secondary", `data-id="${s.id}"`)}</article>`;
-    })
-    .join(
-      "",
-    )}</div><p class="sub catalog-note">Le catalogue s’enrichit progressivement. Ces missions couvrent une partie du programme du CE1.</p>`;
 }
 // Les objets sont présentés par emplacement, dans l'ordre où on s'habille.
 const SLOT_GROUPS = {

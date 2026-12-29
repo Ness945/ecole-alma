@@ -1,0 +1,90 @@
+/* « J'apprends » : la proposition de Luna, les tuiles, les pages de matière. */
+.learn-title { font-size: 1.45rem; margin: 28px 0 12px; }
+.luna-next { display: flex; align-items: center; gap: 18px; padding: 18px 22px; background: #fff; border: 3px solid #d9c9f2; border-radius: 26px; }
+.luna-next img { width: 96px; height: auto; flex: none; }
+.luna-next > div { flex: 1; min-width: 0; }
+.luna-next p { margin: 0 0 4px; font-size: 1.05rem; }
+.luna-next h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.subject-tiles, .my-things { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.my-things { grid-template-columns: repeat(3, 1fr); }
+#app :is(.subject-tile, .my-tile) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 112px; padding: 14px 10px; text-align: center; color: var(--ink); border: 2px solid #0001; border-radius: 24px; box-shadow: 0 5px 0 #0001; }
+#app .my-tile { background: #fff; min-height: 96px; }
+.subject-tile span, .my-tile span { font-size: 36px; line-height: 1.1; }
+.subject-tile strong, .my-tile strong { font-size: 1.05rem; line-height: 1.15; }
+.my-tile small { font-size: .9rem; font-weight: 500; color: #54496a; }
+#app .subject-tile.math { background: #dfeaf9; }
+#app .subject-tile.french { background: #eadff7; }
+#app .subject-tile.discover-world { background: #dff0d8; }
+#app .subject-tile.english { background: #fbecc9; }
+#app .subject-tile.emc { background: #fadfe0; }
+#app .play-card.dictation { background: #fbe6f1; }
+#app .play-card.words { background: #fdf1cf; }
+.play-emoji { font-size: 74px; line-height: 112px; height: 112px; }
+.play-teaser { margin: 0; }
+.play-teaser > .eyebrow { display: none; }
+:is(.more-missions, .course-fold) { margin: 26px 0; }
+:is(.more-missions, .course-fold) > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+:is(.more-missions, .course-fold) > summary::before { content: "▸"; font-size: 1.2em; }
+:is(.more-missions, .course-fold)[open] > summary::before { content: "▾"; }
+.subject-heading { padding: 14px 20px; margin: 0 0 18px; }
+.subject-heading p, .subject-heading p:last-child { margin: 0; font-size: 1.05rem; color: var(--ink); }
+#app .course-card { flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 12px 16px; text-align: left; color: var(--ink); }
+.course-card .course-icon { width: 52px; height: 52px; margin: 0; font-size: 28px; flex: none; }
+.course-card strong { display: block; font-size: 1.12rem; line-height: 1.2; }
+#app .course-card .course-tag { position: static; display: inline-block; margin-top: 6px; padding: 3px 10px; font-size: .82rem; font-weight: 600; color: #54496a; background: #f1ebf8; }
+@media (max-width: 900px) {
+  .course-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .subject-tiles { grid-template-columns: repeat(6, 1fr); }
+  .subject-tiles > button { grid-column: span 2; }
+  .subject-tiles > button:nth-child(n + 4) { grid-column: span 3; }
+  .play-cards { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+}
+@media (max-width: 650px) {
+  .luna-next { flex-wrap: wrap; padding: 14px; gap: 10px 14px; }
+  .luna-next img { width: 68px; }
+  .luna-next h2 { font-size: 1.25rem; }
+  .luna-next button { width: 100%; }
+  .play-cards { grid-template-columns: 1fr 1fr; }
+  #app .play-card { padding: 10px 6px; }
+  .play-card :is(svg, img), .play-card.teacher img { height: 76px; width: auto; max-width: 100%; }
+  .play-emoji { font-size: 54px; line-height: 76px; height: 76px; }
+  .play-card strong { font-size: 1rem; line-height: 1.15; }
+  .my-things { gap: 8px; }
+  #app .my-tile { padding: 10px 4px; }
+  .course-grid { grid-template-columns: 1fr; }
+}
+/* Accueil : la bulle de Luna propose une seule chose, à toucher si on veut. */
+.garden-luna { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.garden-friends .garden-next, .garden-friends .garden-next:hover:not(:disabled) { background: #fffdf6; border-radius: 22px; padding: 12px 18px; box-shadow: 0 6px 18px #0003; min-height: 48px; }
+.garden-next .garden-say { display: block; box-shadow: none; padding: 0; background: none; }
+.garden-next b { display: inline-block; margin-top: 6px; color: #6034a6; font: 700 1.05rem var(--serif); text-decoration: underline; text-underline-offset: 3px; }
+/* Flèche de retour : un vrai bouton rond. */
+.page-head > button { flex: none; width: 56px; height: 56px; min-height: 56px; padding: 0; font-size: 26px; line-height: 1; background: #fff; border: 2px solid #d9c9f2; border-radius: 50%; }
+h1:focus { outline: none; }
+/* Mission : son choix et la bonne réponse restent bien visibles. */
+#app .choices button:is(.chosen, .good):disabled { opacity: 1; }
+#app .choices button.good { background: #dff2d6; border-color: #3f7d3a; color: #1f4a1c; }
+#app .choices button.chosen:not(.good) { background: #fff0dc; border-color: #b8741a; color: #5a3a0d; }
+.choices button small { display: block; font-size: .85rem; font-weight: 600; }
+.why { margin: 12px 0; }
+.why > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.day-left { font-size: 1.15rem; }
+/* Lisibilité */
+:root { background: #f7f3ff; }
+body { min-height: 100vh; }
+.eyebrow { font-size: 13px; letter-spacing: .04em; color: #6d6082; }
+.footer { font-size: 13px; color: #54496a; }
+.sub, .muted, .extra-card small { color: #5d5273; }
+.extra-card small { font-size: 14px; }
+.room-stage .studio-label { position: static; margin: 16px 0 8px; font-size: 13px; color: #5d5273; }
+.studio-caption { color: #5d5273; font-size: 13px; }
+.celebration p:has(> button + button), .bridge-end { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+summary { min-height: 44px; align-content: center; }
+.words-page [data-action="words-check"], .words-banner button, .market-teaser button, [data-action="market-start"], [data-action="market-check"], [data-action="market-next"] { background: #7044b7; color: #fff; border-color: #7044b7; }
+:is(.words-page [data-action="words-check"], .words-banner button, .market-teaser button, [data-action="market-start"], [data-action="market-check"], [data-action="market-next"]):hover:not(:disabled) { background: #5b339d; color: #fff; }
+.words-banner button.quiet, .words-banner button.quiet:hover:not(:disabled) { background: none; color: var(--ink); border-color: transparent; }
+@media (min-width: 901px) { .play-cards { grid-template-columns: repeat(4, 1fr); } }
+.digest-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.digest-cards article { background: #faf7ff; border: 1px solid #e3d9f3; border-radius: 18px; padding: 14px 16px; }
+.digest-cards h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.digest-cards p { margin: 0 0 8px; }

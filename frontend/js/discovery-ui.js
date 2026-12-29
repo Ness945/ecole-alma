@@ -22,7 +22,7 @@ const esc = (x) =>
 const btn = (label, action, cls = "", extra = "") =>
   `<button class="${cls}" data-action="${action}" ${extra}>${label}</button>`;
 const page = (title, body) =>
-  `<main class="page disc-page"><div class="page-head">${btn("←", "home", "quiet", 'aria-label="Retour au royaume"')}<h1>${title}</h1></div>${body}</main>`;
+  `<main class="page disc-page"><div class="page-head">${btn("←", "adventures", "quiet", 'aria-label="Revenir à mon aventure"')}<h1>${title}</h1></div>${body}</main>`;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 const TITLE = "À la découverte de tes pouvoirs";
 

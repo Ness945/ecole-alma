@@ -189,7 +189,7 @@ export function realmAction(b, state, render, speak) {
       celebrate(state, "magic", "Poussière d’étoiles, fais briller le royaume !");
       break;
     case "realm-talk":
-      speak(b.querySelector("small").textContent);
+      speak((b.querySelector("small") ?? document.querySelector(".garden-say")).textContent);
       break;
     case "realm-time":
       time = ({ day: "dusk", dusk: "night", night: "day" })[realmTime() || phaseNow()];

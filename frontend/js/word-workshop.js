@@ -3,24 +3,28 @@ import { generateArrowPuzzles } from "./arrow-generator.js";
 export const wordModes = {
   cloze: {
     title: "Les mots à trous",
+    short: "Trouve les lettres qui manquent.",
     icon: "🧩",
     lesson:
       "Lis la phrase et l’indice, puis complète les lettres manquantes. Dans « Le ch_t miaule », il manque a : chat. Écris le mot entier, avec ses accents.",
   },
   infinitive: {
     title: "Retrouver l’infinitif",
+    short: "« Tu chantes » : le verbe, c’est chanter.",
     icon: "✨",
     lesson:
       "L’infinitif est le nom du verbe, celui que l’on trouve dans le dictionnaire. « Tu chantes » → il faut chanter. Attention, tous les infinitifs ne finissent pas par -er : finir, lire, prendre…",
   },
   adjective: {
     title: "L’adjectif qualificatif",
+    short: "Trouve le mot qui dit comment c’est.",
     icon: "🎨",
     lesson:
       "L’adjectif qualificatif précise comment est une personne, un animal ou une chose. Dans « une fleur rouge », rouge précise la couleur de la fleur. Écris seulement l’adjectif, tel qu’il apparaît.",
   },
   arrow: {
     title: "Les mots fléchés de Luna",
+    short: "Écris les mots dans le sens des flèches.",
     icon: "🗝️",
     lesson:
       "Touche une case avec une définition et une flèche. Écris le mot dans le sens de la flèche. Les mots se croisent : ils partagent la même lettre ! Dans les grilles seulement, on écrit en majuscules sans accents.",
@@ -332,11 +336,11 @@ export function wordMenu(s) {
   )
     .map(
       ([mode, v]) =>
-        `<section class="panel"><p class="eyebrow">${v.icon} FRANÇAIS</p><h2>${v.title}</h2><p>${v.lesson}</p><div class="words-series">${(mode === "arrow" ? availableArrows(s).slice(0,6) : [0, 1, 2]).map((n) => b(`${s.completed.includes(`words:${mode}:${n}`) ? "✓ " : ""}${mode === "arrow" ? arrowPuzzles[n].title : "Série " + (n + 1)}`, "start", `data-mode="${mode}" data-puzzle="${n}"`)).join("")}</div>${mode === "arrow" ? `<p class="sub">${availableArrows(s).length} grilles à découvrir. Les grilles terminées sont rangées automatiquement.</p><details><summary>Mes grilles terminées (${arrowPuzzles.length-availableArrows(s).length})</summary><div class="words-series">${arrowPuzzles.map((p,n)=>s.completed.includes(`words:arrow:${n}`)?b(p.title,"start",`data-mode="arrow" data-puzzle="${n}"`):"").join("")}</div></details>` : ""}</section>`,
+        `<section class="panel"><h2><span aria-hidden="true">${v.icon}</span> ${v.title}</h2><p>${v.short}</p><div class="words-series">${(mode === "arrow" ? availableArrows(s).slice(0,6) : [0, 1, 2]).map((n) => b(`${s.completed.includes(`words:${mode}:${n}`) ? "✓ " : ""}${mode === "arrow" ? arrowPuzzles[n].title : "⭐".repeat(n + 1)}`, "start", `data-mode="${mode}" data-puzzle="${n}"${mode === "arrow" ? "" : ` aria-label="Série ${n + 1}${s.completed.includes(`words:${mode}:${n}`) ? ", terminée" : ""}"`}`)).join("")}</div>${mode === "arrow" ? `<p class="sub">${availableArrows(s).length} grilles à découvrir. Les grilles terminées sont rangées automatiquement.</p><details><summary>Mes grilles terminées (${arrowPuzzles.length-availableArrows(s).length})</summary><div class="words-series">${arrowPuzzles.map((p,n)=>s.completed.includes(`words:arrow:${n}`)?b(p.title,"start",`data-mode="arrow" data-puzzle="${n}"`):"").join("")}</div></details>` : ""}</section>`,
     )
     .join(
       "",
-    )}</div><p class="sub">10 pièces par série ou grille terminée pour la première fois. Rejouer ne redonne pas les pièces. Les essais restent dans cet atelier et ne valident pas automatiquement une compétence scolaire.</p></main>`;
+    )}</div><p class="sub">10 pièces pour chaque série terminée la première fois.</p></main>`;
 }
 export function wordView(s) {
   const g = s.wordGame;
@@ -386,5 +390,5 @@ export function wordView(s) {
       "",
     )}</div><div class="arrow-entry"><h3>${w.dir === "right" ? "→" : "↓"} ${esc(w.clue)} · ${w.answer.length} lettres</h3><label for="word-input">Écris le mot dans la grille</label><input id="word-input" maxlength="${w.answer.length}" value="${esc(g.draft)}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${g.solved.includes(g.index) ? "disabled" : ""}>${g.solved.includes(g.index) ? "<p>✓ Mot trouvé ! Choisis une autre flèche.</p>" : b("Vérifier mon mot", "check")}${b("Une lettre pour m’aider", "hint")}<p>${g.solved.length}/3 mots trouvés</p></div>`;
   }
-  return `<main class="page words-page">${b("← Tous les jeux", "open")}<h1>${mode.icon} ${mode.title}</h1><details><summary>La petite leçon de Luna</summary><p>${mode.lesson}</p></details><section class="panel">${body}<p class="word-feedback" role="status">${esc(g.feedback)}</p></section></main>`;
+  return `<main class="page words-page"><div class="page-head">${b("←", "open", 'aria-label="Tous les jeux de mots"')}<h1>${mode.icon} ${mode.title}</h1></div><details><summary>La petite leçon de Luna</summary><p>${mode.lesson}</p></details><section class="panel">${body}<p class="word-feedback" role="status">${esc(g.feedback)}</p></section></main>`;
 }
