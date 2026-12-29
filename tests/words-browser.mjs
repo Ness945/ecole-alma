@@ -12,7 +12,7 @@ page.on("pageerror", (e) => errors.push(e.message));
 const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
 try {
   await page.goto(process.argv[3] || "http://localhost:4173");
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");
     const s = fresh();

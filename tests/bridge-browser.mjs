@@ -121,7 +121,7 @@ try {
     animations: "disabled",
   });
   await page
-    .getByRole("button", { name: "Retour au royaume", exact: true })
+    .getByRole("button", { name: "Retour à l’accueil", exact: true })
     .first()
     .click();
   await door(page, "adventures");

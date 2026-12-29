@@ -69,7 +69,7 @@ try {
   await act(page, "home").click();
   assert.equal(await page.locator(".garden-door.locked").count(), 3);
   await shot(page, "accueil-bloque");
-  for (const d of ["missions", "kingdom", "adventures"]) {
+  for (const d of ["missions", "world", "adventures"]) {
     await page.locator(`.garden-door[data-action="${d}"]`).click();
     await page.getByRole("heading", { name: "Ma révision" }).waitFor();
     await act(page, "home").click();
@@ -77,8 +77,7 @@ try {
   await act(page, "imposed").click();
   await shot(page, "revision-enfant");
   await flat(page, "révision");
-  await act(page, "avatar").click();
-  await page.getByRole("heading", { name: "Ma révision" }).waitFor();
+  assert.equal(await act(page, "world").count(), 0, "le jardin attend la fin de la révision");
   // Le retour à l'espace parent redemande le code.
   await act(page, "parent-gate").click();
   await page.locator("#gate").waitFor();
@@ -95,9 +94,10 @@ try {
   await shot(page, "revision-validee");
   await act(page, "finish-home").click();
   assert.equal(await page.locator(".garden-door.locked").count(), 0);
-  await page.locator('.garden-door[data-action="kingdom"]').click();
-  await page.getByRole("heading", { name: "Mon royaume", exact: true }).waitFor();
-  // Mode court : cinq défis réussis ouvrent le royaume, même si le thème n'est pas fini.
+  await page.locator('.garden-door[data-action="world"]').click();
+  await page.locator(".world-stage[data-mode=play]").waitFor();
+  await page.locator('[data-w="leave"]').click();
+  // Mode court : cinq défis réussis ouvrent tout, même si le thème n'est pas fini.
   await open(page);
   await tab(page, "school");
   await theme.selectOption("add");

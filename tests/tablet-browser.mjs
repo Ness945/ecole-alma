@@ -15,11 +15,11 @@ try {
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(process.argv[3] || "http://localhost:4173");
-    await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
-    for (const r of ["home", "missions", "avatar", "castle", "room", "garden", "collection", "story", "rooms"]) {
+    await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
+    for (const r of ["home", "missions", "adventures", "village", "pal", "album", "story", "science"]) {
       await page.evaluate(() => document.querySelector('header [data-action="home"]')?.click());
-      if (["avatar", "castle", "room", "garden", "collection"].includes(r)) await door(page, "kingdom");
-      await page.evaluate((r) => document.querySelector(`[data-action="${r}"]`)?.click(), r);
+      if (["village", "pal", "album", "story", "science"].includes(r)) await door(page, "adventures");
+      if (r !== "home") await page.evaluate((r) => document.querySelector(`[data-action="${{ village: "town-open", pal: "town-pet" }[r] ?? r}"]`).click(), r);
       await page.waitForTimeout(250);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}×${h} ${r} : débordement`);
       if (r === "missions") {
@@ -36,10 +36,10 @@ try {
       const box = await page.locator(selector).first().boundingBox();
       assert.ok(box && box.y >= 0 && box.y + box.height <= h - 120, `${w} : ${selector} hors écran ${JSON.stringify(box)}`);
     };
-    for (const d of ["mission", "learn", "kingdom", "adventure"]) await visible(`.door-${d}`);
-    await door(page, "kingdom");
-    await visible(".stage-actions");
-    await page.evaluate(() => document.querySelector('header [data-action="home"]').click());
+    for (const d of ["mission", "learn", "world", "adventure"]) await visible(`.door-${d}`);
+    await door(page, "world");
+    for (const s of [".w-decor", ".w-round", ".w-purse"]) await visible(s);
+    await page.locator('[data-w="leave"]').tap();
     if (await page.evaluate(() => document.fullscreenEnabled)) {
       await tap("fullscreen");
       await page.waitForFunction(() => !!document.fullscreenElement);
@@ -67,7 +67,7 @@ try {
     assert.deepEqual(errors, []);
     await ctx.close();
   }
-  console.log("Tablette tactile portrait et paysage, neuf écrans, plein écran, clavier de calcul et récompense OK.");
+  console.log("Tablette tactile portrait et paysage, huit écrans, plein écran, clavier de calcul et récompense OK.");
 } finally {
   await browser.close();
 }

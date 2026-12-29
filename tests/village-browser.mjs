@@ -31,7 +31,7 @@ try {
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
   await page.goto(process.argv[3] || process.env.VILLAGE_URL || "http://localhost:4173");
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await tap("town-open");
   await mkdir("test-results", { recursive: true });
   await page.screenshot({ path: "test-results/village.png", scale: "css" });
@@ -55,7 +55,7 @@ try {
     for (let n = 0; n < 3 && !(await page.locator(".solved").count()); n++)
       await tap("town-pick", n);
     assert.ok(await page.locator(".solved").count(), options.join(","));
-    await door(page, "kingdom");
+    await door(page, "adventures");
     await tap("town-open");
   }
   await tap("town-game", 5);
@@ -68,16 +68,16 @@ try {
   await tap("town-check");
   const last = (await state()).history.at(-1);
   assert.ok(last.correct && last.assisted);
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await tap("town-open");
   for (const i of [0, 3, 4, 6, 7]) {
     await tap("town-game", i);
     await tap("town-check");
     assert.ok(await page.locator(".town-game .notice").count());
-    await door(page, "kingdom");
+    await door(page, "adventures");
     await tap("town-open");
   }
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await tap("town-pet");
   await tap("town-friend", 2);
   await tap("town-color", 1);
@@ -86,29 +86,14 @@ try {
   await tap("town-bounce");
   await tap("town-snack");
   await page.reload();
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await tap("town-pet");
   assert.equal(await page.inputValue("#pal-form input"), "Noisette");
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await tap("town-open");
   await tap("town-gift");
-  await page.locator('[data-iris="2"]').tap();
-  assert.equal((await state()).rpg.look.iris, 2);
-  await tap("home");
-  await door(page, "kingdom");
-  await tap("room");
-  const bed = page.locator('[data-furniture="bed"]').first();
-  await bed.scrollIntoViewIfNeeded();
-  const box = await bed.boundingBox(),
-    x = box.x + box.width / 2,
-    y = box.y + box.height * 0.7;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 60, y + 10);
-  await page.mouse.up();
-  assert.ok((await state()).rpg.layout?.bed[0] < 0);
-  await tap("room-reset");
-  assert.ok(!(await state()).rpg.layout);
+  await page.locator(".world-stage[data-mode=play]").waitFor();
+  await page.locator('[data-w="leave"]').tap();
   await tap("parent-gate");
   await page.fill("#gate", "56");
   await page.locator("#gate-form button").tap();
@@ -126,7 +111,7 @@ try {
   await page.locator('[data-trade="reset"]').tap();
   assert.deepEqual(errors, []);
   console.log(
-    "Village, neuf jeux, compagnon, chambre, parent et cubes de Luna OK.",
+    "Village, neuf jeux, compagnon, cadeau, parent et cubes de Luna OK.",
   );
 } finally {
   await browser.close();

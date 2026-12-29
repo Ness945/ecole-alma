@@ -32,8 +32,21 @@ def girl():
 def pals():
     for k in ("oeuf", "dragon", "licorne", "renard"):
         for L in ("body", "detail"): sheet(f"a/{k}-{L}", f"ami-{k}-{L}", 5)
+def unspot(im):
+    # Quelques éclats noirs entre deux surfaces confondues : on les remplit avec les couleurs voisines.
+    a = np.asarray(im.convert("RGB")).astype(float); bad = a.max(-1) < 36
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): bad |= np.roll(bad, (dy, dx), (0, 1)) & (a.max(-1) < 90)
+    for _ in range(14):
+        if not bad.any(): break
+        s = np.zeros_like(a); n = np.zeros(bad.shape)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): ok = np.roll(~bad, (dy, dx), (0, 1)); s += np.roll(a, (dy, dx), (0, 1)) * ok[..., None]; n += ok
+        fill = bad & (n > 0); a[fill] = s[fill] / n[fill][:, None]; bad &= ~fill
+    return Image.fromarray(a.astype("uint8"))
+PATCH = (672, 544)
 def places():
-    for n in ("garden", "door1", "door2"): Image.open(f"{src}/b/{n}.png").convert("RGB").save(f"{dst}/{dict(garden='jardin', door1='porte-1', door2='porte-2')[n]}.webp", quality=86, method=6)
+    if os.path.exists(src + "/b/door0.png"):   # porte fermée rendue à part, recollée dans le jardin (origine 4.2, .9 ; 160 px par unité)
+        g = Image.open(src + "/b/garden.png").convert("RGB"); g.paste(Image.open(src + "/b/door0.png").convert("RGB"), PATCH); g.save(src + "/b/garden.png")
+    for n in ("garden", "door1", "door2"): unspot(Image.open(f"{src}/b/{n}.png")).save(f"{dst}/{dict(garden='jardin', door1='porte-1', door2='porte-2')[n]}.webp", quality=86, method=6)
     for s in ("creme", "etoiles", "fleurs"): Image.open(f"{src}/b/room-{s}.png").save(f"{dst}/maison-{s}.webp", quality=86, method=6)
 for w in (sys.argv[4].split(",") if len(sys.argv) > 4 else ["props", "girl", "pals", "places"]): globals()[w]()
 if meta: open(js, "w").write("// Écrit par tools/world-art/pack.py : [x, y, largeur, hauteur, point au sol x, point au sol y] dans assets/world/objets.webp.\nexport const ATLAS = " + json.dumps(meta, separators=(",", ":")).replace("],", "],\n") + ";\n")

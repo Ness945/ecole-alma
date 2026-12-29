@@ -1,5 +1,5 @@
 import { door, nextOne, tab } from "./doors.mjs";
-// Défi du jour, rappel de Luna, cadeau de chambre, album, bilan parent, réglages, rappel de sauvegarde.
+// Défi du jour, rappel de Luna, album, bilan parent, réglages, rappel de sauvegarde.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -50,7 +50,7 @@ const seed = (extra = "") =>
   }, extra);
 try {
   await page.goto(process.argv[3] || "http://localhost:4173");
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   await door(page, "missions");
   assert.deepEqual(await page.locator(".extra-card").evaluateAll((buttons) => buttons.map((b) => b.dataset.action)),
     ["bilan", "conjugation-start"], "Un profil neuf offre le bilan et le présent");
@@ -71,16 +71,9 @@ try {
   await answerAll();
   s = await state();
   assert.equal(s.completed.length, 5);
-  assert.equal(s.newRoomGift && s.rpg.owned.includes(s.newRoomGift), true, "5ᵉ mission : cadeau de chambre");
-  await page.getByText("Un cadeau pour ta chambre").waitFor();
-  await noOverflow("Fin de mission avec cadeau");
-  await page.getByRole("button", { name: "Voir ma chambre" }).click();
-  await page.getByRole("heading", { name: "Ma chambre" }).first().waitFor();
-  assert.equal((await state()).newRoomGift, undefined, "cadeau annoncé une seule fois");
-  assert.equal(await page.locator(".shop-tile").filter({ hasText: "Dans ta collection" }).count(), 1);
 
   // Défi du jour : trois défis, une fois par jour.
-  await home();
+  await page.getByRole("button", { name: "Retour au menu principal" }).click();
   await door(page, "missions");
   await page.locator('[data-action="daily"]').click();
   assert.equal((await state()).session.queue.length, 3);
@@ -94,14 +87,14 @@ try {
 
   // Album : nouveaux autocollants une fois, puis plus.
   await home();
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await page.locator('[data-action="album"]').click();
   await page.getByRole("heading", { name: "Mon album d’autocollants" }).waitFor();
   assert.ok((await page.locator(".sticker.got").count()) >= 3);
   assert.ok((await page.locator(".sticker-new").count()) >= 3);
   await noOverflow("Album");
   await home();
-  await door(page, "kingdom");
+  await door(page, "adventures");
   await page.locator('[data-action="album"]').click();
   assert.equal(await page.locator(".sticker-new").count(), 0);
   await home();
@@ -144,7 +137,7 @@ try {
   await page.reload();
   assert.ok(await page.evaluate(() => document.body.classList.contains("text-large")), "réglage conservé");
   assert.deepEqual(errors, []);
-  console.log("Extras : rappel de Luna, cadeau de chambre, défi du jour unique, album, bilan parent, mission courte, texte plus grand, rappel de sauvegarde OK.");
+  console.log("Extras : rappel de Luna, défi du jour unique, album, bilan parent, mission courte, texte plus grand, rappel de sauvegarde OK.");
 } finally {
   await browser.close();
 }

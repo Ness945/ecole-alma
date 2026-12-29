@@ -1,4 +1,4 @@
-import { door, nextOne, openLesson, pick } from "./doors.mjs";
+import { door, nextOne, openLesson } from "./doors.mjs";
 // Grand Livre, choix libre de la mission, jardin extensible, compagnons : parcours réel
 // dans un profil de navigateur isolé (jamais celui de l'utilisateur).
 import { createRequire } from "node:module";
@@ -64,7 +64,7 @@ async function answerAll() {
 }
 try {
   await page.goto(process.argv[3] || "http://localhost:4173");
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   // Départ : le pont est le début du Grand Livre, mais le livre s'ouvre déjà.
   await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
@@ -95,7 +95,7 @@ try {
   await noOverflow("Fin de chapitre");
   assert.equal(await page.getByRole("button", { name: "Retour au menu principal" }).count(), 1);
   await page.getByRole("button", { name: "Retour au menu principal" }).click();
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   assert.equal((await state()).session, null);
   await door(page, "adventures");
   await page.getByRole("button", { name: "Ouvrir le Grand Livre", exact: true }).click();
@@ -123,56 +123,6 @@ try {
   assert.equal((await state()).session.queue.length, 6);
 
   // Économie : pièces, jardin extensible, plantes améliorables, compagnons.
-  await page.evaluate(() => {
-    const x = JSON.parse(localStorage.getItem("academie.save.v2"));
-    x.session = null;
-    x.rpg.coins = 300;
-    x.seeds = 0;
-    localStorage.setItem("academie.save.v2", JSON.stringify(x));
-  });
-  await page.reload();
-  await door(page, "kingdom");
-  await page.locator('.rpg-world [data-action="garden"]').click();
-  assert.equal(await page.locator(".plots button").count(), 8);
-  await page.locator('[data-action="garden-expand"]').click();
-  assert.equal(await page.locator(".plots button").count(), 12);
-  await page.locator('[data-action="pick"][data-id="sunflower"]').click();
-  await page.locator('[data-action="plant"][data-slot="11"]').click();
-  await page.locator('[data-action="plot-select"][data-slot="11"]').click();
-  await page.locator('[data-action="plant-upgrade"]').click();
-  await page.locator('[data-action="plant-upgrade"]').click();
-  assert.equal(await page.locator('[data-action="plant-upgrade"]').count(), 0, "niveau maximal");
-  s = await state();
-  assert.equal(s.garden.length, 12);
-  assert.equal(s.garden[11], "sunflower");
-  assert.equal(s.gardenLevels[11], 2);
-  assert.equal(s.rpg.coins, 300 - 15 - 6 - 10 - 20);
-  await noOverflow("Jardin");
-  await page.locator('[data-action="garden-expand"]').click();
-  await page.locator('[data-action="garden-expand"]').click();
-  await page.locator('[data-action="garden-expand"]').click();
-  assert.equal(await page.locator(".plots button").count(), 24);
-  assert.equal(await page.locator('[data-action="garden-expand"]').count(), 0);
-  await noOverflow("Grand jardin");
-
-  await home();
-  await door(page, "kingdom");
-  await page.locator('.rpg-shortcuts [data-action="avatar"]').click();
-  await pick(page, "owl");
-  await page.getByRole("button", { name: /Adopter/ }).click();
-  s = await state();
-  assert.equal(s.pet, "owl");
-  assert.ok(s.inventory.includes("owl"));
-  await noOverflow("Compagnons");
-  await home();
-  assert.ok(await page.locator(".hero-girl .girl-avatar").count());
-  await door(page, "kingdom");
-  await page.locator('.rpg-shortcuts [data-action="castle"]').click();
-  await pick(page, "sky-rainbow");
-  await page.getByRole("button", { name: /Acheter/ }).click();
-  await page.getByRole("button", { name: "✓ Équiper" }).click();
-  assert.equal((await state()).rpg.castle.sky, "sky-rainbow");
-
   // Hors ligne : le livre s'ouvre toujours.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();

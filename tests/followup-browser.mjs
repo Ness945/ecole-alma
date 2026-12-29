@@ -38,7 +38,7 @@ async function reply(correct) {
 }
 try {
   await page.goto(process.argv[3] || "http://localhost:4173");
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");
     const s = fresh();

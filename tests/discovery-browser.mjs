@@ -17,7 +17,7 @@ const fresh = async (viewport = { width: 1024, height: 768 }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.goto(url);
-  await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
+  await page.getByRole("heading", { name: /^Bienvenue !/ }).waitFor();
   return { context, page };
 };
 const save = (page) =>
@@ -260,7 +260,7 @@ try {
     await act(page, "disc-hub").click().catch(() => {});
     await page.locator(".disc-step").first().waitFor();
     await drive(page, "numbers", ["ko", "ko"]);
-    await page.getByRole("button", { name: /Retour au royaume|←/ }).first().click();
+    await page.getByRole("button", { name: /Retour à l’accueil|←/ }).first().click();
     await page.locator('[data-action="parent-gate"]').click();
     await page.locator("#gate").fill("56");
     await page.getByRole("button", { name: "Ouvrir", exact: true }).click();

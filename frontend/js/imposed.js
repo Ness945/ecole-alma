@@ -170,7 +170,7 @@ export function imposedParentPanel(state, draft) {
     goal = draft?.goal ?? 3,
     mode = draft?.mode ?? "day",
     today = Math.min(DAY_GOAL, todayGood(state));
-  return `<section class="panel imposed-parent"><p class="eyebrow">Obligatoire</p><h2>Imposer un thème</h2><p>Votre enfant commence par ce thème. Les jeux, le royaume et les aventures attendent.</p><form id="imposed-form"><label>Thème <select name="theme"><option value="">Choisir…</option>${THEMES.map((x) => `<option value="${x.id}" ${x.id === t?.id ? "selected" : ""}>${x.name}</option>`).join("")}</select></label>${
+  return `<section class="panel imposed-parent"><p class="eyebrow">Obligatoire</p><h2>Imposer un thème</h2><p>Votre enfant commence par ce thème. Les jeux, la maison et les aventures attendent.</p><form id="imposed-form"><label>Thème <select name="theme"><option value="">Choisir…</option>${THEMES.map((x) => `<option value="${x.id}" ${x.id === t?.id ? "selected" : ""}>${x.name}</option>`).join("")}</select></label>${
     t
       ? `<fieldset><legend>Leçons à valider</legend>${t.skills
           .map((id) => `<label><input type="checkbox" name="skills" value="${id}" ${draft.skills.includes(id) ? "checked" : ""}> ${skillOf(id).name}</label>`)

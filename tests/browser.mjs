@@ -17,10 +17,10 @@ page.on("pageerror", (e) => errors.push(e.message));
 try {
   await page.goto(process.argv[3] || "http://localhost:4173");
   await page
-    .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
+    .getByRole("heading", { name: /^Bienvenue !/ })
     .waitFor();
   await mkdir("test-results", { recursive: true });
-  await page.screenshot({ path: "test-results/royaume.png", fullPage: true });
+  await page.screenshot({ path: "test-results/accueil.png", fullPage: true });
   for (const [w, h] of [
     [768, 1024],
     [800, 1280],
@@ -111,7 +111,7 @@ try {
         .click();
     await nextOne(page);
   }
-  await page.getByRole("heading", { name: "Ton royaume a grandi." }).waitFor();
+  await page.getByRole("heading", { name: "Bravo, mission accomplie !" }).waitFor();
   let s = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("academie.save.v2")),
   );
@@ -126,12 +126,8 @@ try {
     2,
   );
   await page.getByRole("button", { name: "Planter mes graines", exact: true }).click();
-  await page.locator('[data-slot="0"]').click();
-  s = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("academie.save.v2")),
-  );
-  assert.equal(s.garden[0], "flower");
-  assert.equal(s.seeds, 1);
+  await page.locator(".world-stage[data-mode=play]").waitFor();
+  await page.locator('[data-w="leave"]').click();
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
@@ -152,7 +148,7 @@ try {
   await context.setOffline(true);
   await page.reload();
   await page
-    .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
+    .getByRole("heading", { name: /^Bienvenue !/ })
     .waitFor();
   await page.locator('[data-action="start"]').click();
   await page.locator(".exercise").waitFor();

@@ -72,7 +72,7 @@ const cases = {
     assert.equal(s.history.length, n + 1);
     assert.ok(s.history.at(-1).correct && !s.history.at(-1).assisted);
     assert.equal(s.pal.pages[0].kept, undefined, "réussir le jour même ne suffit pas");
-    await act(page, "act-finish", '[data-to="kingdom"]').dblclick();
+    await act(page, "act-finish", '[data-to="world"]').dblclick();
     s = await save(page);
     assert.deepEqual([s.stars, s.rpg.coins], [3, 10]);
     assert.equal(s.activity, undefined);
@@ -158,7 +158,7 @@ const cases = {
       await act(page, "act-try").click();
       await typeIt(page, await solution(page));
       assert.match(await page.locator(".act-feedback").innerText(), /toute seule/, id);
-      await act(page, "act-finish", '[data-to="kingdom"]').click();
+      await act(page, "act-finish", '[data-to="world"]').click();
       await act(page, "home").click();
     }
     const s = await save(page);
@@ -241,7 +241,7 @@ const cases = {
     assert.doesNotMatch(await page.locator("main").innerText(), /besoin de toi/);
     await seed(page, (s) => { s.pal = { pages: [{ skill: "sub_borrow", ex: "42-18", at: Date.now() - 9e8, kept: Date.now() - 5e8 }] }; s.village.xp = 400; });
     // Compagnon couronné : il montre encore ce qu'il sait.
-    await act(page, "kingdom").click();
+    await act(page, "adventures").click();
     await act(page, "town-pet").click();
     assert.equal(await page.locator(".pal-power").count(), 1);
     await page.goto(url);

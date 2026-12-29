@@ -99,11 +99,8 @@ try {
     .getByRole("heading", { name: "Le marché est ouvert !", exact: true })
     .waitFor();
   assert.equal((await state()).rpg.coins, 40);
-  assert.ok((await state()).rpg.owned.includes("bag-adventure"));
   await page.locator('[data-action="market-decor"][data-color="sage"]').click();
   assert.equal((await state()).marketDecor, "sage");
-  await page.locator('[data-action="market-equip"]').click();
-  assert.equal((await state()).rpg.equipped.hand, "bag-adventure");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);

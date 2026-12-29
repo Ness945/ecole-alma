@@ -25,7 +25,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
  await page.goto(url);
- await page.getByRole('heading',{name:/Bienvenue dans ton royaume/}).waitFor();
+ await page.getByRole('heading',{name:/^Bienvenue !/}).waitFor();
  await page.evaluate(()=>navigator.serviceWorker.ready);
  assert.ok(await page.locator('.brand img').evaluate(img=>img.complete&&img.naturalWidth>0));
  const manifest=await page.evaluate(async()=>await(await fetch('./manifest.webmanifest')).json());
@@ -33,11 +33,11 @@ try{
  await page.reload();
  await context.setOffline(true);
  await page.reload();
- await page.getByRole('heading',{name:/Bienvenue dans ton royaume/}).waitFor();
+ await page.getByRole('heading',{name:/^Bienvenue !/}).waitFor();
  await openLesson(page, "number");
  await page.getByRole('button',{name:'À moi d’essayer →',exact:true}).click();
  await page.locator('.exercise').waitFor();
- await page.getByRole('button',{name:/Retour au royaume|←/}).first().click().catch(()=>{});
+ await page.getByRole('button',{name:/Retour à l’accueil|←/}).first().click().catch(()=>{});
  await page.goto(url);
  await door(page, 'adventures');
  await page.locator('.disc-teaser').waitFor();

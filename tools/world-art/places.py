@@ -59,9 +59,9 @@ def house():
     for s in (-1, 1): box((s * .28, .18, .37), (.80, 1.05, .09), "#d26a45", .03, rot=(0, s * .62, 0), parent=d)
     cone((0, -.155, .06), .23, .23, .06, "white", rot=(math.pi / 2, 0, 0), parent=d); cone((0, -.18, .06), .17, .17, .05, mat("#ffe6a6", .3, 0, emit=.5), rot=(math.pi / 2, 0, 0), parent=d); box((0, -.21, .06), (.34, .02, .025), "white", .004, parent=d); box((0, -.21, .06), (.025, .02, .34), "white", .004, parent=d)
     # Porte : encadrement arrondi, marche, auvent.
-    cone(XY(X, Y1 + .02, 1.27), .56, .56, .16, mat("#fffaf0", .8, .03), rot=(math.pi / 2, 0, 0), seg=64); box(XY(X, Y1 + .02, .64), (1.12, .16, 1.28), mat("#fffaf0", .8, .03), .02)
-    hole = mat("#5a3524", .9, 0); cone(XY(X, Y1 + .065, 1.25), .44, .44, .10, hole, rot=(math.pi / 2, 0, 0), seg=64, bevel=0); box(XY(X, Y1 + .065, .66), (.88, .10, 1.18), hole, 0)
-    glow = mat("#ffcf86", .8, .1, 3, emit=.55); cone(XY(X, Y1 + .118, 1.25), .41, .41, .01, glow, rot=(math.pi / 2, 0, 0), seg=64, bevel=0); box(XY(X, Y1 + .118, .67), (.82, .01, 1.16), glow, 0); box(XY(X, Y1 + .125, .16), (.82, .01, .16), mat("#b87b4b"), 0)
+    cone(XY(X, Y1 + .02, 1.27), .56, .56, .16, mat("#fffaf0", .8, .03), rot=(math.pi / 2, 0, 0), seg=64); box(XY(X, Y1 + .02, .64), (1.12, .168, 1.28), mat("#fffaf0", .8, .03), .02)
+    hole = mat("#5a3524", .9, 0); cone(XY(X, Y1 + .065, 1.25), .44, .44, .10, hole, rot=(math.pi / 2, 0, 0), seg=64, bevel=0); box(XY(X, Y1 + .065, .66), (.88, .106, 1.18), hole, 0)
+    glow = mat("#ffcf86", .8, .1, 3, emit=.55); cone(XY(X, Y1 + .118, 1.25), .41, .41, .01, glow, rot=(math.pi / 2, 0, 0), seg=64, bevel=0); box(XY(X, Y1 + .118, .67), (.82, .016, 1.16), glow, 0); box(XY(X, Y1 + .125, .16), (.82, .01, .16), mat("#b87b4b"), 0)
     flat([(X - .72, -Y1 - .02), (X + .72, -Y1 - .02), (X + .62, -Y1 - .50), (X - .62, -Y1 - .50)], 0, .085, mat("#d8cdbb", .95, .1, 5, bump=.25), .03)
     # Fenêtres à volets et jardinières.
     for wx in (3.3, 6.7):
@@ -78,8 +78,8 @@ def house():
     for x, r in ((2.55, .30), (2.95, .24), (7.35, .32), (6.95, .22)): foliage(XY(x, Y1 + .25, r * .6), (r, r * .8, r * .8), L, 150, .13, R)
 def door(angle):
     X, Y1 = 5.0, 4.0; e = empty(XY(X - .41, Y1 + .19, 0)); e.rotation_euler = (0, 0, -angle); d = mat("#3f8fc4", .5, .04)
-    cone((.41, 0, 1.25), .405, .405, .06, d, rot=(math.pi / 2, 0, 0), seg=64, parent=e); box((.41, 0, .67), (.81, .06, 1.16), d, .012, parent=e)
-    for k in range(1, 4): box((.41 - .405 + k * .2025, -.032, .80), (.012, .008, 1.30 if k == 2 else 1.2), "blue2", 0, parent=e)
+    cone((.41, 0, 1.25), .405, .405, .06, d, rot=(math.pi / 2, 0, 0), seg=64, parent=e); box((.41, 0, .67), (.81, .066, 1.16), d, .012, parent=e)
+    for k in range(1, 4): box((.41 - .405 + k * .2025, -.032, .80), (.012, .016, 1.30 if k == 2 else 1.2), "blue2", 0, parent=e)
     cone((.41, -.03, 1.22), .15, .15, .02, "white", rot=(math.pi / 2, 0, 0), parent=e); cone((.41, -.036, 1.22), .115, .115, .02, mat("#ffe6a6", .3, 0, emit=.6), rot=(math.pi / 2, 0, 0), parent=e); ball((.68, -.055, .70), .035, mat("gold", .25, 0, metal=.4), parent=e)
 def borders():
     L = props.leaves("#5fa345", "#4c9142", "#7cbb49", "#6cb04b"); LD = props.leaves("#4f9a4a", "#3f8a45", "#68ad4a")
@@ -165,5 +165,5 @@ if __name__ == "__main__":
     out, what = sys.argv[1], sys.argv[2]; q = float(sys.argv[3]) if len(sys.argv) > 3 else 1; os.makedirs(out, exist_ok=True); reset(); lib._m.clear(); props.R.seed(5); bpy.context.scene.render.film_transparent = False
     sp = 64 if q >= 1 else 24
     if what == "garden": garden(None); shot(f"{out}/garden.png", *GARDEN, PPU * q, sp)
-    if what.startswith("door"): garden(math.radians({"door1": 42, "door2": 105}[what])); shot(f"{out}/{what}.png", 4.2, .9, 1.6, 2.2, PPU * q, 96)
+    if what.startswith("door"): garden(math.radians({"door0": 0, "door1": 42, "door2": 105}[what])); shot(f"{out}/{what}.png", 4.2, .9, 1.6, 2.2, PPU * q, 96)
     if what.startswith("room:"): room(what[5:]); bpy.context.scene.render.film_transparent = True; shot(f"{out}/room-{what[5:]}.png", *ROOM, PPU * q, sp)
