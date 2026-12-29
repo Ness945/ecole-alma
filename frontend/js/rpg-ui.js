@@ -47,7 +47,7 @@ export function learnExtras(state) {
   }
   if (daily)
     cards.push(
-      btn("<span>☀️</span><strong>Le défi du jour</strong><small>3 petits défis, une fois par jour</small>", "daily", "extra-card"),
+      btn("<span>☀️</span><strong>L’échauffement du jour</strong><small>3 petites questions, une fois par jour</small>", "daily", "extra-card"),
     );
   if (due && !state.session)
     cards.push(

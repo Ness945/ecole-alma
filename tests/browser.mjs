@@ -157,6 +157,7 @@ try {
   await page
     .getByRole("button", { name: "🤷 Je ne sais pas", exact: true })
     .click();
+  if (await page.locator('[data-action="step-skip"]').count()) await page.locator('[data-action="step-skip"]').click();
   assert.ok(
     (await page.locator(".feedback").textContent()).includes("Il fallait répondre"),
   );

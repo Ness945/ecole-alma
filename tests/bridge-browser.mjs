@@ -101,6 +101,7 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
       await page.locator('[data-action="next"]').click();
     }
     assert.equal(

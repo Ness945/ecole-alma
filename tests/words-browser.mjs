@@ -35,6 +35,7 @@ try {
       if (q.answer.length < 5) {
         await page.locator("#answer-input").fill(q.answer);
         await page.getByRole("button", { name: "Valider", exact: true }).click();
+        if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
         await page.locator('[data-action="next"]').click();
         continue;
       }
@@ -55,6 +56,7 @@ try {
         return exercise(s.queue[s.index], s.questionSeed, st.skills[s.queue[s.index]].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
       });
       await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
+      if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
       await page.locator('[data-action="next"]').click();
     }
   }

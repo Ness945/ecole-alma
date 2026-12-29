@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fresh, record, validate } from "../frontend/js/core.js";
 import { skills } from "../frontend/js/content.js";
-import { THEMES, impose, imposedList, imposedQueue, liftImposed, pending, settleImposed } from "../frontend/js/imposed.js";
+import { DAY_GOAL, THEMES, blocking, impose, imposedList, imposedQueue, liftImposed, pending, settleImposed } from "../frontend/js/imposed.js";
 const ok = (s, id, at, extra = {}) => record(s, id, { correct: true, assisted: false, skip: false, dimension: "production", fingerprint: `${id}${at}`, ...extra }, at);
 test("chaque leçon appartient à un seul thème", () => {
   const all = THEMES.flatMap((t) => t.skills);
@@ -39,5 +39,30 @@ test("lever l'obligation, réimposer, et refuser une sauvegarde abîmée", () =>
   impose(s, { theme: "times", skills: ["tables"], goal: 2 }, 300);
   assert.equal(pending(s).length, 1);
   s.imposed.items[0].skills = ["noun"];
+  assert.throws(() => validate(s));
+});
+test("mode court : cinq réussites ouvrent la journée, le lendemain la révision reprend", () => {
+  const s = fresh(), day = new Date(2026, 11, 28, 10).getTime(), next = day + 864e5;
+  impose(s, { theme: "times", skills: ["tables", "sharing"], goal: 5, mode: "day" }, day);
+  assert.equal(imposedQueue(s, 12, day).length, DAY_GOAL);
+  for (let i = 1; i <= 4; i++) ok(s, i % 2 ? "tables" : "sharing", day + i, { assisted: i === 1 });
+  ok(s, "tables", day + 5, { correct: false });
+  assert.equal(blocking(s, day + 6).length, 1);
+  assert.equal(imposedQueue(s, 12, day + 6).length, 1);
+  ok(s, "sharing", day + 7);
+  assert.equal(blocking(s, day + 8).length, 0, "ouvert pour la journée");
+  assert.equal(pending(s).length, 1);
+  assert.equal(imposedQueue(s, 12, next)[0], "tables", "la leçon la moins avancée d'abord");
+  assert.equal(blocking(s, next).length, 1, "refermé le lendemain");
+  const more = structuredClone(s);
+  impose(more, { theme: "english", skills: ["colors"], goal: 2, mode: "day" }, day + 9);
+  assert.equal(blocking(more, day + 10).length, 2, "un thème ajouté dans la journée demande sa part");
+  // Un thème strict reste strict, même quand la part du jour est faite.
+  impose(s, { theme: "grammar", skills: ["noun"], goal: 2, mode: "strict" }, day);
+  assert.equal(s.imposed.items[1].mode, undefined);
+  assert.deepEqual(blocking(s, day + 8).map((i) => i.theme), ["grammar"]);
+  assert.deepEqual(imposedQueue(s, 12, day + 8), ["noun", "noun"]);
+  validate(s);
+  s.imposed.items[0].mode = "autre";
   assert.throws(() => validate(s));
 });

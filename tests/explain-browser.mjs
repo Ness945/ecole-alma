@@ -33,6 +33,13 @@ try {
   } else {
     await page.locator(".choices").getByRole("button", { name: q.options.find((o) => o !== q.answer), exact: true }).click();
   }
+  // Les petites étapes d'abord, sans donner la réponse ; puis l'explication complète.
+  if (await page.locator(".luna-steps").count()) {
+    assert.ok(!(await page.locator(".feedback").innerText()).includes("Il fallait répondre"));
+    const wanted = await page.evaluate(async (q) => (await import("/js/luna-steps.js")).lunaSteps(q).map((s) => s.answer), q);
+    for (const a of wanted) await page.locator(".step-options").getByRole("button", { name: a, exact: true }).click();
+    assert.equal(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("academie.save.v2")).session; return s.queue[s.index + 1]; }), q.skill);
+  }
   const lines = (await page.locator(".feedback").innerText()).split("\n").map((l) => l.trim());
   const text = lines.join(" ");
   assert.match(text, /Ce n’est pas tout à fait ça/);

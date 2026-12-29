@@ -10,7 +10,10 @@ const page = await browser.newPage({ viewport: { width: 800, height: 1100 }, red
 page.setDefaultTimeout(9000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-const action = (name) => page.locator(`[data-action="${name}"]`).first().click();
+const action = async (name) => {
+  if (name === "next" && (await page.locator('[data-action="certainty"]').count())) await page.locator('[data-action="certainty"]').first().click();
+  await page.locator(`[data-action="${name}"]`).first().click();
+};
 const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
 async function checkLayout(name) {
   for (const width of [390, 800, 1280]) {

@@ -1,6 +1,8 @@
 import { validPoem, validPoemLog } from "./poetry.js";
 import { validHomework } from "./notebook.js";
 import { validImposed } from "./imposed.js";
+import { validDictation, validDictationLog } from "./dictation.js";
+import { validOffscreen } from "./offscreen.js";
 import { skills, items } from "./content.js";
 import { defaultRpg, validRpg, defaultRoom, roomSlots, shop, castleNewSlots } from "./rpg.js";
 import { extraSkills } from "./expansion.js";
@@ -374,6 +376,7 @@ export function validate(raw) {
   if (!validWordGame(raw.wordGame)) fail();
   if (!validHomework(raw.homework)) fail();
   if (!validImposed(raw.imposed)) fail();
+  if (!validDictation(raw.dictation) || !validDictationLog(raw.dictationLog) || !validOffscreen(raw.offscreen)) fail();
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();

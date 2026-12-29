@@ -58,6 +58,7 @@ async function answerAll() {
         .getByRole("button", { name: q.answer, exact: true })
         .click();
     else throw Error("Type de défi inattendu : " + q.type);
+    if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
     await page.locator('[data-action="next"]').click();
   }
 }

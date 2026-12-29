@@ -74,6 +74,7 @@ try {
   // Termine la mission en répondant juste
   for (let i = 0; i < 20 && (await page.locator(".exercise").count()); i++) {
     await reply(true);
+    if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
     await page.locator('[data-action="next"]').click();
   }
   const s = await state();

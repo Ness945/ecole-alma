@@ -331,10 +331,10 @@ const ART = {
   frog: () => svg(grenouille("joie", false), "0 20 100 80"),
   detective: () => svg(compagnon("chat", 2, ["marin", "lunettes"]), "0 -4 120 126"),
 };
-export function playTeaser() {
+export function playTeaser(more = "") {
   return `<section class="play-teaser">${PLAY_DEFS}<p class="eyebrow">LES MINI-JEUX</p><div class="play-cards">${Object.entries(playGames)
     .map(([id, p]) => `<button class="play-card ${id}" data-action="play-open" data-game="${id}">${ART[id]()}<strong>${p.title}</strong><small>${p.short}</small></button>`)
-    .join("")}</div></section>`;
+    .join("")}${more}</div></section>`;
 }
 // Sans choix : le premier niveau jamais terminé.
 export const nextLevel = (state, game) => {

@@ -177,10 +177,11 @@ export function focusInsights(state, now = Date.now()) {
     if (r(early) - r(late) >= 0.25) out.push("Les réussites autonomes baissent après le 6ᵉ défi : des missions plus courtes (5 défis) lui conviennent sans doute mieux. Vous pouvez les choisir dans les réglages.");
   }
   const conf = h.filter((e) => e.confidence),
-    sureWrong = conf.filter((e) => !e.correct && ["sure", "very"].includes(e.confidence)).length,
-    unsureRight = conf.filter((e) => e.correct && e.confidence === "unsure").length;
-  if (sureWrong >= 3) out.push(`Elle se dit « sûre » ${sureWrong} fois alors que la réponse était fausse : l'inviter à relire la consigne avant de valider.`);
-  if (unsureRight >= 3) out.push(`Elle dit « pas sûre » ${unsureRight} fois et réussit : elle en sait plus qu'elle ne le croit, un encouragement l'aidera.`);
+    names = (list) => [...new Set(list.map((e) => name(e.skill)))].slice(0, 4).join(", "),
+    sureWrong = conf.filter((e) => !e.correct && ["sure", "very"].includes(e.confidence)),
+    unsureRight = conf.filter((e) => e.correct && e.confidence === "unsure");
+  if (sureWrong.length >= 3) out.push(`Elle se dit « sûre » ${sureWrong.length} fois alors que la réponse était fausse : ce qu'elle croit savoir est à reprendre avec elle (${names(sureWrong)}).`);
+  if (unsureRight.length >= 3) out.push(`Elle dit « pas sûre » ${unsureRight.length} fois et réussit : elle devine, ou elle en sait plus qu'elle ne le croit. À revoir pour vérifier : ${names(unsureRight)}.`);
   const slow = h.filter((e) => Number.isFinite(e.ms) && e.ms > 90000).length;
   if (slow >= 3) out.push(`${slow} défis ont duré plus d'une minute et demie : ce sont souvent des notions à accompagner.`);
   const eased = h.filter((e) => e.ease);

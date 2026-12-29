@@ -1,7 +1,10 @@
 // L'accueil : une scène, quatre portes. Tout le reste du royaume se trouve derrière elles.
 import { avatarSvg } from "./rpg.js";
+import { warmupReady } from "./extras.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-function missionDoor(session) {
+function missionDoor(state) {
+  const { session } = state;
+  if (!session && warmupReady(state)) return ["daily", "Mon échauffement", "3 questions pour se souvenir"];
   if (!session) return ["start", "Ma mission du jour", "Des défis choisis par Luna"];
   if (session.mode === "general") return ["resume", "Reprendre mon bilan", "Là où je me suis arrêtée"];
   return ["resume", "Reprendre ma mission", "Là où je me suis arrêtée"];
@@ -10,7 +13,7 @@ export function gardenHome(state, lock = false) {
   const name = state.name.trim(),
     hello = name && name !== "Aventurière" ? `Bonjour ${esc(name)} !` : "Bonjour !";
   const doors = [
-    lock ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...missionDoor(state.session)],
+    lock ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...missionDoor(state)],
     ["learn", "missions", "J’apprends", "Leçons, défis et mots"],
     ["kingdom", "kingdom", "Mon royaume", "Château, chambre, village"],
     ["adventure", "adventures", "Mon aventure", "Le pont, le marché, le Grand Livre"],

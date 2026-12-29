@@ -26,6 +26,8 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 ## Fonctionnalités présentes
 
+**Apprendre autrement (0.27)** : après une erreur, Luna fait refaire le calcul ou la phrase par petites questions, puis propose un exercice proche. « Je suis la maîtresse », échauffement de trois questions, « Tu es sûre ? », dictée magique avec les mots de l’école, défi sans écran validé par un parent, et thèmes imposés en mode court (cinq défis par jour). [Fonctionnement](docs/LEARNING.md).
+
 **Atelier des mots (0.20)** : 36 exercices de mots à trous, infinitifs et adjectifs qualificatifs, plus 503 petites grilles de mots fléchés avec lettres croisées, indices, reprise et rangement automatique des grilles terminées. Accessible depuis l’accueil et les missions de français. [Fonctionnement](docs/WORD-WORKSHOP.md).
 
 **Nouveau — le château animé (0.11) :** une scène qui vit (jour / soir / nuit, nuages, bannières, fontaine, compagnon qui se promène, créatures, météo) et une cinquantaine d’objets sur 15 emplacements (murs, tours, porte, fenêtres, douves, chemin, lumières…). Voir [le détail](docs/CASTLE.md).

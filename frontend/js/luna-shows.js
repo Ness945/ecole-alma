@@ -2,9 +2,9 @@
 // Tout est déduit de l'énoncé. Si l'énoncé n'est pas reconnu, on retourne "" et l'explication écrite suffit.
 const esc = (x) =>
   String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const bare = (t) => String(t ?? "").replace(/<[^>]*>/g, " ");
-const numsOf = (t) => (bare(t).match(/\d+/g) || []).map(Number);
-const plain = (t) => String(t ?? "").trim().toLocaleLowerCase("fr").replace(/[.!?]$/, "").replace(/'/g, "’").trim();
+export const bare = (t) => String(t ?? "").replace(/<[^>]*>/g, " ");
+export const numsOf = (t) => (bare(t).match(/\d+/g) || []).map(Number);
+export const plain = (t) => String(t ?? "").trim().toLocaleLowerCase("fr").replace(/[.!?]$/, "").replace(/'/g, "’").trim();
 const quoted = (t) => bare(t).match(/« (.*?) »/)?.[1] ?? "";
 const times = (n, html) => Array(Math.max(0, n)).fill(html).join("");
 const say = (t) => `<p>${t}</p>`;
@@ -82,16 +82,16 @@ function conjugationTable({ verb, forms, row }) {
 
 /* Mots et phrases */
 const tags = (list) => `<div class="show-tags">${list.map(([w, label, on]) => `<span class="${on ? "mark" : ""}">${esc(w)}<small>${label}</small></span>`).join("")}</div>`;
-const nounGroup = (q) => {
+export const nounGroup = (q) => {
   const w = quoted(q.prompt).split(" ");
   return w.length === 3 ? { déterminant: w[0], adjectif: w[1], nom: w[2] } : null;
 };
-function clause(q) {
+export function clause(q) {
   const s = quoted(q.prompt).replace(/\s*\.$/, ""), answer = String(q.answer);
   if (q.skill === "verb") return s.endsWith(" " + answer) ? { subject: s.slice(0, -answer.length - 1), verb: answer } : null;
   return s.startsWith(answer + " ") ? { subject: answer, verb: s.slice(answer.length + 1) } : null;
 }
-const TESTS = {
+export const TESTS = {
   a: ["avait", "à"], à: ["avait", "a"], est: ["était", "et"], et: ["était", "est"],
   sont: ["étaient", "son"], son: ["mon", "sont"], ont: ["avaient", "on"], on: ["il", "ont"],
 };

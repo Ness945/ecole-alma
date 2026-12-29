@@ -33,6 +33,7 @@ async function answerAll() {
       await page.getByRole("button", { name: "Valider", exact: true }).click();
     } else if (q.type === "choice") await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
     else throw Error("Type de défi inattendu : " + q.type);
+    if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
     await page.locator('[data-action="next"]').click();
   }
 }

@@ -3,7 +3,11 @@ import { validPuzzle, wordModes, newWordGame, wordMenu, wordView, wordTeaser, wr
 import { isDueSoon, logPoem, newPoemGame, nextRound, placeOption, poemGames, poemHint, poemMenu, poemOf, poemParentPanel, poemTeaser, poemView, removePoem, revealWord, savePoem, touchSlot } from './poetry.js';
 import { giveApple, hintPlay, jump, newPlay, nextPlay, playGames, playMenu, playSpeech, playTeaser, playView, submitPlay, toggleSuspect, typeDigit, undoJump, useBasket } from './play-games.js';
 import { lunaShows } from './luna-shows.js';
-import { impose, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
+import { chooseTeacher, hintTeacher, newTeacher, nextSheet, teacherCard, teacherMenu, teacherView } from './teacher.js';
+import { dictationParentPanel, dictationTeaser, dictationView, logWord, newDictation, nextWordIn, peekWord, placeTile, saveWords, takeTile, writeWord } from './dictation.js';
+import { approveChallenge, changeChallenge, claimChallenge, offscreenCard, offscreenParentPanel, refuseChallenge, setChallenge } from './offscreen.js';
+import { lunaSteps, newCoaching, stepsView, tryStep } from './luna-steps.js';
+import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
 import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
 import {
   marketView,
@@ -129,7 +133,11 @@ let state,
   poemGame = null,
   poemDraft = null,
   play = null,
-  playGame = "hedgehogs";
+  playGame = "hedgehogs",
+  teacher = null,
+  dictation = null,
+  wordsDraft = null,
+  asking = null;
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -311,9 +319,10 @@ function speak(text, lang = "fr-FR") {
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation"].map((r) => [r, "missions"])),
   "poem-game": "poem",
   "play-game": "play",
+  "teacher-game": "teacher",
 };
 function homeHeader() {
   return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
@@ -332,7 +341,7 @@ function page(title, body) {
 import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
 import { coach, mountCoach, mountRoom } from "./manipulation.js";
 
-const locked = () => !fatal && pending(state).length > 0;
+const locked = () => !fatal && blocking(state).length > 0;
 // Ce qui reste ouvert pendant une révision imposée : l'accueil, la révision, ses leçons et l'espace parent.
 function allowedWhileLocked() {
   if (["home", "imposed", "parent", "discovery-parent", "link"].includes(route)) return true;
@@ -340,11 +349,11 @@ function allowedWhileLocked() {
   return route === "mission" && Boolean(state.session?.imposed);
 }
 function startImposed() {
-  if (state.session && !state.session.imposed) state.session = null;
+  if (state.session && !state.session.imposed && locked()) state.session = null;
   if (state.session) return go("mission");
   const queue = imposedQueue(state, state.settings.length ?? 12);
   if (!queue.length) return go("home");
-  start("normal", null, 5, queue);
+  start("normal", null, 5, queue, true);
 }
 const home = () => gardenHome(state, locked());
 const kingdom = () => page("Mon royaume", kingdomView(state, townLinks(state)));
@@ -401,7 +410,7 @@ function clearing() {
     `<section class="clearing-scene"><span>🌲</span><span>🦊</span><span>🌳</span><h2>Tu as trouvé mon petit refuge !</h2></section><article class="panel"><p class="eyebrow">Un nouveau lieu dans ton royaume</p><h2>Le renard et les trois passages</h2><p class="passage">Le renard attendait près de la rivière. « Je voyais le château, mais je ne pouvais pas le rejoindre. »<br>Luna lui montre le pont : « Nous avons compté, cherché les mots et essayé encore. »<br>Le renard pose une petite graine dans sa main. « Alors, plantons une histoire ensemble. »</p>${button("🔊 Écouter l’histoire", "clearing-audio")} ${button("Retrouver mon jardin", "garden", "primary")}</article>`,
   );
 }
-function start(mode = "normal", id = null, count = 5, forced = null) {
+function start(mode = "normal", id = null, count = 5, forced = null, imposed = false) {
   if (locked() && !forced) return startImposed();
   if (state.session) {
     route = "mission";
@@ -441,7 +450,7 @@ function start(mode = "normal", id = null, count = 5, forced = null) {
     confidence: "",
     answered: false,
     order: [],
-    ...(locked() ? { imposed: true } : {}),
+    ...(imposed || locked() ? { imposed: true } : {}),
   };
   persist();
   go("mission");
@@ -461,7 +470,7 @@ function album() {
   );
 }
 function discover() {
-  return page("J’apprends", homeworkPanel(state) + (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + notebookCard(state) + playTeaser() + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+  return page("J’apprends", imposedBanner(state) + homeworkPanel(state) + (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + notebookCard(state) + playTeaser(teacherCard()) + dictationTeaser(state) + offscreenCard(state) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -537,24 +546,26 @@ function mission() {
     Date.now() - s.started > 20 * 60000;
   return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
-      ? `<fieldset class="confidence"><legend>Si tu veux, dis à Luna comment tu te sens.</legend>${[
-          ["unsure", "🤔 Pas sûre"],
-          ["sure", "🙂 Assez sûre"],
-          ["very", "😎 Très sûre"],
-        ]
-          .map(([v, t]) =>
-            button(
-              t,
-              "confidence",
-              s.confidence === v ? "selected" : "",
-              `data-value="${v}" aria-pressed="${s.confidence === v}"`,
-            ),
-          )
-          .join(
-            "",
-          )}</fieldset><div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
+      ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${coach(state,q)}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s) ? "" : coach(state,q)}${s.answered ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", guiding(s) ? "quiet small" : "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux retourner au royaume et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+}
+// Le parcours guidé de la question ratée en cours, gardé en mémoire le temps de la question.
+let coaching = null;
+function coachingFor(s, q) {
+  // Un bilan mesure : on y garde l'explication simple.
+  if (["bilan", "general"].includes(s.mode)) return null;
+  const key = `${s.id}:${s.index}`;
+  if (coaching?.key !== key) coaching = newCoaching(key, q) || { key, none: true };
+  return coaching.none ? null : coaching;
+}
+const guiding = (s) => Boolean(s.answered && coaching && !coaching.none && !coaching.done && !coaching.skipped && coaching.key === `${s.id}:${s.index}`);
+// Après les étapes, la même notion revient tout de suite plutôt qu'à la fin de la mission.
+function bringCloser(s) {
+  const id = s.queue[s.index], later = s.queue.indexOf(id, s.index + 2);
+  if (later < 0 || s.queue[s.index + 1] === id || s.noteAt === s.index + 1 || ["bilan", "general", "conjugation", "personal"].includes(s.mode)) return;
+  s.queue.splice(later, 1);
+  s.queue.splice(s.index + 1, 0, id);
 }
 // Après une erreur : le constat, la confusion probable, un dessin, puis l'explication écrite.
 function feedbackHtml(s, q) {
@@ -566,10 +577,13 @@ function feedbackHtml(s, q) {
     at = lines.findIndex((l) => l.startsWith("Il fallait répondre")),
     why = at - 1;
   if (at < 1) return lines.join("<br>");
+  // D'abord refaire le raisonnement par petites questions ; l'explication complète vient après.
+  const c = coachingFor(s, q);
+  if (c && !c.done && !c.skipped) return `${lines.slice(0, why).join("<br>")}<br>On le refait, un petit pas à la fois.${stepsView(c)}`;
   // Deux erreurs récentes sur un calcul : proposer de le comprendre en jouant.
   const again = state.history.filter((e) => e.skill === q.skill).slice(-4).filter((e) => !e.correct).length >= 2;
   const game = !again ? "" : ["subtract", "sub_borrow"].includes(q.skill) ? "hedgehogs" : ["addition", "add_carry"].includes(q.skill) ? "frog" : "";
-  return `${lines.slice(0, why).join("<br>")}<br><strong class="right-answer">${lines[at]}</strong>${show}<p>${lines[why]}<br>${lines.slice(at + 1).join("<br>")}</p><p>${button("🔊 Écouter l’explication", "explain-audio", "small")}${game ? ` ${button(`${game === "frog" ? "🐸 Comprendre avec la grenouille" : "🍎 Comprendre avec les hérissons"}`, "play-open", "small", `data-game="${game}"`)}` : ""}</p>`;
+  return `${lines.slice(0, why).join("<br>")}<br><strong class="right-answer">${lines[at]}</strong>${c?.done ? stepsView(c) : ""}${show}<p>${lines[why]}<br>${lines.slice(at + 1).join("<br>")}</p><p>${button("🔊 Écouter l’explication", "explain-audio", "small")}${game ? ` ${button(`${game === "frog" ? "🐸 Comprendre avec la grenouille" : "🍎 Comprendre avec les hérissons"}`, "play-open", "small", `data-game="${game}"`)}` : ""}</p>`;
 }
 // Après une erreur : dire clairement que ce n'est pas ça, pourquoi, et ce qu'il fallait répondre.
 function wrongFeedback(q, value, skip, d) {
@@ -587,6 +601,19 @@ function wrongFeedback(q, value, skip, d) {
   ].filter(Boolean);
   return lines.join("\n");
 }
+// « Tu es sûre ? » : une question sur trois, sur une notion déjà un peu connue, avant de montrer la réponse.
+function wantsCertainty(s, q) {
+  return s.index % 3 === 2 && !s.assisted && s.adventure === undefined && !["bilan", "general"].includes(s.mode) &&
+    ["input", "choice"].includes(q.type) && state.history.filter((e) => e.skill === q.skill).length >= 3;
+}
+const askingNow = (s) => (!s.answered && asking?.key === `${s.id}:${s.index}` ? asking : null);
+function certainty(s) {
+  return `<fieldset class="confidence certainty"><legend>Tu as répondu « ${esc(askingNow(s).value.slice(0, 60))} ». Tu es sûre ?</legend>${[
+    ["unsure", "🤔 J’ai deviné"],
+    ["sure", "🙂 Je crois"],
+    ["very", "😎 J’en suis sûre"],
+  ].map(([v, t]) => button(t, "certainty", "", `data-value="${v}"`)).join("")}</fieldset>${button("Je change ma réponse", "certainty-back", "quiet small")}`;
+}
 function answer(value, skip = false) {
   const s = state.session;
   if (!s || s.answered) return;
@@ -595,6 +622,14 @@ function answer(value, skip = false) {
     toast("Écris une réponse ou choisis « Je ne sais pas ».");
     return;
   }
+  if (!skip && !s.confidence && wantsCertainty(s, q)) {
+    asking = { key: `${s.id}:${s.index}`, value: String(value) };
+    if (q.type !== "blocks") s.draft = String(value);
+    render();
+    app.querySelector(".certainty")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  asking = null;
   const near = !skip && nearCheck(q, value);
   const correct = !skip && (near || check(q, value));
   const d = diagnostic(q, value);
@@ -636,7 +671,7 @@ function answer(value, skip = false) {
         : ["Tu as trouvé ! Garde cette stratégie pour le prochain défi.", "Bravo, tu as réussi toute seule !", "Bien joué ! Prête pour la suite ?"][s.index % 3]
     : wrongFeedback(q, value, skip, d);
   if (s.mode === "bilan") recordAssessment(state, q.skill, s.id, outcomeOf(correct, s.assisted || skip || Boolean(q.guided) || Boolean(q.support), skip));
-  const fixedLength = ["bilan", "general", "conjugation", "personal"].includes(s.mode);
+  const fixedLength = ["bilan", "general", "conjugation", "personal", "daily"].includes(s.mode);
   if (!correct && s.queue.length < 16 && !fixedLength) s.queue.push(q.skill);
   // Trois échecs de suite : on revoit d'abord une notion de base déjà abordée, puis on reprend.
   const pre = !correct && s.adventure === undefined && s.chapter === undefined && !fixedLength ? recallFor(state, q.skill) : null;
@@ -684,8 +719,8 @@ function next() {
   scrollTo({ top: 0, behavior: "instant" });
 }
 function imposedFinish() {
-  const left = pending(state);
-  return `<section class="panel celebration"><div class="emoji">${left.length ? "🌱" : "🏆"}</div><h1>${left.length ? "Tu avances bien !" : "Révision validée !"}</h1><p>${left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout ton royaume est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length ? "secondary" : "primary")}</p></section>`;
+  const left = pending(state), open = left.length && !locked();
+  return `<section class="panel celebration"><div class="emoji">${open ? "🌸" : left.length ? "🌱" : "🏆"}</div><h1>${open ? "Ta part du jour est faite !" : left.length ? "Tu avances bien !" : "Révision validée !"}</h1><p>${open ? "Bravo, tout ton royaume est ouvert pour aujourd’hui." : left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout ton royaume est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", open ? "secondary" : "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length && !open ? "secondary" : "primary")}</p></section>`;
 }
 function finish() {
   if (state.session.mode === "general") return page("Bilan général terminé !", generalFinish(state));
@@ -701,7 +736,7 @@ function finish() {
   }
   return page(
     "Une aventure de plus !",
-    state.session.imposed ? imposedFinish() : `<section class="panel celebration"><div class="emoji">🌟</div><h1>Ton royaume a grandi.</h1><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
+    state.session.imposed ? imposedFinish() : state.session.mode === "daily" ? `<section class="panel celebration"><div class="emoji">☀️</div><h1>Échauffement terminé !</h1><p>Ta mémoire est bien réveillée.</p><p>⭐ 3 étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${button("Continuer avec ma mission →", "daily-next", "primary")} ${button("Retour au menu principal", "finish-home", "secondary")}</p></section>` : `<section class="panel celebration"><div class="emoji">🌟</div><h1>Ton royaume a grandi.</h1><p>Tu as pris le temps de chercher, d’essayer et d’apprendre.<br>Tu gagnes <strong>2 graines</strong> à planter dans ton jardin.</p><p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p class="sub">Les étoiles racontent tes aventures. Elles ne sont pas une note.</p><p>${button("Retour au menu principal", "finish-home", "primary")} ${button("Planter mes graines", "finish", "secondary")}${new Set(state.session.queue).size === 1 ? " " + button("Encore des défis sur ce thème", "practice", "secondary", `data-id="${state.session.queue[0]}"`) : ""}</p></section>`,
   );
 }
 function garden() {
@@ -888,7 +923,7 @@ function parent() {
         "",
       )}</div><p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p>`;
   const tabs = {
-    review: () => imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + poemParentPanel(state, poemDraft) + parentPlanner(state),
+    review: () => (state.offscreen?.claimed ? offscreenParentPanel(state) : "") + imposedParentPanel(state, imposedDraft) + homeworkParentPanel(state) + dictationParentPanel(state, wordsDraft) + poemParentPanel(state, poemDraft) + (state.offscreen?.claimed ? "" : offscreenParentPanel(state)) + parentPlanner(state),
     progress: () => summary + weekPanel() + evaluationParentView(state) + followupView(state) + discoveryParentSummary(state) + adventureReport() + learningReport(state),
     lessons,
     settings: () => syncPanel() + settings,
@@ -914,7 +949,7 @@ function render() {
       {
         home,
         link: linkPage,
-        imposed: () => (locked() ? page("Ma révision", imposedChildView(state)) : home()),
+        imposed: () => (pending(state).length ? page("Ma révision", imposedChildView(state)) : home()),
         kingdom,
         adventures,
         "wish-shop": () => page("Mon souhait", wishShop(state)),
@@ -925,6 +960,9 @@ function render() {
         notebook: () => page("Mon cahier à réparer", notebookView(state)),
         play: () => page(playGames[playGame].title, playMenu(state, playGame)),
         "play-game": () => page(playGames[playGame].title, play ? playView(play) : playMenu(state, playGame)),
+        teacher: () => page("Je suis la maîtresse", teacherMenu()),
+        "teacher-game": () => page("Je suis la maîtresse", teacher ? teacherView(teacher) : teacherMenu()),
+        dictation: () => (dictation ? page("La dictée magique", dictationView(dictation)) : discover()),
         poem: () => page("Ma poésie", poemMenu(state)),
         "poem-game": () => poemGame ? page(poemGames[poemGame.kind].title, poemView(poemGame)) : page("Ma poésie", poemMenu(state)),
         'word-game': () => wordView(state),
@@ -1146,6 +1184,17 @@ app.addEventListener("click", (e) => {
     persist();
     return render();
   }
+  if (a === "step-answer" || a === "step-skip") {
+    if (!state.session?.answered || !guiding(state.session)) return;
+    if (a === "step-skip") coaching.skipped = true;
+    else if (tryStep(coaching, b.dataset.value)) {
+      bringCloser(state.session);
+      persist();
+    }
+    render();
+    app.querySelector(".luna-steps")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
   if (a === "explain-audio") {
     if (state.session?.answered) speak(state.session.feedback);
     return;
@@ -1192,6 +1241,77 @@ app.addEventListener("click", (e) => {
     render();
     if (["play-check", "play-hint"].includes(a)) document.querySelector(".play-feedback")?.scrollIntoView({ block: "nearest" });
     return;
+  }
+  if (a.startsWith("teacher-")) {
+    if (a === "teacher-open") {
+      teacher = null;
+      return go("teacher");
+    }
+    if (a === "teacher-start") {
+      teacher = newTeacher(b.dataset.copy, state.skills);
+      return teacher ? go("teacher-game") : toast("Ces leçons n’ont pas encore été vues. Choisis une autre copie.");
+    }
+    const g = teacher;
+    if (!g || g.finished) return;
+    if (a === "teacher-hint") hintTeacher(g);
+    if (a === "teacher-choose") {
+      const entry = chooseTeacher(g, Number(b.dataset.i));
+      if (entry) {
+        const { skill, ...result } = entry;
+        state.skills[skill].status = "seen";
+        record(state, skill, result);
+        persist();
+      }
+    }
+    if (a === "teacher-next") {
+      nextSheet(g);
+      if (g.finished) {
+        g.gift = Boolean(reward(state, { id: `teacher:${g.copy}:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+        persist();
+      }
+      return go("teacher-game");
+    }
+    return render();
+  }
+  if (a.startsWith("dictation-")) {
+    const say = () => dictation?.voice && !dictation.finished && speak(dictation.word);
+    if (a === "dictation-start") {
+      dictation = newDictation(state, Math.random, state.settings.sound && "speechSynthesis" in window);
+      go("dictation");
+      return say();
+    }
+    const g = dictation;
+    if (!g || g.finished) return;
+    if (a === "dictation-listen") return say();
+    if (a === "dictation-tile") placeTile(g, Number(b.dataset.i));
+    if (a === "dictation-back") takeTile(g);
+    if (a === "dictation-peek") peekWord(g);
+    if (a === "dictation-next") {
+      nextWordIn(g);
+      if (g.finished) {
+        g.gift = Boolean(reward(state, { id: `dictation:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+        persist();
+      }
+      go("dictation");
+      return say();
+    }
+    render();
+    if (g.phase === "write" && !g.peek) document.querySelector("#dictation-input")?.focus({ preventScroll: true });
+    return;
+  }
+  if (a.startsWith("offscreen-")) {
+    if (a === "offscreen-change") changeChallenge(state);
+    if (a === "offscreen-claim") claimChallenge(state);
+    if (["offscreen-approve", "offscreen-refuse"].includes(a)) {
+      if (!parentUnlocked) return;
+      if (a === "offscreen-refuse") refuseChallenge(state);
+      else {
+        const id = approveChallenge(state);
+        if (id && reward(state, { id, index: 3, queue: Array(3).fill("noun") })) toast("Défi validé : votre enfant a gagné ses étoiles.");
+      }
+    }
+    persist();
+    return render();
   }
   if (a.startsWith("poem-")) {
     if (a === "poem-listen") return speak(poemOf(state).text);
@@ -1364,7 +1484,7 @@ app.addEventListener("click", (e) => {
     render();
     return;
   }
-  if (["missions", "kingdom", "adventures", "poem", "play", "notebook", "rooms", "legacy-outfits"].includes(a)) {
+  if (["missions", "kingdom", "adventures", "poem", "play", "teacher", "notebook", "rooms", "legacy-outfits"].includes(a)) {
     go(a);
     return;
   }
@@ -1570,6 +1690,10 @@ app.addEventListener("click", (e) => {
     start(a === "mini" ? "mini" : "normal");
     return;
   }
+  if (a === "daily-next") {
+    state.session = null;
+    return start("normal");
+  }
   if (a === "review" || a === "daily") {
     start(a);
     return;
@@ -1703,11 +1827,13 @@ app.addEventListener("click", (e) => {
     app.querySelector(".challenge .feedback")?.scrollIntoView({block:"nearest"});
     return;
   }
-  if (a === "confidence") {
-    state.session.confidence = b.dataset.value;
-    persist();
-    render();
-    return;
+  if (a === "certainty" || a === "certainty-back") {
+    const s = state.session, held = s && askingNow(s);
+    if (!held) return;
+    asking = null;
+    if (a === "certainty-back") return render();
+    s.confidence = b.dataset.value;
+    return answer(held.value);
   }
   if (a === "followup-print") {
     document.querySelectorAll(".follow-mission").forEach((d) => (d.open = true));
@@ -1998,9 +2124,31 @@ app.addEventListener("submit", (e) => {
     // La mission en cours laisse la place ; les réponses déjà données restent dans l'historique.
     if (state.session && !state.session.imposed) state.session = null;
     imposedDraft = null;
-    if (persist()) toast("Le thème est imposé. Le reste s’ouvrira quand il sera validé.");
+    if (persist()) toast("Le thème est imposé.");
     render();
     return;
+  }
+  if (e.target.id === "dictation-form") {
+    if (!dictation) return;
+    const entry = writeWord(dictation, document.querySelector("#dictation-input").value);
+    if (entry) {
+      logWord(state, entry);
+      persist();
+    }
+    return render();
+  }
+  if (e.target.id === "dictation-words") {
+    const problem = saveWords(state, new FormData(e.target).get("words"));
+    if (problem) return toast(problem);
+    wordsDraft = null;
+    if (persist()) toast(state.dictation.words.length ? "Les mots sont prêts pour la dictée." : "Luna dictera des mots courants.");
+    return render();
+  }
+  if (e.target.id === "offscreen-form") {
+    const problem = setChallenge(state, new FormData(e.target).get("text"));
+    if (problem) return toast(problem);
+    if (persist()) toast("Le défi est proposé dans « J’apprends ».");
+    return render();
   }
   if (e.target.id === "homework-form") {
     const problem = addHomework(state, Object.fromEntries(new FormData(e.target)));
@@ -2044,6 +2192,7 @@ app.addEventListener("input", (e) => {
     persist();
   }
   // Le texte en cours de saisie survit aux autres réglages de la page.
+  if (e.target.form?.id === "dictation-words") wordsDraft = e.target.value;
   if (e.target.form?.id === "poem-form") poemDraft = Object.fromEntries(new FormData(e.target.form));
   if (e.target.id === "answer-input") {
     state.session.draft = e.target.value;
@@ -2068,11 +2217,11 @@ app.addEventListener("change", async (e) => {
   if (e.target.form?.id === "imposed-form") {
     const data = new FormData(e.target.form), theme = data.get("theme");
     imposedDraft = theme !== imposedDraft?.theme
-      ? { theme, skills: [...(themeOf(theme)?.skills ?? [])].filter((id) => state.skills[id].status !== "not_seen"), goal: imposedDraft?.goal ?? 3 }
-      : { theme, skills: data.getAll("skills"), goal: Number(data.get("goal")) };
+      ? { theme, skills: [...(themeOf(theme)?.skills ?? [])].filter((id) => state.skills[id].status !== "not_seen"), goal: imposedDraft?.goal ?? 3, mode: imposedDraft?.mode ?? "day" }
+      : { theme, skills: data.getAll("skills"), goal: Number(data.get("goal")), mode: data.get("mode") };
     const { name, value } = e.target;
     render();
-    app.querySelector(`#imposed-form [name="${name}"]${name === "skills" ? `[value="${value}"]` : ""}`)?.focus({ preventScroll: true });
+    app.querySelector(`#imposed-form [name="${name}"]${["skills", "mode"].includes(name) ? `[value="${value}"]` : ""}`)?.focus({ preventScroll: true });
     return;
   }
   if (e.target.id === "motion") {

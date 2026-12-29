@@ -4,6 +4,8 @@
 import { mergePoems } from "./poetry.js";
 import { mergeHomework } from "./notebook.js";
 import { mergeImposed } from "./imposed.js";
+import { mergeDictation } from "./dictation.js";
+import { mergeOffscreen } from "./offscreen.js";
 import { validate } from "./core.js";
 
 export const SYNC_KEY = "academie.sync.v1";
@@ -66,7 +68,7 @@ export function slim(state) {
   const { history, skills, ...rest } = state;
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
-const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "dictation", "dictationLog", "offscreen", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
 function threeWay(out, local, remote, base) {
   // Un seul appareil a changé cette donnée : son choix l'emporte. Les deux : la règle générale (déjà dans « out »).
   const pick = (l, r, b, both) => (same(l, r) || same(r, b) ? l : same(l, b) ? r : both);
@@ -159,6 +161,8 @@ export function mergeStates(local, remote, base = null) {
   mergePoems(out, newer, older);
   mergeHomework(out, newer, older);
   mergeImposed(out, newer, older);
+  mergeDictation(out, newer, older);
+  mergeOffscreen(out, newer, older);
   try {
     return validate(out);
   } catch {

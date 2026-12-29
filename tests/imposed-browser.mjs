@@ -38,6 +38,7 @@ const answer = async (page) => {
     await page.locator("#answer-input").fill(q.answer);
     await page.getByRole("button", { name: "Valider", exact: true }).click();
   } else await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
+  if (await act(page, "certainty").count()) await act(page, "certainty").click();
   await act(page, "next").click();
 };
 let php;
@@ -51,7 +52,10 @@ try {
   const theme = page.locator('#imposed-form [name="theme"]');
   await theme.selectOption("add");
   await page.getByText("24 bonnes réponses").waitFor();
+  assert.ok(await page.locator('#imposed-form [value="day"]').isChecked(), "mode court proposé d'office");
   await shot(page, "parent-effort");
+  await page.locator('#imposed-form [value="strict"]').check();
+  await page.getByText("C’est beaucoup pour une seule séance").waitFor();
   await theme.selectOption("times");
   await page.locator('#imposed-form [value="multiplication"]').uncheck();
   await page.locator('#imposed-form [value="sharing"]').uncheck();
@@ -91,6 +95,24 @@ try {
   assert.equal(await page.locator(".garden-door.locked").count(), 0);
   await page.locator('.garden-door[data-action="kingdom"]').click();
   await page.getByRole("heading", { name: "Mon royaume", exact: true }).waitFor();
+  // Mode court : cinq défis réussis ouvrent le royaume, même si le thème n'est pas fini.
+  await open(page);
+  await theme.selectOption("add");
+  await page.locator("#imposed-form button.primary").click();
+  await act(page, "home").click();
+  assert.equal(await page.locator(".garden-door.locked").count(), 3);
+  await act(page, "imposed").click();
+  await shot(page, "revision-courte");
+  await act(page, "imposed-start").click();
+  assert.equal((await state(page)).session.queue.length, 5);
+  while ((await state(page)).session.index < (await state(page)).session.queue.length) await answer(page);
+  await page.getByText("Ta part du jour est faite !").waitFor();
+  await shot(page, "part-du-jour");
+  await act(page, "finish-home").click();
+  assert.equal(await page.locator(".garden-door.locked").count(), 0);
+  await page.locator('.garden-door[data-action="missions"]').click();
+  await page.locator(".imposed-banner").waitFor();
+  await act(page, "home").click();
   // Code parent
   await open(page);
   await act(page, "parent-tab", '[data-tab="settings"]').click();

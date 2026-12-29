@@ -51,6 +51,7 @@ async function run([width, height]) {
   await act("homework-start", '[data-id="tables"]').click();
   await page.locator(".exercise").waitFor();
   await reply(false);
+  if (await act("step-skip").count()) await act("step-skip").click();
   const text = await page.locator(".feedback").innerText();
   assert.match(text, /Ce n’est pas tout à fait ça/);
   assert.match(text, /Il fallait répondre/);
@@ -82,10 +83,13 @@ async function run([width, height]) {
     await act("homework-start").click();
     await page.locator(".exercise").waitFor();
     await reply(false);
+    const skip = async () => (await act("step-skip").count()) && act("step-skip").click();
+    await skip();
     await page.locator(".luna-shows, .luna-math").first().waitFor();
     if (id === "sub_borrow") {
       await act("next").click();
       await reply(false);
+      await skip();
       await act("play-open", '[data-game="hedgehogs"]').waitFor();
     }
     await shot("faute-" + id);

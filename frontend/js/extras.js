@@ -20,11 +20,32 @@ export function reviewQueue(state, now = Date.now(), max = 6) {
     .slice(0, max)
     .map((s) => s.id);
 }
-// ───────── Défi du jour : trois petits défis, un seul par jour, sans série à tenir ─────────
+// ───────── Échauffement du jour : trois petites questions sur des notions vues il y a au moins deux jours ─────────
+// Les énoncés longs (textes, problèmes, tableaux) sont laissés aux missions.
+const LONG = new Set(["reading", "clues", "problem", "problem2", "data", "sentence", "order", "calendar"]);
+export function warmupQueue(state, now = Date.now()) {
+  const last = new Map();
+  for (const e of state.history) last.set(e.skill, e.at);
+  const day = new Date(now).setHours(0, 0, 0, 0) - DAY;
+  const old = skills
+    .filter((s) => state.skills[s.id].status === "seen" && !LONG.has(s.id) && last.has(s.id) && last.get(s.id) < day)
+    // Ce qu'il est temps de revoir d'abord, puis le plus ancien.
+    .sort((a, b) => (state.skills[b.id].due <= now) - (state.skills[a.id].due <= now) || last.get(a.id) - last.get(b.id));
+  if (old.length < 2) return [];
+  const queue = [old[0]], other = old.find((s) => s.subject !== old[0].subject);
+  if (other) queue.push(other);
+  for (const s of old) if (queue.length < 3 && !queue.includes(s)) queue.push(s);
+  return Array.from({ length: 3 }, (_, i) => queue[i % queue.length].id);
+}
+// Une seule fois par jour, sans série à tenir.
+export const warmupReady = (state, now = Date.now()) => state.daily?.day !== dayKey(now) && warmupQueue(state, now).length > 0;
 export function dailyAvailable(state, now = Date.now()) {
   return state.daily?.day !== dayKey(now) && plan(state, 3).length > 0;
 }
-export const dailyQueue = (state) => plan(state, 3);
+export function dailyQueue(state, now = Date.now()) {
+  const old = warmupQueue(state, now);
+  return old.length ? old : plan(state, 3);
+}
 // ───────── Album d'autocollants : calculés à partir de la sauvegarde, rien à stocker ─────────
 const chapters = (s) => s.completed.filter((id) => id.startsWith("story:")).length;
 const planted = (s) => s.garden.filter(Boolean).length;
@@ -62,7 +83,7 @@ export const stickers = [
   ["sk3", "🎯", "Trois pouvoirs", "3 notions bien comprises", (s) => Object.values(s.skills).filter((k) => k.level >= 3).length >= 3],
   ["sk5", "💎", "Maîtrise", "Une notion maîtrisée", (s) => Object.entries(s.skills).some(([id, k]) => mastered(k, id))],
   ["mem", "🧠", "Mémoire d’éléphant", "Réussir une notion revue des jours plus tard", (s) => s.history.some((e) => e.dimension === "memory" && e.correct)],
-  ["day", "☀️", "Défi du jour", "Réussir le défi du jour", (s) => s.daily?.done === true],
+  ["day", "☀️", "Échauffement", "Finir l’échauffement du jour", (s) => s.daily?.done === true],
 ].map(([id, icon, name, how, test]) => ({ id, icon, name, how, test }));
 export const earnedStickers = (state) => stickers.filter((s) => s.test(state)).map((s) => s.id);
 export const newStickers = (state) =>

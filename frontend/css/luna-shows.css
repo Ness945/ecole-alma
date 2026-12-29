@@ -286,3 +286,45 @@
     font-size: 1.25rem;
   }
 }
+.luna-steps {
+  margin: 12px 0;
+  padding: 14px 18px;
+  color: var(--ink);
+  background: #fffdf6;
+  border: 2px solid #d9c9f2;
+  border-radius: 20px;
+}
+.luna-steps ol {
+  margin: 0 0 8px;
+  padding-left: 1.4em;
+  color: #5d5470;
+}
+.luna-steps ol b {
+  color: #275b39;
+}
+.step-note {
+  margin: 0 0 8px;
+  font-weight: 600;
+  color: #355f50;
+}
+.step-ask {
+  margin: 6px 0 10px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.step-ask small {
+  display: block;
+  font-size: 0.85rem;
+  color: #6f5a9a;
+}
+.step-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+#app .step-options button {
+  min-height: 54px;
+  min-width: 74px;
+  font-size: 1.1rem;
+}
