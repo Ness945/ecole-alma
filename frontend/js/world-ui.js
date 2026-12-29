@@ -255,7 +255,7 @@ function enter() {
   busy = true;
   tone([392, 523], 0.12);
   view.go(5, 4.3, null, false);
-  view.travel(() => { view.setScene("in", 4.5, 5.5, 4); if (first === 2) first = 3; }, () => { busy = false; view.go(4.5, 4.75, null, false); if (first === 3) say("Tu es chez toi ! Touche « Décorer » pour changer ce que tu veux.", 6000, true); });
+  view.travel(() => { view.setScene("in", 4.5, 5.5, 4); if (first === 2) first = 3; }, () => { busy = false; view.go(4.5, 4.75, () => view.face(0), false); if (first === 3) say("Tu es chez toi ! Touche « Décorer » pour changer ce que tu veux.", 6000, true); });
 }
 function leaveHouse() {
   if (view.busy()) return;
@@ -373,7 +373,8 @@ function setBouquet(on) {
   save();
   const [x, y, h] = view.slot(on);
   view.burst("etoile", x, y, h + 0.2, 10); tone([659, 784, 988]);
-  say("Ton bouquet est sur la table !");
+  view.face(0);
+  say(on === "table" ? "Ton bouquet est sur la table !" : "Ton bouquet est à la fenêtre !");
 }
 
 /* Décorer : un seul tiroir, dans la scène où elle se trouve */
