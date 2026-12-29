@@ -72,6 +72,34 @@ test("défi sans écran : annoncé, validé par le parent, un seul par jour", ()
   validate(s);
   assert.throws(() => validate({ ...s, offscreen: { at: 1 } }));
 });
+test("défi annoncé à 18 h et validé le lendemain à 8 h : il compte pour la veille", () => {
+  const s = fresh(), at = (d, h) => new Date(2027, 0, d, h).getTime(), before = structuredClone(s);
+  claimChallenge(s, at(5, 18));
+  // L'annonce de l'enfant seule ne donne rien.
+  for (const k of ["stars", "seeds", "completed", "skills", "history", "rpg"]) assert.deepEqual(s[k], before[k]);
+  assert.equal(doneToday(s, at(5, 19)), false);
+  assert.ok(approveChallenge(s, at(6, 8)));
+  assert.deepEqual(s.skills, before.skills);
+  assert.ok(doneToday(s, at(5, 20)) && !doneToday(s, at(6, 9)));
+  claimChallenge(s, at(6, 17));
+  assert.ok(approveChallenge(s, at(6, 18)));
+  claimChallenge(s, at(6, 19));
+  assert.equal(currentChallenge(s).claimed, 0, "un seul défi par jour");
+  validate(structuredClone(s));
+  const old = fresh(); old.offscreen = { at: 1, n: 0, custom: "", claimed: 0, done: [{ text: "Lire", at: at(6, 8) }] };
+  assert.ok(doneToday(validate(old), at(6, 9)), "ancienne entrée sans date d'annonce");
+  assert.throws(() => validate({ ...fresh(), offscreen: { ...old.offscreen, done: [{ text: "Lire", at: 1, claimed: "hier" }] } }));
+});
+test("défi : la même annonce ou le même jour sur deux appareils ne compte qu'une fois", () => {
+  const at = (h) => new Date(2027, 0, 5, h).getTime(), a = fresh();
+  claimChallenge(a, at(9));
+  const b = structuredClone(a), c = fresh();
+  approveChallenge(a, at(10)); approveChallenge(b, at(11)); claimChallenge(c, at(12));
+  for (const m of [mergeStates(a, b), mergeStates(b, a)]) assert.equal(m.offscreen.done.length, 1);
+  for (const m of [mergeStates(a, c), mergeStates(c, a)]) assert.equal(m.offscreen.claimed, 0);
+  c.offscreen.done = a.offscreen.done;
+  assert.equal(approveChallenge(c, at(13)), "");
+});
 test("dictée : composer, écrire de mémoire, retenir ce qui est su", () => {
   const s = fresh();
   assert.match(saveWords(s, "ok, 1234", 5), /ne convient pas/);
