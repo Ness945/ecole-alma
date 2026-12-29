@@ -1,0 +1,102 @@
+#app .play-card.posed { background: #ece4fa; }
+#app .posed-menu .play-levels { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); margin-top: 16px; }
+#app .posed-menu .play-levels button { padding: 18px 6px; }
+.posed-menu .play-levels span { font-size: 1.35rem; font-weight: 700; color: #5d3a9e; }
+.posed-menu .play-actions { justify-content: center; }
+.posed-task { outline: 0; }
+.posed-task p { margin: 0 0 4px; }
+.posed-task .play-say { font-size: 1.4rem; }
+.posed-page { --u: 1px; }
+.page:has(.posed-page) .page-head { margin-bottom: 12px; }
+.posed-page .eyebrow { margin: 0 0 6px; }
+.posed-work { display: grid; grid-template: "paper side" auto "paper more" 1fr "board board" auto / auto minmax(0, 1fr); gap: 12px 22px; align-items: start; margin-top: 10px; }
+/* La feuille : une colonne par rang, la colonne en cours encadrée et fléchée. */
+.posed-paper { grid-area: paper; display: grid; align-items: center; justify-content: center; padding: 12px 18px 14px 6px; background: #fffdf6; border: 2px solid #d9c9f2; border-radius: 24px; font-weight: 700; }
+.posed-paper.n2 { grid-template-columns: 38px repeat(2, 104px); }
+.posed-paper.n3 { grid-template-columns: 38px repeat(3, 98px); }
+.posed-paper > span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 58px; }
+.posed-paper > .on:not(.slot) { align-self: stretch; height: auto; background: #fff0ba; border: solid #b8860b; border-width: 0 3px; }
+.posed-paper > .sign { height: auto; }
+.posed-paper .head { height: 36px; font-size: 0.85rem; white-space: nowrap; }
+.posed-paper .head.on { border-top-width: 3px; border-radius: 12px 12px 0 0; }
+.posed-paper .res.on { border-bottom-width: 3px; border-radius: 0 0 12px 12px; }
+.posed-paper .keep { height: 40px; }
+.posed-paper .keep b { padding: 0 10px; font-size: 1.35rem; line-height: 1.4; color: #275b39; background: #e4f3dd; border: 2px solid #6fa35a; border-radius: 10px; }
+.posed-paper .digit, .posed-paper .sign { font-size: 2.3rem; }
+.posed-paper .digit s { font-size: 1.4rem; font-weight: 500; color: #6d6680; text-decoration-thickness: 3px; }
+.posed-paper .digit s + b { color: #a33b12; }
+.posed-paper .res { color: #4b2d86; }
+.posed-paper hr { grid-column: 1 / -1; width: calc(100% - 12px); margin: 0 0 0 12px; border: 0; border-top: 4px solid var(--ink); border-radius: 2px; }
+#app .posed-paper .slot { width: 72px; height: 54px; min-height: 0; margin: 2px auto; padding: 0; font-size: 2.1rem; font-weight: 700; color: #4b2d86; background: #f6f1fb; border: 3px dashed #7b4fc9; border-radius: 14px; }
+#app .posed-paper .slot.small { height: 50px; font-size: 1.5rem; }
+#app .posed-paper .slot.ready { background: #ece4fa; box-shadow: 0 0 0 4px #7b4fc933; }
+.posed-side { grid-area: side; min-width: 0; }
+.posed-side .play-feedback { min-height: 3em; margin: 0 0 8px; }
+.posed-side .play-pad { grid-template-columns: repeat(6, minmax(48px, 1fr)); max-width: 440px; }
+.posed-keys { display: none; margin: 10px 0 0; font-size: 0.9rem; color: #5d5470; }
+.posed-tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+#app .posed-tiles [data-i] { width: 72px; min-height: 68px; padding: 0; font-size: 2rem; font-weight: 700; color: #4b2d86; background: #fffdf6; border: 3px solid #7b4fc9; box-shadow: 0 4px 0 #d9c9f2; }
+#app .posed-tiles .picked { background: #7b4fc9; color: #fff; transform: translateY(-4px); }
+#app .posed-tiles .used { color: #6d6680; background: #eeebf2; border-style: dashed; box-shadow: none; }
+/* Cubes, barres et plaques, tous à la même échelle. */
+.posed-more { grid-area: more; }
+.posed-board { grid-area: board; min-width: 0; }
+.posed-zones { display: grid; gap: 10px; }
+.posed-zones.n2 { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.posed-zones.n3 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.9fr); }
+#app .posed-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; min-height: 120px; padding: 10px 6px; color: var(--ink); background: #f4f8ee; border: 2px solid #cfdcc0; border-radius: 20px; }
+#app .posed-zone.active { background: #fff8e0; border: 3px solid #b8860b; }
+.posed-zone svg, .posed-mini svg { display: block; width: calc(var(--w) * var(--u)); max-width: 100%; height: auto; }
+.posed-zone i { margin-top: auto; padding: 6px 10px; font-size: 0.9rem; font-style: normal; background: #fffdf6; border: 2px solid #7b4fc9; border-radius: 12px; }
+.posed-none { color: #5f6f62; }
+.posed-board rect { fill: #8fb8ea; stroke: #27598f; }
+.posed-board path { fill: none; stroke: #27598f; stroke-width: 0.8; }
+.posed-board .c0 rect { fill: #f5b95c; stroke: #8a5a10; }
+.posed-board .c2 rect { fill: #b6dba4; stroke: #47702f; }
+.posed-board .c2 path { stroke: #47702f; }
+.posed-board .second rect { fill: #fff; stroke-width: 2; }
+.posed-board .new rect { fill: #f4a9c4; stroke: #8f1f4d; stroke-width: 2; }
+.posed-board .new path { stroke: #8f1f4d; }
+.posed-board .pack rect { fill: #8fb8ea; stroke: #1d3f66; stroke-width: 2; }
+.posed-board .gone rect { fill: #fff; stroke: #8b8599; stroke-dasharray: 3 2; }
+.posed-board .gone path { stroke: #c9c5d2; }
+.posed-board .gone .cross { stroke: #a33b12; stroke-width: 2; }
+.posed-before { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px; background: #f1ecf5; border-radius: 16px; --u: 0.5px; }
+.posed-mini { display: flex; align-items: flex-start; gap: 8px; }
+.posed-same { margin: 8px 0; font-size: 1.1rem; }
+.posed-before strong, .posed-same strong { margin-right: 6px; padding: 2px 10px; background: #fff; border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) {
+  .posed-keys { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .posed-zone .new { animation: posed-pop 0.5s ease-out; }
+  @keyframes posed-pop { from { opacity: 0; } }
+}
+#app .posed-more button { padding: 10px 14px; }
+@media (min-width: 900px) {
+  #app .posed-menu .play-levels { grid-template-columns: repeat(5, 1fr); }
+}
+@media (max-width: 1000px) {
+  .posed-paper.n3 { grid-template-columns: 34px repeat(3, 82px); }
+  .posed-side .play-pad { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .posed-page { --u: 0.8px; }
+  .posed-task .play-say { font-size: 1.2rem; }
+  .posed-work { grid-template: "paper" "side" "board" "more" / minmax(0, 1fr); gap: 10px; }
+  .posed-paper { padding: 6px 8px 8px 0; }
+  .posed-paper.n2 { grid-template-columns: 32px repeat(2, 96px); }
+  .posed-paper.n3 { grid-template-columns: 28px repeat(3, minmax(0, 96px)); }
+  .posed-paper > span { height: 44px; }
+  .posed-paper .head { height: 28px; font-size: 0.78rem; gap: 2px; }
+  .posed-paper .keep { height: 34px; }
+  .posed-paper .digit, .posed-paper .sign { font-size: 1.9rem; }
+  .posed-before { padding: 6px 10px; font-size: 0.92rem; gap: 4px 8px; }
+  .posed-same { margin: 6px 0; font-size: 0.95rem; }
+  #app .posed-paper .slot { height: 50px; }
+  .posed-side .play-feedback { min-height: 0; }
+  .posed-side .play-pad { grid-template-columns: repeat(6, minmax(48px, 1fr)); max-width: none; gap: 6px; }
+  .posed-zones { gap: 6px; }
+  #app .posed-zone { min-height: 90px; padding: 8px 4px; }
+  .posed-zone i { font-size: 0.8rem; padding: 4px 6px; }
+}
