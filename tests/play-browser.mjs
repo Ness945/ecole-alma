@@ -30,7 +30,16 @@ async function run([width, height]) {
     const [a, , b] = await sum();
     if (i < 3) {
       if (i === 0) await shot("herissons");
-      while (!(await act("key").count())) await ((await act("apple").count()) ? act("apple") : act("basket")).tap();
+      while (!(await act("key").count())) {
+        const apples = () => page.locator('[data-action="play-apple"]').count(), baskets = () => page.locator('[data-action="play-basket"]').count();
+        const open = !(await apples()), before = (await baskets()) * 10;
+        await (open ? act("basket") : act("apple")).tap();
+        // Panier ouvert : même nombre à l'écran, et la phrase le dit.
+        if (open) {
+          assert.equal((await baskets()) * 10 + (await apples()), before);
+          await page.getByText(`toujours le même nombre : ${before} pommes`).waitFor();
+        }
+      }
       if (i === 0) await shot("herissons-2");
     } else await page.getByText("calcule dans ta tête").waitFor();
     await type(a - b);
@@ -56,15 +65,29 @@ async function run([width, height]) {
   for (let i = 0; i < n % 10; i++) await act("jump", '[data-n="1"]').tap();
   await act("check").tap();
   await page.getByText("Bravo !").waitFor();
+  await page.getByText("Ton chemin").waitFor();
   await shot("grenouille-ok");
   const h = (await state()).history.slice(-2);
   assert.deepEqual(h.map((e) => [e.skill, e.correct, e.assisted]), [["sub_borrow", false, false], ["sub_borrow", true, true]]);
+  // Dépasser puis revenir en arrière : accepté, et réussi sans aide.
+  await act("next").tap();
+  const [from, op, k] = await sum(), over = Math.ceil(k / 10) * 10;
+  for (let i = 0; i < over / 10; i++) await act("jump", '[data-n="10"]').tap();
+  for (let i = 0; i < over - k; i++) await act("jump", '[data-n="-1"]').tap();
+  await shot("grenouille-retour");
+  await act("check").tap();
+  await page.getByText(`${from} ${op} ${over} ${op === "+" ? "−" : "+"} ${over - k} = ${op === "+" ? +from + +k : from - k}`).first().waitFor();
+  const last = (await state()).history.at(-1);
+  assert.deepEqual([last.correct, last.assisted], [true, false]);
   // Détective : l'aide en trois temps mène à la solution.
   await page.locator(".page-head button").tap();
   await page.locator(".page-head button").tap();
   await act("open", '[data-game="detective"]').tap();
   await act("start", '[data-level="1"]').tap();
+  await page.getByText("Il en reste encore 6.").waitFor();
   await act("suspect").tap();
+  await page.getByText("Il en reste encore 5.").waitFor();
+  assert.equal(await act("check").count(), 0);
   await shot("detective");
   for (let i = 0; i < 3; i++) await act("hint").tap();
   assert.equal(await page.locator(".play-suspects .found").count(), 1);

@@ -17,7 +17,7 @@ export const playGames = {
   detective: {
     title: "Le petit détective",
     short: "Lis les indices, trouve qui se cache",
-    levels: ["4 suspects", "6 suspects", "Indices malins"],
+    levels: ["4 suspects", "6 suspects", "La file des suspects"],
   },
 };
 const between = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -72,23 +72,45 @@ const CASES = [
   "Qui a laissé des traces dans le jardin ?",
   "Qui a chanté toute la nuit ?",
 ];
+// Un suspect garde son numéro (n) dans la file : les indices d'ordre et de comparaison s'en servent.
 export const fits = (c, s) =>
   c.k === "or" ? c.v.includes(s.species)
   : c.k === "notSpecies" ? s.species !== c.v
   : c.k === "glasses" ? s.glasses === c.v
   : c.k === "none" ? !s[c.v]
-  : c.k === "wears" ? s.head === c.v || s.neck === c.v
-  : s.head !== c.v && s.neck !== c.v;
+  : c.k === "wears" ? has(s, c.v)
+  : c.k === "both" ? c.v.every((v) => has(s, v))
+  : c.k === "neither" ? !c.v.some((v) => has(s, v))
+  : c.k === "more" ? s.n > c.v
+  : c.k === "less" ? s.n < c.v
+  : c.k === "before" ? s.n < c.n
+  : c.k === "after" ? s.n > c.n
+  : !has(s, c.v);
+const has = (s, v) => (v === "lunettes" ? s.glasses : s.head === v || s.neck === v);
+const NAMED = { ...WEAR, lunettes: "des lunettes" };
 export const say = (c) =>
   c.k === "or" ? `C’est un ${c.v[0]} ou un ${c.v[1]}.`
   : c.k === "notSpecies" ? `Ce n’est pas un ${c.v}.`
-  : c.k === "glasses" ? (c.v ? "Ce personnage porte des lunettes." : "Ce personnage ne porte pas de lunettes.")
+  : c.k === "glasses" ? (c.v ? "Il porte des lunettes." : "Il ne porte pas de lunettes.")
   : c.k === "none" ? (c.v === "head" ? "Il n’a rien sur la tête." : "Il n’a rien autour du cou.")
   : c.k === "wears" ? `Il porte ${WEAR[c.v]}.`
+  : c.k === "both" ? `Il porte ${NAMED[c.v[0]]} et ${NAMED[c.v[1]]}.`
+  : c.k === "neither" ? `Il n’a ni ${c.v.map((v) => NAMED[v].replace(/^(une?|des) /, "")).join(", ni ")}.`
+  : c.k === "more" ? `Son numéro est plus grand que ${c.v}.`
+  : c.k === "less" ? `Son numéro est plus petit que ${c.v}.`
+  : c.k === "before" ? `Il est avant le ${c.v}.`
+  : c.k === "after" ? `Il est après le ${c.v}.`
   : `Il ne porte pas ${WEAR[c.v].replace(/^une? /, "de ").replace("de é", "d’é")}.`;
 export const suspectName = (s) =>
   [s.species, s.head && WEAR[s.head], s.glasses && "des lunettes", s.neck && WEAR[s.neck]].filter(Boolean).join(", ");
-export function investigation(rng, level) {
+const NOT = ["notSpecies", "notWears", "none", "neither"], PLACE = ["more", "less", "before", "after"];
+// Ce que chaque niveau fait travailler, une nouveauté à la fois : affirmations, deux critères, « ne… pas », puis ordre et comparaison.
+function wanted(level, round) {
+  const no = (c) => NOT.includes(c.k) || (c.k === "glasses" && !c.v), place = (c) => PLACE.includes(c.k), two = (c) => ["both", "neither", "or"].includes(c.k);
+  return level === 0 ? (round > 1 ? [two] : []) : level === 1 ? (round > 1 ? [no, two] : [no]) : round > 1 ? [no, place, two] : [place];
+}
+const leftWith = (suspects, clues) => suspects.filter((s) => clues.every((c) => fits(c, s)));
+export function investigation(rng, level, round = 0) {
   const size = level ? 6 : 4;
   for (;;) {
     const suspects = [], seen = new Set();
@@ -99,31 +121,43 @@ export function investigation(rng, level) {
         glasses: rng() < 0.5,
         neck: pick(rng, [null, "echarpe", "noeud"]),
       }, k = JSON.stringify(s);
-      if (!seen.has(k)) (seen.add(k), suspects.push(s));
+      if (!seen.has(k)) (seen.add(k), suspects.push({ ...s, n: suspects.length + 1 }));
     }
-    const culprit = Math.floor(rng() * size), x = suspects[culprit];
+    const culprit = Math.floor(rng() * size), x = suspects[culprit], worn = [x.head, x.neck, x.glasses && "lunettes"].filter(Boolean);
     let pool = [
       ...(level || x.glasses ? [{ k: "glasses", v: x.glasses }] : []),
       ...(x.head ? [{ k: "wears", v: x.head }] : level ? [{ k: "none", v: "head" }] : []),
       ...(x.neck ? [{ k: "wears", v: x.neck }] : level ? [{ k: "none", v: "neck" }] : []),
       { k: "or", v: shuffle(rng, [x.species, pick(rng, SPECIES.filter((e) => e !== x.species))]) },
     ];
+    if (round > 1 && worn.length > 1) pool.push({ k: "both", v: shuffle(rng, worn).slice(0, 2) });
     // « Ne… pas » et « rien » demandent une lecture plus attentive : réservés aux deux derniers niveaux.
-    if (level)
+    if (level) {
+      const absent = Object.keys(WEAR).filter((v) => !worn.includes(v));
+      pool.push(...SPECIES.filter((e) => e !== x.species).map((v) => ({ k: "notSpecies", v })), ...absent.map((v) => ({ k: "notWears", v })));
+      if (round > 1) pool.push({ k: "neither", v: shuffle(rng, absent).slice(0, 2) });
+    }
+    if (level === 2) {
+      // Un repère n'est donné que s'il n'y a qu'un seul animal de cette espèce dans la file.
+      const marks = suspects.filter((s) => s !== x && suspects.filter((o) => o.species === s.species).length === 1);
+      pool = pool.filter((c) => c.k !== "wears");
       pool.push(
-        ...SPECIES.filter((e) => e !== x.species).map((v) => ({ k: "notSpecies", v })),
-        ...Object.keys(WEAR).filter((v) => v !== x.head && v !== x.neck).map((v) => ({ k: "notWears", v })),
+        ...(x.n > 2 ? [{ k: "more", v: between(rng, 1, x.n - 1) }] : []), ...(x.n < size - 1 ? [{ k: "less", v: between(rng, x.n + 1, size) }] : []),
+        ...marks.map((s) => ({ k: s.n > x.n ? "before" : "after", v: s.species, n: s.n })),
       );
-    if (level === 2) pool = pool.filter((c) => c.k !== "wears");
-    let left = suspects.map((_, i) => i);
-    const clues = [];
-    for (const c of shuffle(rng, pool)) {
-      const next = left.filter((i) => fits(c, suspects[i]));
+    }
+    let left = suspects;
+    const clues = [], need = wanted(level, round), order = shuffle(rng, pool);
+    // Les indices que le niveau fait travailler passent d'abord, les autres complètent.
+    for (const c of [...need.map((f) => order.find(f)).filter(Boolean), ...order]) {
+      const next = left.filter((s) => fits(c, s));
       if (next.length < left.length && (next.length > 1 || clues.length)) (clues.push(c), (left = next));
       if (left.length === 1) break;
     }
-    if (left.length === 1 && clues.length >= (level === 2 ? 3 : 2) && clues.length <= 4)
-      return { suspects, culprit, clues, title: pick(rng, CASES), skill: "clues" };
+    if (left.length !== 1 || clues.length < (level === 2 ? 3 : 2) || clues.length > 4 || !need.every((f) => clues.some(f))) continue;
+    // Chaque indice sert : si on en cache un seul, il reste plusieurs suspects.
+    if (clues.some((c) => leftWith(suspects, clues.filter((o) => o !== c)).length === 1)) continue;
+    return { suspects, culprit, clues: shuffle(rng, clues), title: pick(rng, CASES), skill: "clues" };
   }
 }
 
@@ -138,7 +172,7 @@ function deal(g, rng) {
   let key;
   // Jamais deux fois de suite la même question.
   do {
-    g.x = g.game === "detective" ? investigation(rng, g.level)
+    g.x = g.game === "detective" ? investigation(rng, g.level, g.round)
       : g.game === "frog" ? calculation(rng, g.round % 2 === 0, g.level > 0, g.level === 2)
       : calculation(rng, true, g.level === 2, g.level > 0);
     key = JSON.stringify(g.x);
@@ -151,7 +185,7 @@ function deal(g, rng) {
     mental: g.game === "hedgehogs" && g.round === ROUNDS - 1 && g.clean === ROUNDS - 1,
   });
   if (!g.round && g.game === "hedgehogs") g.feedback = "Touche une pomme ou un panier pour les donner.";
-  if (!g.round && g.game === "frog") g.feedback = "Les grands sauts font 10, les petits sauts font 1.";
+  if (!g.round && g.game === "frog") g.feedback = "Choisis tes sauts. Tu peux dépasser, puis revenir.";
 }
 export function nextPlay(g, rng = Math.random) {
   if (!g.solved || g.finished) return;
@@ -165,7 +199,7 @@ export function openBasket(g) {
   if (g.units >= 10) return void (g.feedback = "Il y a déjà beaucoup de pommes sorties. Donne-les d’abord !");
   g.tens--;
   g.units += 10;
-  g.feedback = `J’ouvre un panier : 1 dizaine devient 10 pommes seules. Il y a toujours ${g.tens * 10 + g.units} pommes !`;
+  g.feedback = `J’ouvre un panier : ça donne 10 pommes seules. C’est toujours le même nombre : ${g.tens * 10 + g.units} pommes !`;
 }
 export function giveApple(g) {
   if (g.solved || !g.units || !toGive(g)) return;
@@ -184,17 +218,36 @@ export function useBasket(g) {
 const direction = (g) => (g.x.op === "−" ? -1 : 1);
 export const frogAt = (g) => g.x.a + direction(g) * g.jumps.reduce((s, n) => s + n, 0);
 export function frogRange({ a, r }) {
-  return [Math.max(0, Math.floor((Math.min(a, r) - 3) / 10) * 10), Math.ceil((Math.max(a, r) + 3) / 10) * 10];
+  // La mare laisse la place de dépasser jusqu'au prochain saut de 10, puis de revenir.
+  const sg = r < a ? -1 : 1, far = a + sg * Math.ceil(Math.abs(r - a) / 10) * 10;
+  return [Math.max(0, Math.floor((Math.min(a, r, far) - 3) / 10) * 10), Math.ceil((Math.max(a, r, far) + 3) / 10) * 10];
 }
+// Un saut négatif revient en arrière. Tous les chemins qui arrivent au bon endroit sont justes.
+const JUMPS = [10, 5, 1, -1], MAX_JUMPS = 40;
 export function jump(g, n) {
-  if (g.solved || ![1, 10].includes(n)) return;
+  if (g.solved || !JUMPS.includes(n)) return;
+  if (g.jumps.length >= MAX_JUMPS) return void (g.feedback = "Que de sauts ! Efface les derniers avec ↶, ou essaie un saut de 10.");
   const at = frogAt(g) + direction(g) * n, [lo, hi] = frogRange(g.x);
   if (at < lo || at > hi) return void (g.feedback = "Plouf ! C’est trop loin par là.");
   g.jumps.push(n);
   g.feedback = "";
 }
+// Le chemin de l'enfant en calcul : les sauts pareils qui se suivent sont réunis (« 38 + 20 + 7 = 65 »).
+export function pathText({ a, op }, jumps) {
+  const back = op === "−" ? "+" : "−", runs = [];
+  for (const n of jumps) runs.at(-1)?.n === n ? runs.at(-1).k++ : runs.push({ n, k: 1 });
+  const end = a + (op === "−" ? -1 : 1) * jumps.reduce((s, n) => s + n, 0);
+  return `${a}${runs.map(({ n, k }) => ` ${n > 0 ? op : back} ${Math.abs(n) * k}`).join("")} = ${end}`;
+}
+// Le plus petit nombre de sauts : par en dessous, ou en dépassant un peu puis en revenant.
+export function shortPath({ b }) {
+  const under = [...Array(Math.floor(b / 10)).fill(10), ...(b % 10 > 4 ? [5] : []), ...Array((b % 10) % 5).fill(1)], over = [...Array(Math.ceil(b / 10)).fill(10), ...Array((10 - (b % 10)) % 10).fill(-1)];
+  return over.length < under.length ? over : under;
+}
 export function undoJump(g) {
-  if (!g.solved) g.jumps.pop();
+  if (g.solved) return;
+  g.jumps.pop();
+  g.feedback = "";
 }
 export function toggleSuspect(g, i) {
   if (g.solved || !(i in g.x.suspects)) return;
@@ -259,6 +312,7 @@ export function submitPlay(g) {
 }
 const jumpAdvice = (g) => {
   const done = g.jumps.reduce((s, n) => s + n, 0);
+  if (done <= 0) return `La grenouille doit ${g.x.op === "−" ? "reculer" : "avancer"} de ${g.x.b}. Repars de ${g.x.a}.`;
   return `La grenouille a fait ${done} en tout. Elle doit ${g.x.op === "−" ? "reculer" : "avancer"} de ${g.x.b}.`;
 };
 function reveal(g) {
@@ -369,8 +423,9 @@ function pond(g) {
   const [lo, hi] = frogRange(g.x), px = (v) => 40 + ((v - lo) / (hi - lo)) * 920, sg = direction(g);
   let v = g.x.a, arcs = "", ticks = "";
   for (const n of g.jumps) {
-    const w = v + sg * n, x1 = px(v), x2 = px(w), h = n === 10 ? 70 : 24;
-    arcs += `<path d="M${x1} 196Q${(x1 + x2) / 2} ${196 - h * 2} ${x2} 196" fill="none" stroke="${n === 10 ? "#ea5f55" : "#9a7bd0"}" stroke-width="5" stroke-linecap="round"/>${n === 10 ? `<text x="${(x1 + x2) / 2}" y="${188 - h}" text-anchor="middle" font-size="26" fill="#c2413b">${g.x.op}10</text>` : ""}`;
+    const w = v + sg * n, x1 = px(v), x2 = px(w), size = Math.abs(n), h = { 10: 70, 5: 44, 1: 24 }[size], back = n < 0;
+    // Un retour en arrière est en pointillés, pour se voir sans la couleur.
+    arcs += `<path d="M${x1} 196Q${(x1 + x2) / 2} ${196 - h * 2} ${x2} 196" fill="none" stroke="${back ? "#8a5a00" : size === 10 ? "#ea5f55" : size === 5 ? "#2f7f68" : "#9a7bd0"}" stroke-width="5" stroke-linecap="round" ${back ? 'stroke-dasharray="4 9"' : ""}/>${size > 1 ? `<text x="${(x1 + x2) / 2}" y="${188 - h}" text-anchor="middle" font-size="26" fill="${back ? "#8a5a00" : size === 10 ? "#c2413b" : "#1f6450"}">${w > v ? "+" : "−"}${size}</text>` : ""}`;
     v = w;
   }
   for (let i = lo; i <= hi; i++) {
@@ -382,14 +437,19 @@ function pond(g) {
   return `<svg class="pond" viewBox="0 0 1000 320" role="img" aria-label="Ligne des nombres de ${lo} à ${hi}, départ ${g.x.a}"><path d="M0 196H1000V320H0Z" fill="url(#play-eau)"/><path d="M30 220H970" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${ticks}${arcs}<circle cx="${px(g.x.a)}" cy="220" r="11" fill="#ffd65c" stroke="#3b2a5c" stroke-width="3"/><rect x="${px(g.x.a) - 28}" y="234" width="56" height="36" rx="12" fill="#ffd65c"/><text x="${px(g.x.a)}" y="263" text-anchor="middle" font-size="30" font-weight="700" fill="#2b1f45">${g.x.a}</text>${G(at - 46, 104, 0.92, grenouille("joie", false))}${g.count ? `<text x="${at}" y="92" text-anchor="middle" font-size="46" font-weight="700" fill="#2b1f45">${frogAt(g)}</text>` : ""}</svg>`;
 }
 function frogView(g) {
-  const off = g.solved ? "disabled" : "";
-  return `<p class="play-say">La grenouille est sur ${g.x.a}. Fais-la ${g.x.op === "−" ? "reculer" : "avancer"} de ${g.x.b}.</p><div class="play-pond">${pond(g)}</div><div class="play-answer">${equation(g, g.solved ? g.x.r : "")}${g.solved ? "" : `<div class="play-jumps">${b(`${g.x.op} 10`, "jump", `data-n="10" ${off}`)}${b(`${g.x.op} 1`, "jump", `data-n="1" ${off}`)}${b("↶", "undo", `aria-label="Annuler le dernier saut" ${g.jumps.length ? "" : "disabled"}`)}${b("J’y suis !", "check", g.jumps.length ? "" : "disabled", "primary")}</div>`}</div>`;
+  const back = g.x.op === "−" ? "+" : "−", key = (n) => b(`${n > 0 ? g.x.op : back} ${Math.abs(n)}`, "jump", `data-n="${n}" aria-label="${n > 0 ? "Saut" : "Retour en arrière"} de ${Math.abs(n)}"`, n < 0 ? "back" : "");
+  return `<p class="play-say">La grenouille est sur ${g.x.a}. Fais-la ${g.x.op === "−" ? "reculer" : "avancer"} de ${g.x.b}.</p><div class="play-pond">${pond(g)}</div><div class="play-answer">${equation(g, g.solved ? g.x.r : "")}${g.solved ? pathView(g) : `<div class="play-jumps">${[10, 5, 1, -1].map(key).join("")}${b("↶", "undo", `aria-label="Annuler le dernier saut" ${g.jumps.length ? "" : "disabled"}`)}${b("J’y suis !", "check", g.jumps.length ? "" : "disabled", "primary")}</div>`}</div>`;
+}
+function pathView(g) {
+  if (g.shown) return "";
+  const short = shortPath(g.x), long = g.jumps.length > short.length + 2;
+  return `<p class="play-path">Ton chemin : <b>${pathText(g.x, g.jumps)}</b>${long ? `<small>Il est juste ! En voici un plus court : <b>${pathText(g.x, short)}</b></small>` : ""}</p>`;
 }
 function detectiveView(g) {
-  const { suspects, clues, title, culprit } = g.x, ready = g.out.length === suspects.length - 1;
-  return `<p class="play-say">${title}</p><ol class="play-clues">${clues.map((c, i) => `<li class="${i === g.clue && !g.solved ? "mark" : ""}">${say(c)}</li>`).join("")}</ol><p class="sub">Touche ceux qui ne correspondent pas aux indices. Il n’en restera qu’un !</p><div class="play-suspects">${suspects
-    .map((s, i) => b(svg(compagnon(s.species, 2, [s.head, s.neck, s.glasses && "lunettes"].filter(Boolean)), "0 -26 120 148"), "suspect", `data-i="${i}" aria-pressed="${g.out.includes(i)}" aria-label="${esc(suspectName(s))}${g.out.includes(i) ? ", écarté" : ""}" ${g.solved ? "disabled" : ""}`, `${g.out.includes(i) ? "out" : ""} ${g.solved && i === culprit ? "found" : ""}`))
-    .join("")}</div>${g.solved ? "" : b(ready ? "C’est lui !" : "Écarte les innocents", "check", ready ? "" : "disabled", "primary")}`;
+  const { suspects, clues, title, culprit } = g.x, left = suspects.length - g.out.length;
+  return `<p class="play-say">${title}</p><ol class="play-clues">${clues.map((c, i) => `<li class="${i === g.clue && !g.solved ? "mark" : ""}">${say(c)}</li>`).join("")}</ol><p class="sub">Touche ceux qui ne correspondent pas aux indices.</p><div class="play-suspects">${suspects
+    .map((s, i) => b(`<span class="rank" aria-hidden="true">${s.n}</span>${svg(compagnon(s.species, 2, [s.head, s.neck, s.glasses && "lunettes"].filter(Boolean)), "0 -26 120 148")}`, "suspect", `data-i="${i}" aria-pressed="${g.out.includes(i)}" aria-label="Numéro ${s.n} : ${esc(suspectName(s))}${g.out.includes(i) ? ", écarté" : ""}" ${g.solved ? "disabled" : ""}`, `${g.out.includes(i) ? "out" : ""} ${g.solved && i === culprit ? "found" : ""}`))
+    .join("")}</div>${g.solved ? "" : left === 1 ? b("C’est lui !", "check", "", "primary") : `<p class="play-left" role="status">${left ? `Il en reste encore ${left}.` : "Tu les as tous écartés. Touche un suspect pour le reprendre."}</p>`}`;
 }
 export function playView(g) {
   if (g.finished)

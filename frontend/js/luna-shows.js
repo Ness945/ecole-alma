@@ -5,13 +5,15 @@ const esc = (x) =>
 export const bare = (t) => String(t ?? "").replace(/<[^>]*>/g, " ");
 export const numsOf = (t) => (bare(t).match(/\d+/g) || []).map(Number);
 export const plain = (t) => String(t ?? "").trim().toLocaleLowerCase("fr").replace(/[.!?]$/, "").replace(/'/g, "’").trim();
-const quoted = (t) => bare(t).match(/« (.*?) »/)?.[1] ?? "";
+export const quoted = (t) => bare(t).match(/« (.*?) »/)?.[1] ?? "";
 const times = (n, html) => Array(Math.max(0, n)).fill(html).join("");
-const say = (t) => `<p>${t}</p>`;
+// Espaces insécables : ni « : » ni « ? » seuls au début d'une ligne.
+export const tidy = (t) => String(t).replace(/ ([:;!?»=])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+const say = (t) => `<p>${tidy(t)}</p>`;
 
 /* Nombres */
 const dots = (n, off = 0) => `<span class="dots">${times(n - off, "<i></i>")}${times(off, '<i class="new"></i>')}</span>`;
-const groups = (g, e) => `<div class="show-groups">${times(g, dots(e))}</div>`;
+const groups = (g, e) => `<div class="show-groups${g * e > 36 ? " many" : ""}">${times(g, dots(e))}</div>`;
 function columns(rows, mark = -1) {
   const width = Math.max(...rows.map(([, n]) => String(n).length));
   return `<table class="show-columns"><thead><tr><th></th>${["centaines", "dizaines", "unités"].slice(3 - Math.min(3, width)).map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
@@ -22,6 +24,25 @@ const strip = (list, marked, from) =>
   `<div class="show-strip">${list.map((x) => `<span class="${x === marked ? "mark" : x === from ? "from" : ""}">${esc(x)}</span>`).join("")}</div>`;
 const tenBlocks = (n) =>
   `<div class="show-blocks">${times(Math.floor(n / 100), '<i class="plate" title="100"></i>')}${times(Math.floor(n / 10) % 10, '<i class="bar" title="10"></i>')}${times(n % 10, '<i class="cube" title="1"></i>')}</div>`;
+// Une addition ou une soustraction en barres et en cubes : le paquet de 10 est entouré, ce qu'on enlève est barré.
+const pile = (n, kind, gone = 0) => times(n - gone, `<i class="${kind}"></i>`) + times(gone, `<i class="${kind} gone"></i>`);
+function blockSum(a, b, plus) {
+  const r = plus ? a + b : a - b;
+  if (!a || !b || a > 999 || b > 999 || r < 0 || r > 999) return "";
+  const [ua, ub] = [a % 10, b % 10], [ta, tb] = [Math.floor(a / 10) % 10, Math.floor(b / 10) % 10], [ha, hb] = [Math.floor(a / 100), Math.floor(b / 100)];
+  const box = (label, html) => `<div class="show-pile"><small>${label}</small><div class="show-blocks">${html || "<b>0</b>"}</div></div>`;
+  if (plus) {
+    const u = ua + ub, made = u > 9, t = ta + tb + (made ? 1 : 0), ten = t > 9;
+    const parts = [
+      made ? `Avec ${u} unités, je fabrique 1 dizaine${u > 10 ? `. Il reste ${u - 10}` : ""}.` : "",
+      ten ? "Avec 10 dizaines, je fabrique 1 centaine." : "",
+    ].filter(Boolean).join(" ");
+    return `<div class="show-sum">${ha + hb ? box("centaines", pile(ha + hb, "plate")) : ""}${ta + tb ? box("dizaines", pile(ta + tb, "bar")) : ""}${box("unités", made ? `<span class="pack">${pile(10, "cube")}</span>${pile(u - 10, "cube")}` : pile(u, "cube"))}</div>` + say(`${parts || "Je réunis les unités, puis les dizaines."} <b class="show-calc">${a} + ${b} = ${r}</b>.`);
+  }
+  const open = ua < ub, t = ta - (open ? 1 : 0), far = t < tb, tens = t + (far ? 10 : 0), h = ha - (far ? 1 : 0);
+  const text = open && far ? "J’ouvre une centaine, puis une dizaine." : open ? `J’ouvre une dizaine : j’ai ${ua + 10} unités.` : far ? `J’ouvre une centaine : j’ai ${tens} dizaines.` : "";
+  return `<div class="show-sum">${h + hb ? box("centaines", pile(h, "plate", hb)) : ""}${tens ? box("dizaines", pile(tens, "bar", tb)) : ""}${box("unités", pile(ua + (open ? 10 : 0), "cube", ub))}</div>` + say(`${text} Je barre ce que j’enlève : ${b}. Il reste ${r}.`.trim());
+}
 // Schéma en barres : le tout au-dessus, les deux parties au-dessous.
 const bars = (whole, a, b, hidden) =>
   `<div class="show-bars"><b class="${hidden === "whole" ? "mark" : ""}">${whole}</b><div><span style="flex:${Math.max(a, whole * 0.2)}" class="${hidden === "a" ? "mark" : ""}">${a}</span><span style="flex:${Math.max(b, whole * 0.2)}" class="${hidden === "b" ? "mark" : ""}">${b}</span></div></div>`;
@@ -56,7 +77,8 @@ export function conjugation(q) {
     forms = FIXED[verb];
   } else if (q.skill === "present_er") {
     verb = hint.match(/Dans « (\S+?er) »/)?.[1] ?? "";
-    if (verb) forms = ER.map((e) => verb.slice(0, -2) + e);
+    // « manger » garde un e (mangeons), « lancer » prend une cédille ; « acheter » ou « appeler » changent trop : pas de tableau.
+    if (verb && !/([eé][^aeiouyéèê]|y)er$/.test(verb)) forms = ER.map((e) => (e === "ons" ? verb.slice(0, -2).replace(/g$/, "ge").replace(/c$/, "ç") : verb.slice(0, -2)) + e);
   } else if (q.skill === "irregular") {
     const m = hint.match(/^(\S+) au présent : je (\S+), tu (\S+), il (\S+), nous (\S+), vous (\S+), ils (\S+?)\.?$/);
     if (m) [verb, forms] = [m[1], m.slice(2, 8)];
@@ -71,10 +93,12 @@ export function conjugation(q) {
   }
   if (!forms) return null;
   // Le sujet est le dernier pronom avant les points : « Hier, Ils … ».
-  const who = p.match(/(?:^|[\s,«])(je|j’|j'|tu|il|elle|on|nous|vous|ils|elles)\s*…/i)?.[1].toLowerCase();
+  // Sujet nommé (« Lina … ») : l'indice dit par quel pronom le remplacer.
+  const who = (p.match(/(?:^|[\s,«])(je|j’|j'|tu|il|elle|on|nous|vous|ils|elles)\s*…/i) || hint.match(/par « (ils?|elles?) »/))?.[1].toLowerCase();
   const byPronoun = { je: 0, "j’": 0, "j'": 0, tu: 1, il: 2, elle: 2, on: 2, nous: 3, vous: 4, ils: 5, elles: 5 }[who];
-  const row = byPronoun ?? forms.indexOf(String(q.answer));
-  return forms[row] === String(q.answer) ? { verb, forms, row } : null;
+  // Sans pronom, on n'accepte que si une seule personne a cette forme (« chante » : je ou il ?).
+  const row = byPronoun ?? (forms.indexOf(q.answer) === forms.lastIndexOf(q.answer) ? forms.indexOf(q.answer) : -1);
+  return row >= 0 && forms[row] === String(q.answer) ? { verb, forms, row, who: byPronoun === undefined ? WHO[row] : who[0] === "j" ? "je" : who } : null;
 }
 function conjugationTable({ verb, forms, row }) {
   return `<table class="show-verbs"><caption>${esc(verb)}</caption><tbody>${forms.map((f, i) => `<tr class="${i === row ? "mark" : ""}"><th>${i === 0 && /^[aeiouéèêh]/.test(f) ? "j’" : WHO[i]}</th><td>${esc(f)}</td></tr>`).join("")}</tbody></table>`;
@@ -118,13 +142,17 @@ function passageLight(q) {
 function draw(q) {
   const p = bare(q.prompt), n = numsOf(p), ans = Number(q.answer);
   switch (q.skill) {
+    case "addition": case "add_carry": case "subtract": case "sub_borrow": {
+      const m = n.length === 2 && p.match(/\d+\s*([+−-])\s*\d+/), html = m ? blockSum(...n, m[1] === "+") : "";
+      return html && (m[1] === "+" ? n[0] + n[1] : n[0] - n[1]) === ans ? html : "";
+    }
     case "multiplication":
       if (n.length < 2 || n[0] * n[1] !== ans || n[0] > 10 || n[1] > 10) return "";
       return groups(n[0], n[1]) + say(`${n[0]} groupe${n[0] > 1 ? "s" : ""} de ${n[1]}. On compte tout : ${ans}.`);
     case "tables": {
       const [t, k, total] = /…/.test(p) ? [n[0], ans, n[1]] : [n[0], n[1], ans];
       if (t * k !== total || k > 10 || t > 10) return "";
-      return groups(k, t) + say(`Je compte de ${t} en ${t}. Il y a ${k} groupe${k > 1 ? "s" : ""} de ${t}, donc ${t} × ${k} = ${total}.`);
+      return groups(t, k) + say(`${t} groupes de ${k} : ${t} × ${k} = ${total}.${t === k ? "" : ` ${k} × ${t} donne le même résultat.`}`);
     }
     case "sharing": {
       if (n.length < 2 || n[1] * ans !== n[0] || n[0] > 60) return "";
@@ -208,7 +236,7 @@ function draw(q) {
     }
     case "agreement": {
       const m = p.match(/: (\S+) … (\S+?)\. Utilise le mot « (\S+) »/), a = String(q.answer);
-      if (!m || !a.startsWith(m[3])) return "";
+      if (!m || !a.startsWith(m[3]) || /[esx]$/.test(m[3])) return "";
       const fem = a.slice(m[3].length).includes("e"), many = a.endsWith("s") && !m[3].endsWith("s");
       return tags([[m[1], many ? "plusieurs" : "un seul", false], [a, `${m[3]}${fem ? " + e" : ""}${many ? " + s" : ""}`, true], [m[2], fem ? "féminin" : "masculin", false]]) +
         say(`« ${esc(m[2])} » est ${fem ? "féminin : j’ajoute un e" : "masculin : pas de e"}. ${many ? "Il y en a plusieurs : j’ajoute un s." : "Il n’y en a qu’un : pas de s."}`);

@@ -75,6 +75,83 @@
   background: #f5b95c;
   border-color: #c98a26;
 }
+.show-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.show-calc {
+  white-space: nowrap;
+}
+.show-pile small {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.show-sum .show-blocks {
+  max-width: 230px;
+  min-height: 56px;
+}
+.show-sum .bar {
+  width: 12px;
+}
+.show-sum .cube {
+  width: 18px;
+  height: 18px;
+}
+.show-sum .pack {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  gap: 5px;
+  padding: 6px;
+  border: 2px dashed #7b4fc9;
+  border-radius: 10px;
+}
+/* Ce qu'on enlève : pâle et barré, jamais la couleur seule. */
+.show-blocks .gone {
+  opacity: 0.75;
+  background: linear-gradient(to top right, transparent 44%, #a3423a 44% 56%, transparent 56%) #f1ecf5;
+  border: 1px dashed #a3423a;
+}
+.many {
+  gap: 6px;
+}
+.many .dots {
+  gap: 3px;
+  max-width: 76px;
+  padding: 5px;
+}
+.many .dots i {
+  width: 10px;
+  height: 10px;
+}
+.luna-cubes {
+  margin: 12px 0;
+}
+.luna-cubes summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ece4fa;
+  border-radius: 16px;
+}
+.luna-cubes summary::after {
+  content: "▾";
+  margin-left: auto;
+}
+.luna-cubes[open] summary::after {
+  content: "▴";
+}
+.luna-math {
+  padding: 4px 6px;
+}
+.cube-columns:not(:has(> :nth-child(3))) {
+  grid-template-columns: 1fr 1fr;
+}
 .show-columns,
 .show-verbs {
   border-collapse: collapse;
