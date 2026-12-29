@@ -3,6 +3,7 @@ import { validHomework } from "./notebook.js";
 import { validImposed } from "./imposed.js";
 import { validDictation, validDictationLog } from "./dictation.js";
 import { validOffscreen } from "./offscreen.js";
+import { validActivity } from "./activities.js";
 import { skills, items } from "./content.js";
 import { defaultRpg, validRpg, defaultRoom, roomSlots, shop, castleNewSlots } from "./rpg.js";
 import { extraSkills } from "./expansion.js";
@@ -378,6 +379,8 @@ export function validate(raw) {
   if (!validImposed(raw.imposed)) fail();
   if (!validDictation(raw.dictation) || !validDictationLog(raw.dictationLog) || !validOffscreen(raw.offscreen)) fail();
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
+  // Une partie en pause devenue illisible ne doit jamais bloquer la sauvegarde.
+  if (!validActivity(raw.activity)) delete raw.activity;
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
   if (

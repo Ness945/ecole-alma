@@ -9,6 +9,7 @@ import { approveChallenge, changeChallenge, claimChallenge, offscreenCard, offsc
 import { lunaSteps, newCoaching, stepsView, tryStep } from './luna-steps.js';
 import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, imposedQueue, liftImposed, pending, settleImposed, themeOf } from "./imposed.js";
 import { addHomework, homeworkPanel, homeworkParentPanel, notebookCard, notebookView, removeHomework, repairQueue } from './notebook.js';
+import { activities, activityCards, activityEnd } from "./activities.js";
 import {
   marketView,
   marketTeaser,
@@ -137,7 +138,9 @@ let state,
   teacher = null,
   dictation = null,
   wordsDraft = null,
-  asking = null;
+  asking = null,
+  activityId = "posed",
+  activityGame = null;
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -319,7 +322,7 @@ function speak(text, lang = "fr-FR") {
 const DOOR = {
   ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity"].map((r) => [r, "missions"])),
   "poem-game": "poem",
   "play-game": "play",
   "teacher-game": "teacher",
@@ -336,7 +339,7 @@ function footer() {
   return `<footer class="footer"><span>À petits pas, de grandes découvertes. <br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Reprise active sur les autres appareils.") : "Progression enregistrée sur cet appareil."}</span>${atHome() ? "" : `<div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div>`}</footer>`;
 }
 function page(title, body) {
-  return `<main class="page"><div class="page-head">${button("←", DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"`)}<h1>${title}</h1></div>${body}</main>`;
+  return `<main class="page"><div class="page-head">${button("←", route === "activity" && activityGame ? "act-menu" : DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"`)}<h1>${title}</h1></div>${body}</main>`;
 }
 import { milestone, townAction, townLinks, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
 import { coach, mountCoach, mountRoom } from "./manipulation.js";
@@ -470,7 +473,55 @@ function album() {
   );
 }
 function discover() {
-  return page("J’apprends", imposedBanner(state) + homeworkPanel(state) + (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + notebookCard(state) + playTeaser(teacherCard()) + dictationTeaser(state) + offscreenCard(state) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+  return page("J’apprends", imposedBanner(state) + homeworkPanel(state) + (isDueSoon(state) ? poemTeaser(state) : "") + learnExtras(state) + (isDueSoon(state) ? "" : poemTeaser(state)) + notebookCard(state) + playTeaser(activityCards() + teacherCard()) + dictationTeaser(state) + offscreenCard(state) + wordTeaser() + (selectedSubject === "Français" ? conjugationTeaser(state) : "") + pickerView(state, selectedSubject) + bilanTeaser(state));
+}
+const pausedActivity = (id) => (state.activity?.id === id ? state.activity.game : null);
+function activityPage() {
+  const a = activities[activityId], g = activityGame;
+  return page(a.title, !g ? a.menu(state, pausedActivity(a.id)) : g.finished ? activityEnd(state, a, g) : a.view(g, state));
+}
+// Un geste dans un atelier : le module répond, l'application enregistre.
+function activityDo(name, data, viaKey = false) {
+  if (name === "open") {
+    if (!Object.hasOwn(activities, data.id)) return;
+    activityId = data.id;
+    activityGame = null;
+    return go("activity");
+  }
+  const a = activities[activityId];
+  if (name === "menu") {
+    activityGame = null;
+    return go("activity");
+  }
+  if (name === "start" || name === "resume") {
+    const game = name === "resume" ? pausedActivity(a.id) : a.start(state, data);
+    if (!game) return go("activity");
+    activityGame = game;
+    state.activity = { id: a.id, at: Date.now(), game };
+    persist();
+    return go("activity");
+  }
+  const g = activityGame;
+  if (!g || g.finished) return;
+  if (name === "listen") return speak(a.speech(g));
+  const r = viaKey ? a.key?.(g, name) : a.act(g, name, data) || {};
+  if (!r) return;
+  if (r.entry && state.skills[r.entry.skill].status !== "not_seen") {
+    const { skill, ...result } = r.entry;
+    state.skills[skill].status = "seen";
+    record(state, skill, result);
+  }
+  if (g.finished) {
+    delete state.activity;
+    g.gift = Boolean(reward(state, { id: `act:${a.id}:${a.rewardId(g)}:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+  } else state.activity = { id: a.id, at: Date.now(), game: g };
+  persist();
+  if (g.finished) return go("activity");
+  render();
+  if (r.focus) app.querySelector(r.focus)?.focus({ preventScroll: true });
+  app.querySelector(".act-feedback:not(:empty)")?.scrollIntoView({ block: "nearest" });
+  if (r.say) speak(r.say);
+  return true;
 }
 function bilanPage() {
   return page("Le bilan de Luna", bilanView(state));
@@ -960,6 +1011,7 @@ function render() {
         notebook: () => page("Mon cahier à réparer", notebookView(state)),
         play: () => page(playGames[playGame].title, playMenu(state, playGame)),
         "play-game": () => page(playGames[playGame].title, play ? playView(play) : playMenu(state, playGame)),
+        activity: activityPage,
         teacher: () => page("Je suis la maîtresse", teacherMenu()),
         "teacher-game": () => page("Je suis la maîtresse", teacher ? teacherView(teacher) : teacherMenu()),
         dictation: () => (dictation ? page("La dictée magique", dictationView(dictation)) : discover()),
@@ -1242,6 +1294,7 @@ app.addEventListener("click", (e) => {
     if (["play-check", "play-hint"].includes(a)) document.querySelector(".play-feedback")?.scrollIntoView({ block: "nearest" });
     return;
   }
+  if (a.startsWith("act-")) return activityDo(a.slice(4), { ...b.dataset });
   if (a.startsWith("teacher-")) {
     if (a === "teacher-open") {
       teacher = null;
@@ -2111,6 +2164,7 @@ app.addEventListener("click", (e) => {
 });
 app.addEventListener("submit", (e) => {
   e.preventDefault();
+  if (e.target.dataset.act) return activityDo(e.target.dataset.act, Object.fromEntries(new FormData(e.target)));
   if (e.target.id === "pal-form") {
     namePet(state,e.target.querySelector("input").value);
     persist();render();return;
@@ -2181,6 +2235,12 @@ app.addEventListener("submit", (e) => {
       render();
     } else toast("Ce n’est pas la réponse attendue. Demande à un adulte.");
   }
+});
+document.addEventListener("keydown", (e) => {
+  if (route !== "activity" || !activityGame || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, select")) return;
+  // « Entrée » et « Espace » sur un bouton gardent leur rôle habituel.
+  if (["Enter", " "].includes(e.key) && e.target.closest?.("button")) return;
+  if (activityDo(e.key, {}, true)) e.preventDefault();
 });
 app.addEventListener("input", (e) => {
   if(e.target.id==='word-input'&&state.wordGame&&!state.wordGame.finished&&!state.wordGame.solved.includes(state.wordGame.index)){

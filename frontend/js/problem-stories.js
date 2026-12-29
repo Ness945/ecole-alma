@@ -1,0 +1,1 @@
+export const problemStories = { id: "problem-stories", title: "L’atelier des problèmes", short: "", art: () => "", menu: () => "", start: () => null, act: () => ({}), view: () => "", valid: () => false, rewardId: () => "" };

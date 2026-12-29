@@ -1,0 +1,1 @@
+export const readingTales = { id: "reading-tales", title: "Je lis une histoire", short: "", art: () => "", menu: () => "", start: () => null, act: () => ({}), view: () => "", valid: () => false, rewardId: () => "" };
