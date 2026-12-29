@@ -190,6 +190,44 @@
   font-size: 1.3rem;
   font-weight: 700;
 }
+#app .play-jumps .back {
+  background: #fff6d8;
+  color: var(--ink);
+  border: 2px dashed #a8842c;
+}
+.play-path {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.play-path b {
+  white-space: nowrap;
+}
+.play-path small {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.05rem;
+}
+.play-left {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.play-suspects .rank {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fffdf6;
+  border-radius: 50%;
+}
 .play-clues {
   display: grid;
   grid-template-columns: 1fr 1fr;

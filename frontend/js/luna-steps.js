@@ -1,6 +1,6 @@
 // Après une erreur, Luna fait refaire le raisonnement par petites questions.
 // Chaque étape : { ask, answer, options, why }. Énoncé non reconnu ou étapes incohérentes : null, l'explication écrite suffit.
-import { TESTS, bare, clause, conjugation, nounGroup, numsOf, plain, quoted } from "./luna-shows.js";
+import { TESTS, bare, clause, conjugation, nounGroup, numsOf, plain, quoted, tidy } from "./luna-shows.js";
 const step = (ask, answer, wrong, why) => ({ ask, answer: String(answer), wrong: wrong.map(String), why });
 const num = (ask, n, why, near = [n + 1, n - 1, n + 10]) => step(ask, n, near.filter((x) => x >= 0), why);
 const PLACES = [["unité", "unités"], ["dizaine", "dizaines"], ["centaine", "centaines"]];
@@ -295,7 +295,7 @@ function build(q) {
       const people = ["je", "tu", "il", "elle", "nous", "vous", "ils", "elles"].filter((w) => w !== me && w !== { il: "elle", elle: "il", on: "il", ils: "elles", elles: "ils" }[me]);
       return [
         named ? step(`« ${said} » : par quel petit mot peut-on remplacer ?`, me, [me.endsWith("s") ? me.slice(0, -1) : `${me}s`, "nous"], `On parle de « ${said} » : on dit « ${me} ».`)
-          : step("Regarde juste avant les points. Qui est le sujet ?", me, [people[c.row % people.length], people[(c.row + 3) % people.length]], `Le sujet, c’est « ${me} ».`),
+          : step("Regarde juste avant les points. Trouve le sujet.", me, [people[c.row % people.length], people[(c.row + 3) % people.length]], `Le sujet, c’est « ${me} ».`),
         step(`« ${c.verb} » au présent, avec « ${me} » ?`, a, near, me === "je" && /^[aeiouyéèê]/.test(a) ? `On dit « j’${a} ».` : `On dit « ${me} ${a} ».`),
       ];
     }
@@ -400,12 +400,12 @@ export function tryStep(c, value) {
   return c.done;
 }
 export function stepsView(c) {
-  const past = c.list.slice(0, c.at).map((s) => `<li><span>${esc(s.ask)}</span> <b>${esc(s.answer)}</b></li>`).join("");
+  const past = c.list.slice(0, c.at).map((s) => `<li><span>${tidy(esc(s.ask))}</span> <b>${tidy(esc(s.answer))}</b></li>`).join("");
   const s = c.list[c.at];
-  return `<div class="luna-steps">${past ? `<ol>${past}</ol>` : ""}${c.note ? `<p class="step-note" role="status">${esc(c.note)}</p>` : ""}${
+  return `<div class="luna-steps">${past ? `<ol>${past}</ol>` : ""}${c.note ? `<p class="step-note" role="status">${tidy(esc(c.note))}</p>` : ""}${
     s
-      ? `<p class="step-ask"><small>Étape ${c.at + 1} sur ${c.list.length}</small>${esc(s.ask)}</p><div class="step-options">${s.options
-          .map((o) => `<button data-action="step-answer" data-value="${esc(o)}" ${c.wrong.includes(o) ? "disabled" : ""}>${esc(o)}</button>`)
+      ? `<p class="step-ask"><small>Étape ${c.at + 1} sur ${c.list.length}</small>${tidy(esc(s.ask))}</p><div class="step-options">${s.options
+          .map((o) => `<button data-action="step-answer" data-value="${esc(o)}" ${c.wrong.includes(o) ? "disabled" : ""}>${tidy(esc(o))}</button>`)
           .join("")}</div><button class="quiet small" data-action="step-skip">Voir l’explication</button>`
       : '<p class="step-ask">Tu as tout refait ! Essaie maintenant avec un défi presque pareil.</p>'
   }</div>`;

@@ -80,6 +80,9 @@
   flex-wrap: wrap;
   gap: 12px 22px;
 }
+.show-calc {
+  white-space: nowrap;
+}
 .show-pile small {
   display: block;
   margin-bottom: 4px;

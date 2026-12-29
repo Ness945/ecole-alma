@@ -168,7 +168,7 @@ const FRENCH = {
     const E = `Tu as oublié le e : « ${noun} » est féminin.`, S = "Tu as oublié le s : il y en a plusieurs.";
     const [bad, why, no] = kind === "f" ? [adj, E, S] : kind === "m+" ? [adj, S, E] : rng() < 0.5 ? [`${adj}s`, E, S] : [`${adj}e`, S, E];
     const write = (a) => (many ? `Les ${noun}s sont ${a}.` : `La ${noun} est ${a}.`);
-    return { good: write(right), bad: write(bad), ask: write("…"), answer: right, wrong: [adj, `${adj}e`, `${adj}s`, `${adj}es`].filter((a) => a !== right && a !== bad).slice(0, 2), why, notWhy: [no, "Il faut une majuscule."] };
+    return { good: write(right), bad: write(bad), ask: write("…").slice(0, -1), answer: right, wrong: [adj, `${adj}e`, `${adj}s`, `${adj}es`].filter((a) => a !== right && a !== bad).slice(0, 2), why, notWhy: [no, "Il faut une majuscule."] };
   },
   homophones(rng) {
     const [line, right, bad] = pick(rng, HOMO), test = TESTS[right][0], cannot = ["à", "et"].includes(right);

@@ -7,7 +7,9 @@ export const numsOf = (t) => (bare(t).match(/\d+/g) || []).map(Number);
 export const plain = (t) => String(t ?? "").trim().toLocaleLowerCase("fr").replace(/[.!?]$/, "").replace(/'/g, "’").trim();
 export const quoted = (t) => bare(t).match(/« (.*?) »/)?.[1] ?? "";
 const times = (n, html) => Array(Math.max(0, n)).fill(html).join("");
-const say = (t) => `<p>${t}</p>`;
+// Espaces insécables : ni « : » ni « ? » seuls au début d'une ligne.
+export const tidy = (t) => String(t).replace(/ ([:;!?»=])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+const say = (t) => `<p>${tidy(t)}</p>`;
 
 /* Nombres */
 const dots = (n, off = 0) => `<span class="dots">${times(n - off, "<i></i>")}${times(off, '<i class="new"></i>')}</span>`;
@@ -35,7 +37,7 @@ function blockSum(a, b, plus) {
       made ? `Avec ${u} unités, je fabrique 1 dizaine${u > 10 ? `. Il reste ${u - 10}` : ""}.` : "",
       ten ? "Avec 10 dizaines, je fabrique 1 centaine." : "",
     ].filter(Boolean).join(" ");
-    return `<div class="show-sum">${ha + hb ? box("centaines", pile(ha + hb, "plate")) : ""}${ta + tb ? box("dizaines", pile(ta + tb, "bar")) : ""}${box("unités", made ? `<span class="pack">${pile(10, "cube")}</span>${pile(u - 10, "cube")}` : pile(u, "cube"))}</div>` + say(`${parts || "Je réunis les unités, puis les dizaines."} ${a} + ${b} = ${r}.`);
+    return `<div class="show-sum">${ha + hb ? box("centaines", pile(ha + hb, "plate")) : ""}${ta + tb ? box("dizaines", pile(ta + tb, "bar")) : ""}${box("unités", made ? `<span class="pack">${pile(10, "cube")}</span>${pile(u - 10, "cube")}` : pile(u, "cube"))}</div>` + say(`${parts || "Je réunis les unités, puis les dizaines."} <b class="show-calc">${a} + ${b} = ${r}</b>.`);
   }
   const open = ua < ub, t = ta - (open ? 1 : 0), far = t < tb, tens = t + (far ? 10 : 0), h = ha - (far ? 1 : 0);
   const text = open && far ? "J’ouvre une centaine, puis une dizaine." : open ? `J’ouvre une dizaine : j’ai ${ua + 10} unités.` : far ? `J’ouvre une centaine : j’ai ${tens} dizaines.` : "";

@@ -85,6 +85,12 @@ try {
   await wrongAnswer();
   await act("step-skip").click();
   await page.getByText("Il fallait répondre").waitFor();
+  // Une phrase et un dessin ; les cubes attendent dans un volet fermé.
+  assert.equal(await page.locator(".luna-shows .show-sum").count(), 1);
+  assert.equal(await page.locator(".luna-math").isVisible(), false);
+  await page.locator(".luna-cubes summary").click();
+  assert.equal(await page.locator(".luna-math .cube-columns > div").count(), 2);
+  await shot("luna-cubes");
   // La maîtresse
   await prepare("");
   await page.locator('.garden-door[data-action="missions"]').click();

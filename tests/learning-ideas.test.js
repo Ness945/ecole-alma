@@ -52,8 +52,8 @@ test("chaque copie de Luna a exactement une erreur, vérifiée par un correcteur
       assert.ok(x.options.length >= 2 && new Set(x.options).size === x.options.length && x.options.filter((o) => o === x.answer).length === 1, t);
       // Une seule correction proposée rend la ligne juste, et jamais celle que Luna a déjà écrite.
       if (x.ask.includes("…") || x.ask.includes("= ?")) for (const o of x.options) {
-        const line = x.ask.includes("= ?") ? x.ask.replace("?", o) : x.ask.replace("…", o).replace(/^Un /, "un ");
-        assert.equal(isTrue(t, /^\d+ est/.test(line) ? `${line}.` : line), o === x.answer, `${t} : ${line}`);
+        const line = x.ask.includes("= ?") ? x.ask.replace("?", o) : x.ask.replace("…", o).replace(/^Un (?=\S+, des)/, "un ");
+        assert.equal(isTrue(t, /^\d+ est|^La \S+ est|^Les \S+ sont \S+$/.test(line) && t !== "homophones" ? `${line}.` : line), o === x.answer, `${t} : ${line}`);
         // « a » ou « à », pair ou impair : deux réponses possibles seulement.
         if (!["homophones", "evenodd"].includes(t)) assert.notEqual(line, x.lines[x.bad]);
       }
