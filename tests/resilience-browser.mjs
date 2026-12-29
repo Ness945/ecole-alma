@@ -93,7 +93,7 @@ try {
   await page.locator(".garden-door").first().waitFor();
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   // La nouvelle version prend la main et retire l'ancien cache ; l'ouverture suivante est entièrement à jour.
-  if (folder) await page.waitForFunction(async () => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith("content-v41"); });
+  if (folder) await page.waitForFunction(async () => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith("content-v42"); });
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   await page.goto(url + "?maj");
   assert.ok(await page.evaluate(async () => (await (await fetch("index.html")).text()).includes("learn.css")), "nouvelle version servie");

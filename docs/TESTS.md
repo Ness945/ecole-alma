@@ -1,5 +1,9 @@
 # Vérification de la version initiale
 
+## Version 0.30.1
+
+GitHub joue les parcours avec Chromium 140, plus ancien que celui du poste de travail. Deux défauts n'apparaissaient que là : une fiche de problèmes s'imprimait sur sept pages, et la ligne suivie passait sous les boutons pendant la lecture. Les deux sont corrigés et vérifiés sur les versions 140 et 159, avec toutes les fiches (`ALL=1` et `ALL=2`).
+
 ## Version 0.30
 
 397 tests unitaires et 34 parcours navigateur. Nouveaux : `tests/pal.test.js`, `pal-browser` et `demo-browser`.

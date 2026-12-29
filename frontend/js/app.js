@@ -572,6 +572,14 @@ function activityPage() {
   return page(a.title, !g ? a.menu(state, pausedActivity(a.id)) : g.finished ? activityEnd(state, a, g) : a.view(g, state));
 }
 // Un geste dans un atelier : le module répond, l'application enregistre.
+// Jusqu'à Chrome 140 au moins, « nearest » ignore scroll-margin quand l'élément est déjà à l'écran, même caché sous une barre collée.
+function reveal(el) {
+  if (!el) return;
+  el.scrollIntoView({ block: "nearest" });
+  const box = el.getBoundingClientRect(), css = getComputedStyle(el), over = box.top - parseFloat(css.scrollMarginTop), under = box.bottom + parseFloat(css.scrollMarginBottom) - innerHeight;
+  if (over < 0) scrollBy({ top: over, behavior: "instant" });
+  else if (under > 0) scrollBy({ top: Math.min(under, over), behavior: "instant" });
+}
 function activityDo(name, data, viaKey = false) {
   if (name === "open") {
     if (!Object.hasOwn(activities, data.id)) return;
@@ -618,7 +626,7 @@ function activityDo(name, data, viaKey = false) {
   if (g.finished) return go("activity");
   render();
   if (r.focus) app.querySelector(r.focus)?.focus({ preventScroll: true });
-  app.querySelector(".act-feedback:not(:empty)")?.scrollIntoView({ block: "nearest" });
+  reveal(app.querySelector(".act-feedback:not(:empty)"));
   if (r.say) speak(r.say);
   return true;
 }
