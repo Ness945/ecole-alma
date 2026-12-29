@@ -1,3 +1,4 @@
+import { nextOne } from "./doors.mjs";
 // Étapes de Luna, « Tu es sûre ? », échauffement, maîtresse, dictée magique, défi sans écran.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -54,7 +55,7 @@ try {
       await act("certainty", '[data-value="very"]').click();
       assert.equal((await state()).history.at(-1).confidence, "very");
     } else assert.equal(await page.locator(".certainty").count(), 0);
-    await act("next").click();
+    await nextOne(page);
   }
   await page.getByText("Échauffement terminé !").waitFor();
   await shot("echauffement-fini");

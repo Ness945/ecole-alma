@@ -1,5 +1,5 @@
+import { door, explained } from "./doors.mjs";
 // Du bilan aux missions, en passant par une reprise avec réponse inachevée.
-import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -11,6 +11,7 @@ page.setDefaultTimeout(9000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const action = async (name) => {
+  if (name === "next") await explained(page);
   if (name === "next" && (await page.locator('[data-action="certainty"]').count())) await page.locator('[data-action="certainty"]').first().click();
   await page.locator(`[data-action="${name}"]`).first().click();
 };

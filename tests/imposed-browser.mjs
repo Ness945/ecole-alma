@@ -1,3 +1,4 @@
+import { nextOne } from "./doors.mjs";
 // Thème imposé : tout est bloqué jusqu'à validation, puis tout s'ouvre. Code parent. Reprise sur un second appareil par le service du NAS.
 import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
@@ -39,7 +40,7 @@ const answer = async (page) => {
     await page.getByRole("button", { name: "Valider", exact: true }).click();
   } else await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
   if (await act(page, "certainty").count()) await act(page, "certainty").click();
-  await act(page, "next").click();
+  await nextOne(page);
 };
 let php;
 try {
@@ -87,7 +88,7 @@ try {
   await act(page, "imposed-start").click();
   // « Je ne sais pas » ne valide rien et ne bloque rien.
   await page.getByRole("button", { name: /Je ne sais pas/ }).click();
-  await act(page, "next").click();
+  await nextOne(page);
   while ((await state(page)).session.index < (await state(page)).session.queue.length) await answer(page);
   await page.getByText("Révision validée !").waitFor();
   await shot(page, "revision-validee");

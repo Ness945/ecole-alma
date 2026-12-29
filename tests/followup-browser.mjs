@@ -1,3 +1,4 @@
+import { nextOne } from "./doors.mjs";
 // Adaptation après échecs (exemple plus facile, indice en deux temps) et suivi parent détaillé.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -58,10 +59,10 @@ try {
   assert.match(first, /encore/i);
   // Deux échecs → exemple facilité
   await reply(false);
-  await page.locator('[data-action="next"]').click();
+  await nextOne(page);
   assert.equal(await page.locator(".ease-note").count(), 0, "un seul échec : pas encore de facilitation");
   await reply(false);
-  await page.locator('[data-action="next"]').click();
+  await nextOne(page);
   await page.locator(".ease-note").waitFor();
   const q3 = await question();
   assert.ok(q3.eased, "exemple facilité");
@@ -69,13 +70,13 @@ try {
   assert.ok(nums[0] <= 4 && nums[1] <= 3, q3.prompt);
   assert.ok(await page.locator(".visual").count(), "matériel visible");
   await reply(true);
-  await page.locator('[data-action="next"]').click();
+  await nextOne(page);
   assert.equal(await page.locator(".ease-note").count(), 0, "réussite : retour à la difficulté normale");
   // Termine la mission en répondant juste
   for (let i = 0; i < 20 && (await page.locator(".exercise").count()); i++) {
     await reply(true);
     if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-    await page.locator('[data-action="next"]').click();
+    await nextOne(page);
   }
   const s = await state();
   const h = s.history;

@@ -45,7 +45,8 @@ try {
   assert.match(text, /Ce n’est pas tout à fait ça/);
   assert.match(text, /Il fallait répondre : /);
   assert.ok(text.includes(q.answer), "bonne réponse affichée");
-  assert.match(text, /Additionner, c’est réunir/);
+  await page.locator(".why > summary").click();
+  assert.match(await page.locator(".why").innerText(), /Additionner, c’est réunir/);
   assert.ok(await page.locator(".feedback br").count() >= 2, "lignes séparées");
   assert.deepEqual(errors, []);
   console.log("explain-browser OK");

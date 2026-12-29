@@ -3,7 +3,7 @@ import { skills } from "./content.js";
 import { missing, plan, ready } from "./core.js";
 import { subjects } from "./lessons.js";
 import { homeworkList, homeworkPanel, notebook } from "./notebook.js";
-import { hasPoem, isDueSoon, poemOf } from "./poetry.js";
+import { dueText, hasPoem, heardStar, isDueSoon, poemOf } from "./poetry.js";
 import { reviewQueue, warmupReady } from "./extras.js";
 import { weakQueue } from "./evaluation.js";
 import { currentChallenge, offscreenCard } from "./offscreen.js";
@@ -36,13 +36,13 @@ export function nextStep(state, now = Date.now()) {
 }
 function lunaCard(state) {
   const n = nextStep(state);
-  return `<section class="luna-next"><img src="./assets/luna.png" alt="" width="96" height="96"><div><p>${n.say}</p><h2><span aria-hidden="true">${n.icon}</span> ${esc(n.title)}</h2></div>${n.action ? b(`${n.cta} →`, n.action, n.attr, "primary") : ""}</section>`;
+  return `<section class="luna-next"><img src="./assets/luna.png" alt="" width="96" height="96"><div><p>${n.say}</p><h2><span aria-hidden="true">${n.icon}</span> ${esc(n.title)}</h2></div>${n.action ? b(`${n.cta} →`, n.action, n.attr, "primary") : ""}${n.kind === "resume" ? b("Ranger cette mission", "park-session", "", "quiet small") : ""}</section>`;
 }
 const gameCard = (cls, icon, title, text, action) => b(`<span class="play-emoji" aria-hidden="true">${icon}</span><strong>${title}</strong><small>${text}</small>`, action, "", `play-card ${cls}`);
 function belongings(state) {
   const { pages, checks } = notebook(state), n = pages.length + checks.length;
   const tile = (icon, title, text, action, attr = "") => b(`<span aria-hidden="true">${icon}</span><strong>${title}</strong><small>${text}</small>`, action, attr, "my-tile");
-  return `<div class="my-things">${tile("🪶", "Ma poésie", hasPoem(state) ? esc(poemOf(state).title) : "L’apprendre en jouant", "poem-open")}${tile("📔", "Mon cahier", n ? `${n} page${n > 1 ? "s" : ""} à reprendre` : "Tout est réparé", "notebook")}${tile("🗺️", "Mes bilans", "Ce que je sais déjà", "bilan")}</div>`;
+  return `<div class="my-things">${tile("🪶", "Ma poésie", `${hasPoem(state) ? `${esc(poemOf(state).title)}${dueText(state) ? `<br>${dueText(state)}` : ""}` : "L’apprendre en jouant"}${heardStar(state) ? "<br>⭐ Tu l’as récitée à un adulte." : ""}`, "poem-open")}${tile("📔", "Mon cahier", n ? `${n} page${n > 1 ? "s" : ""} à reprendre` : "Tout est réparé", "notebook")}${tile("🗺️", "Mes bilans", "Ce que je sais déjà", "bilan")}</div>`;
 }
 export function learnHome(state) {
   const work = homeworkList(state), todo = work.some((h) => !h.done), resume = state.session && state.session.index < state.session.queue.length;
@@ -50,14 +50,14 @@ export function learnHome(state) {
 <h2 class="learn-title">Mes matières</h2><div class="subject-tiles">${subjects.map((s) => b(`<span aria-hidden="true">${s.icon}</span><strong>${s.name}</strong>`, "subject", `data-subject="${s.name}"`, `subject-tile ${s.className}`)).join("")}</div>
 <h2 class="learn-title">Je joue avec Luna</h2>${playTeaser(activityCards() + teacherCard() + gameCard("dictation", "🪄", "La dictée magique", "J’écoute et j’écris", "dictation-start") + gameCard("words", "🧩", "L’atelier des mots", "Mots à trous et mots fléchés", "words-open"))}
 <h2 class="learn-title">Mes affaires</h2>${belongings(state)}${todo && resume ? homeworkPanel(state) : ""}${!todo && work.length ? homeworkPanel(state) : ""}${offscreenCard(state)}
-<details class="more-missions"><summary>D’autres missions</summary>${learnExtras(state)}</details>`;
+<details class="more-missions"><summary>D’autres missions</summary>${learnExtras(state, todo && !resume ? "" : nextStep(state).action)}</details>`;
 }
 // Une page par matière : ce que je travaille, ce que je découvre, puis ce que je sais déjà.
 export function subjectView(state, subject) {
   const info = subjects.find((s) => s.name === subject) || subjects[0], list = skills.filter((s) => s.subject === info.name);
   const st = (s) => state.skills[s.id], known = (s) => st(s).status === "seen" && ready(st(s), s.id);
   const card = (s) => {
-    const tag = known(s) ? "✓ Je sais le faire" : st(s).status === "seen" ? "Déjà exploré" : st(s).status !== "not_seen" && missing(state, s.id).length ? "À préparer d’abord" : "";
+    const tag = st(s).status === "unknown" && missing(state, s.id).length ? "À préparer d’abord" : "";
     return `<button class="course-card" data-action="lesson" data-id="${s.id}"><span class="course-icon" aria-hidden="true">${s.icon}</span><span><strong>${s.name}</strong>${tag ? `<small class="course-tag">${tag}</small>` : ""}</span></button>`;
   };
   const group = (title, items) => (items.length ? `<h2 class="learn-title">${title}</h2><div class="course-grid">${items.map(card).join("")}</div>` : "");

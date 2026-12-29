@@ -1,5 +1,5 @@
+import { door, nextOne } from "./doors.mjs";
 // Explication dessinée après une erreur, cahier à réparer et mode devoirs.
-import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -57,7 +57,7 @@ async function run([width, height]) {
   assert.match(text, /Il fallait répondre/);
   assert.ok(await page.locator(".luna-shows .dots").count() > 0);
   await shot("tables");
-  for (let i = 0; i < 2; i++) { await act("next").click(); await reply(true); }
+  for (let i = 0; i < 2; i++) { await nextOne(page); await reply(true); }
   assert.equal(await page.locator(".luna-shows").count(), 0, "pas de dessin après une réussite");
   // Mission commencée : les devoirs suivants attendent.
   await page.locator('header [data-action="home"]').first().click();
@@ -87,7 +87,7 @@ async function run([width, height]) {
     await skip();
     await page.locator(".luna-shows, .luna-math").first().waitFor();
     if (id === "sub_borrow") {
-      await act("next").click();
+      await nextOne(page);
       await reply(false);
       await skip();
       await act("play-open", '[data-game="hedgehogs"]').waitFor();
@@ -108,7 +108,7 @@ async function run([width, height]) {
   await act("notebook-start", '[data-id="noun"]').click();
   await page.locator(".exercise").waitFor();
   await reply(true);
-  await act("next").click();
+  await nextOne(page);
   await reply(true);
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("academie.save.v2")); s.session = null; localStorage.setItem("academie.save.v2", JSON.stringify(s)); });
   await page.reload();

@@ -1,6 +1,6 @@
+import { door, nextOne, openLesson } from "./doors.mjs";
 // Grand Livre, choix libre de la mission, jardin extensible, compagnons : parcours réel
 // dans un profil de navigateur isolé (jamais celui de l'utilisateur).
-import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -59,7 +59,7 @@ async function answerAll() {
         .click();
     else throw Error("Type de défi inattendu : " + q.type);
     if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-    await page.locator('[data-action="next"]').click();
+    await nextOne(page);
   }
 }
 try {
@@ -112,8 +112,7 @@ try {
 
   // Entraînement après une leçon : choix libre depuis le catalogue.
   await home();
-  await page.locator('[data-action="missions"]').click();
-  await page.locator('[data-id="multiplication"]').click();
+  await openLesson(page, "multiplication");
   await page.getByRole("button", { name: "S’entraîner davantage →" }).click();
   s = await state();
   assert.equal(s.session.queue.length, 6);

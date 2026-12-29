@@ -28,7 +28,7 @@ const esc = (x) =>
 const btn = (label, action, cls = "", extra = "") =>
   `<button data-action="${action}" class="${cls}" ${extra}>${label}</button>`;
 // Petites invitations facultatives en haut de « J’apprends » : jamais de série à tenir ni de perte.
-export function learnExtras(state) {
+export function learnExtras(state, shown = "") {
   const due = reviewQueue(state).length,
     daily = !state.session && dailyAvailable(state),
     cards = [];
@@ -55,7 +55,7 @@ export function learnExtras(state) {
     if (weakQueue(state).length)
       cards.push(btn("<span>🎯</span><strong>Points à renforcer</strong><small>6 défis choisis par Luna</small>", "weak-start", "extra-card"));
   }
-  return `<section class="home-extras" aria-label="Invitations du jour">${cards.join("")}</section>`;
+  return `<section class="home-extras" aria-label="Invitations du jour">${cards.filter((c) => !shown || !c.includes(`data-action="${shown}"`)).join("")}</section>`;
 }
 // Château : conteneur 3D (monté par app.js si WebGL est disponible) qui contient le dessin SVG de secours.
 function castleView(rpg, id, opts = {}) {

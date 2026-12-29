@@ -1,3 +1,4 @@
+import { explained } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -27,7 +28,7 @@ try {
       .locator('[data-action="missions"]')
       .click();
     await page.locator(`[data-subject="${skill.subject}"]`).click();
-    await page.locator(`[data-id="${skill.id}"]`).click();
+    await page.locator(`.course-card[data-id="${skill.id}"]`).click();
     await page
       .getByRole("button", { name: "À moi d’essayer →", exact: true })
       .click();
@@ -67,6 +68,7 @@ try {
         .locator(".choices")
         .getByRole("button", { name: q.answer, exact: true })
         .click();
+    await explained(page);
     await page.locator('[data-action="next"]').waitFor();
     assert.ok(
       await page.evaluate(

@@ -121,6 +121,7 @@ try {
   await page.fill("#answer-input", "9999");
   await page.locator("#answer-form button").tap();
   if (await page.locator('[data-action="step-skip"]').count()) await page.locator('[data-action="step-skip"]').tap();
+  if (!(await page.locator('[data-trade="reset"]').isVisible())) await page.locator("details:has([data-trade]) > summary").tap();
   await page.locator('[data-trade="reset"]').tap();
   assert.deepEqual(errors, []);
   console.log(

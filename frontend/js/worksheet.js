@@ -162,7 +162,8 @@ export function makeSheet(plan, seed) {
     let got = 0;
     for (let i = 0; i < 400 && got < goal; i++) {
       const q = toPaper(exercise(id, Math.floor(r() * 4294967296), 3, Math.floor(r() * 6), false, tier, { written: true }), r);
-      if (!q) continue;
+      // Avec d'autres notions, les formes dessinées suffisent : les questions sans dessin prennent toute la largeur.
+      if (!q || (id === "shapes" && plan.length > 1 && !q.figure)) continue;
       const key = [q.passage, q.prompt, q.words && q.answer, q.figure, [...q.options].sort()].join("|");
       // D'abord des réponses variées ; ensuite, seulement des questions différentes.
       if (used.has(key) || (i < 60 && answers.has(q.answer))) continue;

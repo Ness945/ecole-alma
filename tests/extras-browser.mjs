@@ -1,5 +1,5 @@
+import { door, nextOne } from "./doors.mjs";
 // Défi du jour, rappel de Luna, cadeau de chambre, album, bilan parent, réglages, rappel de sauvegarde.
-import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -34,7 +34,7 @@ async function answerAll() {
     } else if (q.type === "choice") await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
     else throw Error("Type de défi inattendu : " + q.type);
     if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-    await page.locator('[data-action="next"]').click();
+    await nextOne(page);
   }
 }
 const seed = (extra = "") =>
@@ -60,7 +60,6 @@ try {
   assert.equal(await page.locator('[data-action="daily"]').count(), 1);
   await door(page, "missions");
   assert.equal(await page.locator('[data-action="review"]').count(), 1);
-  assert.equal(await page.locator(".backup-note").count(), 1, "rappel de sauvegarde après 4 missions");
   await noOverflow("Accueil enrichi");
 
   // Rappel de Luna : une notion, réussie il y a longtemps.
@@ -108,10 +107,13 @@ try {
   await home();
 
   // Rappel de sauvegarde : « Plus tard » le masque ; Exporter enregistre la date.
-  await door(page, "missions");
+  await page.locator('[data-action="parent-gate"]').first().click();
+  await page.fill("#gate", "56");
+  await page.locator("#gate-form button").click();
   await page.getByRole("button", { name: "Plus tard" }).click();
   assert.equal(await page.locator(".backup-note").count(), 0);
   assert.ok((await state()).settings.exportSnooze > 0);
+  await page.locator('.page-head [data-action="home"]').click();
 
   // Espace parent : bilan, longueur de mission, texte plus grand, voix plus lente, export.
   await page.locator('[data-action="parent-gate"]').click();

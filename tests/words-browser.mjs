@@ -1,3 +1,4 @@
+import { nextOne } from "./doors.mjs";
 // Saisons / calendrier : une faute d'orthographe proche est acceptée et la bonne écriture est montrée.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -36,7 +37,7 @@ try {
         await page.locator("#answer-input").fill(q.answer);
         await page.getByRole("button", { name: "Valider", exact: true }).click();
         if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-        await page.locator('[data-action="next"]').click();
+        await nextOne(page);
         continue;
       }
       const typo = q.answer.slice(0, 2) + q.answer.slice(3);
@@ -57,7 +58,7 @@ try {
       });
       await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
       if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-      await page.locator('[data-action="next"]').click();
+      await nextOne(page);
     }
   }
   assert.ok(near, "une question à écrire a été rencontrée");

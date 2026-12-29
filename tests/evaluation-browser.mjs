@@ -1,3 +1,4 @@
+import { nextOne } from "./doors.mjs";
 // Bilan complet, mission « points à renforcer », palier de difficulté figé, rapport parent.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -39,7 +40,7 @@ try {
   await page.reload();
   // Le bilan est proposé depuis la page des missions
   await page.locator('[data-action="missions"]').click();
-  await page.getByRole("button", { name: "Faire le bilan →" }).click();
+  await page.locator('.my-tile[data-action="bilan"]').click();
   await page.getByRole("heading", { name: /Où en es-tu vraiment/ }).waitFor();
   await noOverflow("bilan");
   const sets = await page.locator('[data-action="bilan-start"]').count();
@@ -57,7 +58,7 @@ try {
     if (i < 2 && (await answerRight())) {
       /* ok */
     } else await page.locator('[data-action="skip"]').click();
-    await page.locator('[data-action="next"]').click();
+    await nextOne(page);
   }
   await page.getByRole("heading", { name: "Série terminée !" }).waitFor();
   assert.ok((await page.locator(".bilan-result li").count()) === n);

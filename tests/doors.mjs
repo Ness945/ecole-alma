@@ -10,3 +10,19 @@ export async function more(page) {
   const folded = page.locator(".more-missions:not([open]) > summary");
   if (await folded.count()) await folded.click();
 }
+// Après une erreur, « Un autre défi » n'apparaît qu'une fois les petites étapes finies ou l'explication demandée.
+export async function explained(page) {
+  const skip = page.locator('[data-action="step-skip"]');
+  if (await skip.count()) await skip.first().click();
+}
+export async function nextOne(page) {
+  await explained(page);
+  await page.locator('[data-action="next"]').first().click();
+}
+// Une leçon se trouve dans la page de sa matière.
+export async function openLesson(page, id, subject = "Mathématiques") {
+  await door(page, "missions");
+  await page.locator(`.subject-tile[data-subject="${subject}"]`).click();
+  for (const fold of await page.locator(".course-fold:not([open]) > summary").all()) await fold.click();
+  await page.locator(`.course-card[data-id="${id}"]`).click();
+}

@@ -1,4 +1,4 @@
-import { door } from "./doors.mjs";
+import { door, openLesson } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -50,10 +50,7 @@ try {
     fullPage: true,
     animations: "disabled",
   });
-  await page
-    .locator('[data-action="missions"]')
-    .click();
-  await page.locator('[data-id="multiplication"]').click();
+  await openLesson(page, "multiplication");
   // Le choix reste libre : la leçon s'ouvre, Luna conseille seulement une préparation.
   await page
     .getByRole("heading", { name: "Un petit pouvoir à comprendre." })
@@ -102,10 +99,7 @@ try {
     localStorage.setItem("academie.save.v2", JSON.stringify(s));
   });
   await page.reload();
-  await page
-    .locator('[data-action="missions"]')
-    .click();
-  await page.locator('[data-id="multiplication"]').click();
+  await openLesson(page, "multiplication");
   await page
     .getByRole("button", { name: "Ajouter un panier de 2 pommes", exact: true })
     .click();

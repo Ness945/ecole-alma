@@ -1,6 +1,6 @@
+import { door } from "./doors.mjs";
 // Tablette tactile type Galaxy Tab S5e (800×1280 et 1280×800 px CSS, zoom d'agrandissement actif) :
 // aucun débordement horizontal et cartes de matières de hauteur normale.
-import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -23,7 +23,7 @@ try {
       await page.waitForTimeout(250);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}×${h} ${r} : débordement`);
       if (r === "missions") {
-        const hs = await page.locator(".subject-tab").evaluateAll((t) => t.map((e) => e.getBoundingClientRect().height));
+        const hs = await page.locator(".subject-tile").evaluateAll((t) => t.map((e) => e.getBoundingClientRect().height));
         assert.equal(hs.length, 5);
         assert.ok(Math.max(...hs) < 200, `cartes de matières trop hautes : ${hs}`);
       }

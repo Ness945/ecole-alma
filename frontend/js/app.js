@@ -649,7 +649,8 @@ function mission() {
   if (q.type === "choice")
     {
     // La bonne réponse n'est montrée qu'une fois les petites étapes terminées.
-    const shown = s.answered && !(coachingFor(s, q) && guiding(s)), mine = (v) => s.answered && v === s.draft;
+    const wrong = s.answered && s.adventure === undefined && !check(q, s.draft) && !nearCheck(q, s.draft),
+      shown = s.answered && !(wrong && coachingFor(s, q) && guiding(s)), mine = (v) => s.answered && v === s.draft;
     input = `<div class="choices">${q.options.map((v) => {
       const right = check(q, v) && (shown || (mine(v) && s.answered));
       return button(`${esc(v)}${right ? "<small>✓ La bonne réponse</small>" : mine(v) ? "<small>Ton choix</small>" : ""}`, "answer", `${mine(v) ? "chosen" : ""} ${right ? "good" : ""}`, `data-value="${esc(v)}" ${s.answered ? "disabled" : ""}`);

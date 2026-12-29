@@ -387,7 +387,7 @@ const longDate = (due) =>
     day: "numeric",
     month: "long",
   });
-function dueText(state) {
+export function dueText(state) {
   if (!isDueSoon(state)) return "";
   const n = daysLeft(state.poem.due);
   return n === 0
@@ -396,7 +396,7 @@ function dueText(state) {
       ? "C’est pour demain !"
       : `Pour le ${longDate(state.poem.due)} : encore ${n} jours.`;
 }
-const heardStar = (state) => (wasHeard(state) ? '<p class="poem-heard"><span aria-hidden="true">⭐</span> Tu l’as récitée à un adulte.</p>' : "");
+export const heardStar = (state) => (wasHeard(state) ? '<p class="poem-heard"><span aria-hidden="true">⭐</span> Tu l’as récitée à un adulte.</p>' : "");
 export function poemTeaser(state) {
   const p = poemOf(state);
   return `<section class="words-banner poem-banner"><span aria-hidden="true">🪶</span><div><p class="eyebrow">MA POÉSIE</p><h2>${esc(p.title)}</h2><p>${dueText(state) || "Trois jeux pour l’apprendre par cœur."}</p>${heardStar(state)}</div>${b("Apprendre ma poésie →", "open")}</section>`;

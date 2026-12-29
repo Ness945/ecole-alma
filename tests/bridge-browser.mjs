@@ -1,4 +1,4 @@
-import { door } from "./doors.mjs";
+import { door, nextOne } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -102,7 +102,7 @@ try {
         ),
       );
       if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
-      await page.locator('[data-action="next"]').click();
+      await nextOne(page);
     }
     assert.equal(
       await page.evaluate(
