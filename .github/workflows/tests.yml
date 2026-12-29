@@ -42,7 +42,7 @@ jobs:
       - name: Parcours navigateur
         run: |
           export PLAYWRIGHT_EXECUTABLE="$(node -e "console.log(require(process.env.PW_MODULE).chromium.executablePath())")"
-          for f in browser bridge-browser rpg-browser content-browser market-browser discovery-browser pages-browser story-browser room-browser tablet-browser extras-browser castle-browser followup-browser sync-browser words-browser explain-browser evaluation-browser progression-browser village-browser poetry-browser play-browser notebook-browser imposed-browser learning-browser word-workshop-browser sync-results-browser posed-browser problem-stories-browser reading-tales-browser worksheet-browser dictation-browser resilience-browser; do
+          for f in browser bridge-browser rpg-browser content-browser market-browser discovery-browser pages-browser story-browser room-browser tablet-browser extras-browser castle-browser followup-browser sync-browser words-browser explain-browser evaluation-browser progression-browser village-browser poetry-browser play-browser notebook-browser imposed-browser learning-browser word-workshop-browser sync-results-browser posed-browser problem-stories-browser reading-tales-browser worksheet-browser dictation-browser resilience-browser pal-browser demo-browser; do
             echo "== tests/$f.mjs"
             node "tests/$f.mjs" "$PW_MODULE"
           done

@@ -41,7 +41,7 @@ async function run([width, height]) {
     await hit("start", `[data-level="${level}"]`);
     await page.locator(".posed-page").waitFor();
   };
-  await page.goto(process.argv[3] || "http://localhost:4181/");
+  await page.goto(process.argv[3] || "http://localhost:4173/");
   await door(page, "missions");
   await act("open", '[data-id="posed"]').scrollIntoViewIfNeeded();
   await shot("0-carte");
