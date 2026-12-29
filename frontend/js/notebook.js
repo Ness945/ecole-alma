@@ -87,7 +87,7 @@ export function homeworkList(state) {
   return (state.homework?.items ?? [])
     .map((i) => {
       const tries = state.history.filter((e) => e.skill === i.skill && e.at >= i.at),
-        good = tries.filter(solo).length;
+        good = new Set(tries.filter(solo).map((e) => e.fingerprint || e.at)).size; // refaire le même exemple ne compte qu'une fois
       return { ...i, tries: tries.length, good, done: good >= HOMEWORK_GOAL };
     })
     .sort((a, b) => a.done - b.done || (a.due || "9").localeCompare(b.due || "9"));
@@ -125,7 +125,7 @@ export function notebookCard(state) {
 export function notebookView(state) {
   const { pages, repaired, checks, kept } = notebook(state);
   const review = checks.length
-    ? `<h2>T’en souviens-tu encore ?</h2><div class="notebook-pages">${checks.map((id) => `<article class="panel"><h2><span aria-hidden="true">${skillOf(id).icon}</span> ${skillOf(id).name}</h2><p>Page réparée il y a quelques jours. Une réussite sans aide, et tu gagnes ton étoile de mémoire.</p><div class="row">${b("Je vérifie", "notebook-start", `data-id="${id}"`, "primary")}</div></article>`).join("")}</div>`
+    ? `<h2>T’en souviens-tu encore ?</h2><div class="notebook-pages">${checks.map((id) => `<article class="panel"><h2><span aria-hidden="true">${skillOf(id).icon}</span> ${skillOf(id).name}</h2><p>Tu as réparé cette page il y a quelques jours. Elle revient aujourd’hui pour voir si tu t’en souviens encore : une réussite sans aide, et tu gagnes ton étoile de mémoire.</p><div class="row">${b("Je vérifie", "notebook-start", `data-id="${id}"`, "primary")}</div></article>`).join("")}</div>`
     : "";
   const memory = kept.length ? `<p class="sub">🌟 ${kept.length} notion${kept.length > 1 ? "s" : ""} dont tu te souviens plusieurs jours après : ${kept.map((id) => skillOf(id).name).join(", ")}.</p>` : "";
   if (!pages.length && !checks.length)
@@ -134,13 +134,13 @@ export function notebookView(state) {
   return `<p>Se tromper aide à apprendre. Choisis une page et répare-la avec deux réussites sans aide.</p>${pages.length > 1 ? `<p>${b("Réparer plusieurs pages", "notebook-all", "", "primary")}</p>` : ""}<div class="notebook-pages">${pages
     .map((p) => {
       const s = skillOf(p.skill), m = p.mistakes.at(-1);
-      return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
+      return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}<p class="sub">Cette page est là parce que ${p.count > 1 ? `tu t’es trompée ${p.count} fois sur cette notion` : "cette notion t’a posé un problème"}. ${p.good.length ? "Encore une réussite et elle est réparée." : "Deux réussites sur des exemples différents et elle est réparée."}</p>${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
     })
     .join("")}</div>${review}${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}${memory}`;
 }
 export function homeworkParentPanel(state) {
   const list = homeworkList(state), chosen = new Set(list.map((h) => h.skill)), locked = state.session && state.session.index < state.session.queue.length;
-  return `<section class="panel homework-parent"><p class="eyebrow">Mode devoirs</p><h2>La leçon à réviser</h2><p>Choisissez la leçon vue en classe. Elle apparaît en haut de « J’apprends » avec la leçon et un entraînement. Un devoir est prêt après ${HOMEWORK_GOAL} réussites sans aide.</p><form id="homework-form"><label>Leçon <select name="skill"><option value="">Choisir…</option>${[...new Set(skills.map((s) => s.subject))]
+  return `<section class="panel homework-parent"><p class="eyebrow">Mode devoirs</p><h2>La leçon à réviser</h2><p>Choisissez la leçon vue en classe. Elle apparaît en haut de « J’apprends » avec la leçon et un entraînement. Un devoir est prêt après ${HOMEWORK_GOAL} réussites sans aide, sur des exemples différents.</p><form id="homework-form"><label>Leçon <select name="skill"><option value="">Choisir…</option>${[...new Set(skills.map((s) => s.subject))]
     .map((sub) => `<optgroup label="${esc(sub)}">${skills.filter((s) => s.subject === sub && !chosen.has(s.id)).map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</optgroup>`)
     .join("")}</select></label><label>Pour le (facultatif) <input type="date" name="due"></label><button class="primary">Ajouter ce devoir</button></form>${
     list.length

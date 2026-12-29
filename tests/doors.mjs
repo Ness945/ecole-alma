@@ -19,6 +19,12 @@ export async function nextOne(page) {
   await explained(page);
   await page.locator('[data-action="next"]').first().click();
 }
+// Un objet se trouve dans son rayon, replié tant qu'on ne l'ouvre pas.
+export async function pick(page, id) {
+  const item = page.locator(`[data-action="rpg-preview"][data-id="${id}"]`);
+  if (!(await item.isVisible())) await page.locator(`.shop-group:has([data-id="${id}"]) > summary`).click();
+  await item.click();
+}
 // Une leçon se trouve dans la page de sa matière.
 export async function openLesson(page, id, subject = "Mathématiques") {
   await door(page, "missions");

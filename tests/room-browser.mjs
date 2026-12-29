@@ -1,5 +1,5 @@
 // Chambre : ouverture, achat, équipement, aperçu, retrait, vidage, formats, hors ligne.
-import { door } from "./doors.mjs";
+import { door, pick } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -40,7 +40,7 @@ try {
   assert.ok((await page.locator(".shop-group").count()) >= 11);
   assert.ok((await page.locator(".shop-tile").count()) >= 40);
   await noOverflow("Chambre");
-  await page.locator('[data-action="rpg-preview"][data-id="bed-princess"]').click();
+  await pick(page, "bed-princess");
   assert.equal((await state()).rpg.room?.bed ?? null, null, "aperçu sans effet sur la sauvegarde");
   await page.getByRole("button", { name: /Acheter/ }).click();
   await page.getByRole("button", { name: "✓ Équiper" }).click();
@@ -48,14 +48,14 @@ try {
   assert.equal(s.rpg.room.bed, "bed-princess");
   assert.equal(s.rpg.coins, 155);
   for (const id of ["wall-stars", "rug-rainbow", "toy-teddy", "plant-cactus"]) {
-    await page.locator(`[data-action="rpg-preview"][data-id="${id}"]`).click();
+    await pick(page, id);
     await page.getByRole("button", { name: /Acheter/ }).click();
     await page.getByRole("button", { name: "✓ Équiper" }).click();
   }
   s = await state();
   assert.equal(s.rpg.room.wall, "wall-stars");
   assert.equal(s.rpg.room.toy, "toy-teddy");
-  await page.locator('[data-action="rpg-preview"][data-id="bed-princess"]').click();
+  await pick(page, "bed-princess");
   await page.getByRole("button", { name: "Retirer cet objet" }).click();
   assert.equal((await state()).rpg.room.bed, null);
   await page.reload();

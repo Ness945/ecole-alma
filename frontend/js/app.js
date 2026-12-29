@@ -946,20 +946,21 @@ function legacyOutfits() {
       .join("")}</div>`,
   );
 }
+const openShelf = {};
 function castle() {
   return page(
     "Mon château",
-    customizationView(state, "castle", previewItem, { time: castleTime }) +
+    customizationView(state, "castle", previewItem, { time: castleTime, shelf: openShelf.castle }) +
       `<p>${button("Entrer dans les pièces du château", "rooms", "secondary")}</p>`,
   );
 }
 function room() {
-  return page("Ma chambre", customizationView(state, "room", previewItem));
+  return page("Ma chambre", customizationView(state, "room", previewItem, { shelf: openShelf.room }));
 }
 function avatar() {
   return page(
     "Ma princesse",
-    customizationView(state, "avatar", previewItem) +
+    customizationView(state, "avatar", previewItem, { shelf: openShelf.avatar }) +
       `<p>${button("Mes compagnons et cadeaux de mission", "legacy-outfits", "secondary")}</p>`,
   );
 }
@@ -1764,6 +1765,9 @@ app.addEventListener("click", (e) => {
   }
   if (a === "rpg-preview") {
     previewItem = b.dataset.id;
+    const piece = shop.find((i) => i.id === previewItem);
+    if (piece) openShelf[piece.kind] = piece.slot;
+    else openShelf.avatar = "pet";
     render();
     document.querySelector(".studio")?.scrollIntoView({ block: "start" });
     return;

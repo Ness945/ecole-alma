@@ -1137,13 +1137,27 @@ body {
   background: #eee1f4;
 }
 .shop-group {
-  margin: 0 0 26px;
+  margin: 0 0 10px;
+  border: 1px solid #e3d8ec;
+  border-radius: 16px;
+  background: #fffdf9;
+  padding: 0 14px;
 }
-.shop-group > h3 {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: #6f6580;
-  letter-spacing: 0.02em;
+.shop-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  cursor: pointer;
+  font-weight: 700;
+  color: #554a68;
+}
+.shop-group > summary small {
+  font-weight: 400;
+}
+.shop-group > .shop-grid {
+  margin-bottom: 14px;
 }
 .shop-item-art .item-art {
   width: 100%;

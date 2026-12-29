@@ -1,4 +1,4 @@
-import { door, nextOne, openLesson } from "./doors.mjs";
+import { door, nextOne, openLesson, pick } from "./doors.mjs";
 // Grand Livre, choix libre de la mission, jardin extensible, compagnons : parcours réel
 // dans un profil de navigateur isolé (jamais celui de l'utilisateur).
 import { createRequire } from "node:module";
@@ -158,7 +158,7 @@ try {
   await home();
   await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"]').click();
-  await page.locator('[data-action="rpg-preview"][data-id="owl"]').click();
+  await pick(page, "owl");
   await page.getByRole("button", { name: /Adopter/ }).click();
   s = await state();
   assert.equal(s.pet, "owl");
@@ -168,7 +168,7 @@ try {
   assert.ok(await page.locator(".hero-girl .girl-avatar").count());
   await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
-  await page.locator('[data-action="rpg-preview"][data-id="sky-rainbow"]').click();
+  await pick(page, "sky-rainbow");
   await page.getByRole("button", { name: /Acheter/ }).click();
   await page.getByRole("button", { name: "✓ Équiper" }).click();
   assert.equal((await state()).rpg.castle.sky, "sky-rainbow");

@@ -1,5 +1,5 @@
 // Château animé et personnalisable : moments de la journée, achats, aperçu, animations coupées, formats, hors ligne.
-import { door } from "./doors.mjs";
+import { door, pick } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -27,7 +27,7 @@ const seed = (motion) =>
     localStorage.setItem("academie.save.v2", JSON.stringify(s));
   }, motion);
 const buy = async (id) => {
-  await page.locator(`[data-action="rpg-preview"][data-id="${id}"]`).click();
+  await pick(page, id);
   await page.getByRole("button", { name: /Acheter/ }).click();
   await page.getByRole("button", { name: "✓ Équiper" }).click();
 };
@@ -60,7 +60,7 @@ try {
     assert.ok(await page.locator(`.castle-stage .castle3d.ready[data-phase="${t}"]`).count(), "3D " + t);
   }
   // Aperçu libre puis achats
-  await page.locator('[data-action="rpg-preview"][data-id="walls-rose"]').click();
+  await pick(page, "walls-rose");
   assert.equal((await state()).rpg.castle.walls ?? null, null, "aperçu sans effet");
   for (const id of ["walls-rose", "towers-onion", "door-gold", "flags-stars", "creature-dragon", "weather-snow", "lights-torches", "moat-water", "path-gold"]) await buy(id);
   const s = await state();

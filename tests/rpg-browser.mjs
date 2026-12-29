@@ -1,4 +1,4 @@
-import { door, openLesson } from "./doors.mjs";
+import { door, openLesson, pick } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -120,9 +120,7 @@ try {
   await home();
   await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"]').click();
-  await page
-    .locator('[data-action="rpg-preview"][data-id="head-crown"]')
-    .click();
+  await pick(page, "head-crown");
   assert.equal((await state()).rpg.coins, 100);
   assert.equal((await state()).rpg.equipped.head, null);
   await page.locator('[data-action="rpg-buy"]').click();
@@ -140,7 +138,7 @@ try {
   await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="castle"]').click();
   for (const id of ["roof-rose", "castle-fountain", "castle-flags"]) {
-    await page.locator(`[data-action="rpg-preview"][data-id="${id}"]`).click();
+    await pick(page, id);
     await page.locator('[data-action="rpg-buy"]').click();
     await page.getByRole("button", { name: "✓ Équiper", exact: true }).click();
   }
@@ -151,9 +149,7 @@ try {
     fullPage: true,
     animations: "disabled",
   });
-  await page
-    .locator('[data-action="rpg-preview"][data-id="castle-garden"]')
-    .click();
+  await pick(page, "castle-garden");
   assert.equal(
     await page.locator('[data-action="rpg-buy"]').isDisabled(),
     true,
