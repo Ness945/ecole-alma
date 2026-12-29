@@ -77,7 +77,7 @@ test("opérations : au moins une juste et une fausse, résultats exacts, image d
   }));
 });
 test("langue : accords, élisions, pronoms, typographie", () => {
-  const FEM = ["Zoé", "Inès", "Jade", "Lina", "Élise", "Rose"], MASC = ["Tom", "Hugo", "Malo", "Sami", "Arthur", "Nino"];
+  const FEM = ["Zoé", "Inès", "Jade", "Lina", "Élise", "Clara"], MASC = ["Tom", "Hugo", "Malo", "Sami", "Arthur", "Nino"];
   each((x, id, seed) => {
     const lines = [...x.t, x.q, x.say(x.answer), x.say(1), ...x.goals, ...(x.plans || []), ...x.s.flatMap((s) => s.l), x.trap || ""], all = lines.join(" \n "), where = `${id}/${seed} ${all}`;
     assert.ok(!/undefined|NaN|\[object|\$\{|'| {2}\S|\.\./.test(all.replace(/ \n /g, "\n")), where);

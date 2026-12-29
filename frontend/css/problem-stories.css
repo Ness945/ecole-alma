@@ -77,6 +77,7 @@
 }
 .ps-ops { grid-template-columns: 1fr 1fr; margin-top: 14px; }
 #app .ps-ops button { text-align: center; }
+.ps-ops button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 #app .ps-ops .sum { font-size: 1.35rem; }
 .ps-cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; }
 #app .ps-cards button {
@@ -138,7 +139,8 @@
 .ps-units { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0 0; }
 #app .ps-units button { min-height: 52px; padding: 8px 16px; border: 2px solid #cdbfe6; background: #fffdf6; color: var(--ink); }
 #app .ps-units .on { background: #5a3f94; color: #fff; border-color: #3b2a5c; }
-.ps-line { margin: 10px 0 0; text-align: center; font-size: 1.15rem; }
+.ps-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; margin: 12px 0 0; font-size: 1.15rem; }
+.ps-line p { margin: 0; }
 .ps-form label { display: block; margin: 0 0 8px; font-weight: 700; }
 .ps-form div { display: flex; gap: 10px; }
 .ps-form input {
@@ -153,7 +155,11 @@
   color: var(--ink);
 }
 .ps-tools { margin-top: 14px; }
-@media (max-width: 760px) {
+@media (max-width: 1300px) {
+  .ps-trail.long li:not(.now) small { display: none; }
+  .ps-trail.long .now { flex: 2.2; }
+}
+@media (max-width: 900px) {
   .ps-menu .ps-levels { grid-template-columns: 1fr 1fr; }
   .ps-grid { grid-template-columns: 1fr; gap: 12px; }
   .ps-grid .panel { padding: 14px; }
@@ -162,7 +168,28 @@
 @media (max-width: 650px) {
   .ps-trail li:not(.now) small { display: none; }
   .ps-trail .now { flex: 2.6; }
+  .ps-trail.long { gap: 3px; }
+  .ps-trail.long .now { flex: 1.6; }
+  .ps-trail.long small { display: none; }
   #app .ps-pad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   #app .ps-pad button { min-width: 48px; }
   .ps-ask { font-size: 1.25rem; }
+}
+/* Une seule colonne : l’histoire, plus compacte, reste en haut pendant tout le travail. */
+@media (max-width: 900px) {
+  .ps-story { position: relative; }
+  .ps-text { padding-right: 62px; }
+  .ps-text p { display: inline; line-height: 1.4; }
+  #app .ps-listen { position: absolute; top: 10px; right: 10px; min-width: 52px; min-height: 52px; padding: 0; }
+  .ps-listen span { display: none; }
+  .ps-known { margin-top: 8px; padding-top: 8px; }
+  .ps-known li { margin: 0 0 2px; }
+}
+@media (max-width: 900px) and (min-height: 740px) {
+  .ps-grid .ps-story { position: sticky; top: 6px; z-index: 2; box-shadow: 0 6px 14px #3b2a5c26; }
+  .ps-feedback, .ps-ask { scroll-margin-top: 280px; }
+}
+@media (max-width: 650px) {
+  .ps-text p { font-size: 1.05rem; line-height: 1.35; }
+  .ps-known li { font-size: 0.95rem; line-height: 1.3; }
 }

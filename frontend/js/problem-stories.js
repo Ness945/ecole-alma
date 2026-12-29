@@ -11,7 +11,7 @@ export const LEVELS = [
 ];
 
 /* La langue */
-const NAMES = [["Tom", 0], ["Zoé", 1], ["Hugo", 0], ["Inès", 1], ["Malo", 0], ["Jade", 1], ["Sami", 0], ["Lina", 1], ["Arthur", 0], ["Élise", 1], ["Nino", 0], ["Rose", 1]].map(([n, f]) => ({ n, f: Boolean(f) }));
+const NAMES = [["Tom", 0], ["Zoé", 1], ["Hugo", 0], ["Inès", 1], ["Malo", 0], ["Jade", 1], ["Sami", 0], ["Lina", 1], ["Arthur", 0], ["Élise", 1], ["Nino", 0], ["Clara", 1]].map(([n, f]) => ({ n, f: Boolean(f) }));
 const THINGS = [["billes", 1], ["images", 1], ["autocollants", 0], ["perles", 1], ["cartes", 1], ["coquillages", 0]].map(([m, f]) => ({ m, f: Boolean(f) }));
 const vowel = (w) => /^[aeiouyhéèêœ]/i.test(w) && !/^haricot/i.test(w);
 export const de = (w) => (vowel(w) ? `d’${w}` : `de ${w}`);
@@ -378,7 +378,7 @@ function checkSchema(g, x) {
   const labels = slotLabels(s), stranger = got.find((v) => v !== "?" && !want.includes(v));
   say(g, stranger !== undefined ? `Regarde le nombre ${stranger}. ${x.plan && !p ? "Sert-il tout de suite, ou plus tard ?" : "Est-ce qu’il aide à répondre à la question ?"}`
     : got[s.u] !== "?" ? "Le « ? » va sur ce qu’on cherche. Relis la ligne « On cherche »."
-    : s.k === "c" ? "Qui en a le plus ? Relis l’histoire, puis replace les nombres."
+    : s.k === "c" ? "Quelle est la plus grande quantité ? Relis l’histoire, puis replace les nombres."
     : `Presque ! Relis l’étiquette « ${labels[bad[0]]} », puis replace les nombres.`, "try");
   // Les cartes justes restent en place.
   for (const i of bad) g.placed[i] = -1;
@@ -510,7 +510,7 @@ function hint(g, x) {
     return say(g, `Ce n’est pas « ${no} ». Il reste deux idées.`, "tip"), {};
   }
   if (st === "schema") {
-    if (first) return say(g, s.k === "c" ? "Demande-toi d’abord : qui en a le plus ?" : s.k === "g" ? "Cherche d’abord le tout : est-ce que l’histoire donne ce nombre ?" : "Raconte l’histoire. Qu’est-ce qui est le tout ? Quels sont les deux morceaux ?", "tip"), {};
+    if (first) return say(g, s.k === "c" ? "Demande-toi d’abord : quelle est la plus grande quantité ?" : s.k === "g" ? "Cherche d’abord le tout : est-ce que l’histoire donne ce nombre ?" : "Raconte l’histoire. Qu’est-ce qui est le tout ? Quels sont les deux morceaux ?", "tip"), {};
     const q = x.cards[p].length - 1;
     g.placed = g.placed.map((c, i) => (i === s.u ? q : c === q ? -1 : c));
     g.pick = -1;
@@ -616,7 +616,7 @@ function bars(g, x, s, mode) {
   }
   return `<div class="ps-bars ${s.k}" role="group" aria-label="Schéma">${slot(0, "long")}<div class="ps-row" style="grid-template-columns:${share(s.v[1])}fr ${100 - share(s.v[1])}fr">${slot(1)}${slot(2, s.k === "c" ? "gap" : "")}</div></div>`;
 }
-const pad = (g, ok) => `<div class="play-pad ps-pad" role="group" aria-label="Clavier de nombres">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => b(n, "key", `data-key="${n}"`)).join("")}${b("⌫", "key", 'data-key="back" aria-label="Effacer"')}${b(0, "key", 'data-key="0"')}${b("OK", "check", ok ? "" : "disabled", "primary")}</div>`;
+const pad = (g, ok, last) => `<div class="play-pad ps-pad" role="group" aria-label="Clavier de nombres">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => b(n, "key", `data-key="${n}"`)).join("")}${b("⌫", "key", 'data-key="back" aria-label="Effacer"')}${b(0, "key", 'data-key="0"')}${last ? "" : b("OK", "check", ok ? "" : "disabled", "primary")}</div>`;
 function body(g, x) {
   const st = stepName(g), p = part(g), s = x.s[p];
   if (st === "read") return `<p class="ps-tip">Imagine la scène dans ta tête.</p><div class="play-actions">${b("J’ai lu l’histoire →", "read", "", "primary")}</div>`;
@@ -631,25 +631,25 @@ function body(g, x) {
   const sum = `<p class="play-sum">${esc(before)} <b>${esc(g.draft || "?")}</b> ${esc(after)}</p>`;
   if (g.solved) return `${bars(g, x, s, "done")}${sum}`;
   if (g.write && last) return `${bars(g, x, s, "show")}<p class="play-sum">${esc(before)} <b>?</b> ${esc(after)}</p><form class="ps-form" data-act="answer"><label for="ps-text">Écris ta réponse, avec ce que tu comptes.</label><div><input id="ps-text" name="text" autocomplete="off" autocapitalize="off" maxlength="40" required placeholder="Exemple : 3 chats"/><button class="primary">OK</button></div></form>${b("Utiliser les boutons", "write", "", "quiet")}`;
-  return `${bars(g, x, s, "show")}${sum}<div class="ps-answer">${pad(g, canCheck(g, x))}${last ? `<div class="ps-units" role="group" aria-label="Ce que tu comptes">${x.choices.map((u, i) => b(esc(u), "unit", `data-i="${i}" aria-pressed="${g.unit === i}"`, g.unit === i ? "on" : "")).join("")}</div><p class="ps-line">Ma réponse : <b>${esc(g.draft || "…")} ${esc(unit)}</b></p>` : ""}</div>${last ? b("⌨️ Écrire au clavier", "write", "", "quiet") : ""}`;
+  return `${bars(g, x, s, "show")}${sum}<div class="ps-answer">${pad(g, canCheck(g, x), last)}${last ? `<div class="ps-units" role="group" aria-label="Ce que tu comptes">${x.choices.map((u, i) => b(esc(u), "unit", `data-i="${i}" aria-pressed="${g.unit === i}"`, g.unit === i ? "on" : "")).join("")}</div><div class="ps-line"><p>Ma réponse : <b>${esc(g.draft || "…")} ${esc(unit)}</b></p>${b("Je réponds", "check", canCheck(g, x) ? "" : "disabled", "primary")}</div>` : ""}</div>${last ? b("⌨️ Écrire au clavier", "write", "", "quiet") : ""}`;
 }
 // Ce qu'on a déjà trouvé, en quelques lignes, toujours sous l'histoire.
 function known(g, x) {
   const st = stepsOf(x), lines = [], done = (name) => g.step > st.indexOf(name);
   if (done("goal")) lines.push(`On cherche : <b>${esc(x.goal)}</b>.`);
-  if (x.plan && done("plan")) lines.push(`D’abord : <b>${esc(x.plan[0])}</b>.`);
-  if (g.step > 5) lines.push(`1er calcul : <b>${esc(written(x.ops[0][g.ops[0]]))}</b>.`);
+  if (x.plan && done("plan") && g.step < 6) lines.push(`D’abord : <b>${esc(x.plan[0])}</b>.`);
+  if (g.step > 5) lines.push(`On a trouvé : <b>${esc(x.plan[0])}, ${answerOf(x.s[0])}</b>.`);
   return lines.length ? `<ul class="ps-known" aria-label="Déjà trouvé">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : "";
 }
 function trail(g, x) {
   const st = stepsOf(x);
-  return `<ol class="ps-trail" aria-label="Les étapes">${st.map((id, i) => `<li class="${i < g.step || g.solved ? "done" : i === g.step ? "now" : ""}" ${i === g.step ? 'aria-current="step"' : ""}><span aria-hidden="true">${i < g.step || g.solved ? "✓" : TITLES[id][0]}</span><small>${TITLES[id][1]}</small></li>`).join("")}</ol>`;
+  return `<ol class="ps-trail ${x.plan ? "long" : ""}" aria-label="Les étapes">${st.map((id, i) => `<li class="${i < g.step || g.solved ? "done" : i === g.step ? "now" : ""}" ${i === g.step ? 'aria-current="step"' : ""}><span aria-hidden="true">${i < g.step || g.solved ? "✓" : TITLES[id][0]}</span><small>${TITLES[id][1]}</small></li>`).join("")}</ol>`;
 }
 export function viewStory(g) {
   const x = current(g), st = stepName(g), left = 2 - g.hints;
   const help = st === "read" || g.solved ? "" : b(left > 0 ? `💡 Un indice` : g.wrong ? "💡 Montre-moi" : "💡 Un indice", "hint", `aria-label="${left > 0 ? `Un indice, encore ${left}` : "Montre-moi cette étape"}"`);
   const icon = { good: "✓", try: "↻", tip: "💡" }[g.tone] || "";
-  return tidy(`<section class="ps-page"><p class="eyebrow">${LEVELS[g.level][0]} · histoire ${g.round + 1} sur ${ROUNDS}</p>${trail(g, x)}<div class="ps-grid"><div class="panel ps-story"><div class="ps-text">${x.t.map((t) => `<p>${esc(t)}</p>`).join("")}<p class="ps-q">${esc(x.q)}</p></div>${b("🔊 Écouter l’histoire", "listen")}${known(g, x)}</div><div class="panel ps-step"><h2 class="ps-ask" tabindex="-1">${esc(g.solved ? "Ta réponse" : askOf(g, x))}</h2><p class="play-feedback act-feedback ps-feedback ${g.tone}" role="status">${g.feedback ? `<span aria-hidden="true">${icon}</span> ${esc(g.feedback)}` : ""}</p>${body(g, x)}<div class="play-actions ps-tools">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "Histoire suivante →", "next", "", "primary ps-next") : `${help}${st === "read" ? "" : b("🔊 Lire l’étape", "hear")}`}</div></div></div></section>`);
+  return tidy(`<section class="ps-page"><p class="eyebrow">${LEVELS[g.level][0]} · histoire ${g.round + 1} sur ${ROUNDS}</p>${trail(g, x)}<div class="ps-grid"><div class="panel ps-story"><div class="ps-text">${x.t.map((t) => `<p>${esc(t)}</p>`).join(" ")} <p class="ps-q">${esc(x.q)}</p></div>${b(`🔊<span> Écouter l’histoire</span>`, "listen", 'aria-label="Écouter l’histoire"', "ps-listen")}${known(g, x)}</div><div class="panel ps-step"><h2 class="ps-ask" tabindex="-1">${esc(g.solved ? "Ta réponse" : askOf(g, x))}</h2><p class="play-feedback act-feedback ps-feedback ${g.tone}" role="status">${g.feedback ? `<span aria-hidden="true">${icon}</span> ${esc(g.feedback)}` : ""}</p>${body(g, x)}<div class="play-actions ps-tools">${g.solved ? b(g.round === ROUNDS - 1 ? "Terminer" : "Histoire suivante →", "next", "", "primary ps-next") : `${help}${st === "read" ? "" : b("🔊 Lire l’étape", "hear")}`}</div></div></div></section>`);
 }
 const spoken = (t) => t.replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ \+ /g, " plus ").replace(/ = /g, " égale ").replace(/…/g, "combien").replace(/« \? »/g, "point d’interrogation");
 function aloud(g) {

@@ -2,6 +2,7 @@ import { door } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
+import { fresh } from "../frontend/js/core.js";
 import { current, stepName, newStories } from "../frontend/js/problem-stories.js";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const shots = process.env.SHOTS;
@@ -55,8 +56,14 @@ async function run([width, height], large = false) {
     assert.fail("histoire sans fin");
   };
   await page.goto(process.argv[3] || "http://localhost:4173/");
-  if (large) await page.evaluate(() => document.body.classList.add("text-large"));
+  if (large) {
+    const big = fresh();
+    big.settings.textSize = "large";
+    await page.evaluate((v) => localStorage.setItem("academie.save.v2", v), JSON.stringify(big));
+    await page.reload();
+  }
   await door(page, "missions");
+  assert.equal(await page.evaluate(() => document.body.classList.contains("text-large")), large);
   await act("open", '[data-id="problem-stories"]').scrollIntoViewIfNeeded();
   await shot("carte");
   await act("open", '[data-id="problem-stories"]').tap();
@@ -81,13 +88,14 @@ async function run([width, height], large = false) {
   assert.deepEqual(s.history.slice(-3).map((e) => [e.skill, e.correct, e.assisted]), Array(3).fill(["problem", true, false]));
   assert.equal(s.activity, undefined);
   // Autres niveaux : des erreurs, des indices, la réponse écrite. Le hasard est fixé dans la page.
-  for (const [level, seed] of [[1, 5], [2, 8], [2, 21], [3, 4]]) {
+  for (const [level, first] of [[1, "deplus"], [2, "macarons"], [2, "cantine"], [3, "noisettes"]]) {
+    const seed = Array.from({ length: 900 }, (_, i) => i).find((i) => newStories(level, i).list[0] === first);
     await act("menu").tap();
     await page.evaluate((v) => { Math.random = () => v / 4294967296; }, seed);
     await act("start", `[data-level="${level}"]`).tap();
     const g0 = await game();
     assert.equal(g0.seed, newStories(level, seed).seed);
-    const before = (await state()).history.length, id = `${level + 1}-${seed}`;
+    const before = (await state()).history.length, id = first;
     let tried = false;
     await solve(async (st, p) => {
       const g = await game(), x = current(g);
