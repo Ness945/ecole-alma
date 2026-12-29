@@ -4,8 +4,8 @@ import { fresh, validate } from "../frontend/js/core.js";
 import { mergeStates } from "../frontend/js/sync.js";
 import {
   defaultPoem, daysLeft, hasPoem, hiddenWords, isDueSoon, logPoem, newPoemGame, nextRound,
-  placeOption, poemHint, poemMenu, poemOf, poemParentPanel, poemView, removePoem, revealWord,
-  savePoem, splitWord, stanzas, touchSlot, versesOf,
+  hearPoem, placeOption, poemHint, poemMenu, poemOf, poemParentPanel, poemView, removePoem, revealWord,
+  savePoem, splitWord, stanzas, touchSlot, versesOf, wasHeard,
 } from "../frontend/js/poetry.js";
 
 const seeded = (n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
@@ -136,4 +136,67 @@ test("les strophes du parent sont respectées", () => {
   const s = fresh();
   savePoem(s, { title: "T", text: "un\ndeux\ntrois\n\nquatre\ncinq\nsix", due: "" });
   assert.deepEqual(newPoemGame(s, "order").rounds.map((r) => r.answers), [["un", "deux", "trois"], ["quatre", "cinq", "six"]]);
+});
+
+test("vers identiques ou presque : interchangeables, avec ou sans aide", () => {
+  const s = fresh();
+  savePoem(s, { title: "Ronde", text: "Tourne, la ronde !\nLe hibou rit.\nTourne la ronde…\nLe renard suit.", due: "" });
+  const g = newPoemGame(s, "order", seeded(5)), r = g.rounds[0], at = (t) => r.options.indexOf(t);
+  for (const t of ["Tourne la ronde…", "Le hibou rit.", "Tourne, la ronde !", "Le renard suit."]) placeOption(g, at(t));
+  assert.ok(g.solved); assert.equal(g.errors, 0);
+  savePoem(s, { title: "R", text: "Hop !\nHop…", due: "" });
+  assert.equal(newPoemGame(s, "order"), null, "rien à remettre en ordre");
+});
+test("aide sur la dernière place : un plateau plein et faux est rendu, et c'est dit", () => {
+  const g = newPoemGame(fresh(), "order", seeded(3)), r = g.rounds[0], right = r.answers.map((a) => r.options.indexOf(a));
+  // Les places 2 et 3 échangées, la première vide : l'aide remplit la dernière case libre.
+  for (const [slot, piece] of [[1, 2], [2, 1], [3, 3]]) { touchSlot(g, slot); placeOption(g, right[piece]); }
+  poemHint(g);
+  assert.deepEqual(g.placed, [right[0], null, null, right[3]], "les morceaux mal placés reviennent");
+  assert.match(g.feedback, /Replace ceux qui sont revenus/); assert.equal(g.errors, 0);
+  placeOption(g, right[1]); placeOption(g, right[2]); assert.ok(g.solved && g.helped);
+  for (const text of poems) for (const kind of ["order", "words"]) for (let n = 1; n < 60; n++) {
+    const s = fresh(), rng = seeded(n); savePoem(s, { title: "T", text, due: "" });
+    const p = newPoemGame(s, kind, rng); if (!p) continue;
+    for (let i = 0; i < 400 && !p.solved; i++) {
+      const act = rng();
+      if (act < 0.25) poemHint(p); else if (act < 0.4) touchSlot(p, Math.floor(rng() * p.placed.length)); else placeOption(p, Math.floor(rng() * p.placed.length));
+      assert.ok(p.solved || p.placed.includes(null)); assert.ok(p.solved || p.feedback !== "Bravo, tout est à sa place !");
+    }
+    assert.ok(p.solved);
+  }
+});
+test("poèmes très longs, strophes irrégulières, texte changé sous le même titre", () => {
+  const s = fresh(), long = Array.from({ length: 90 }, (_, i) => `Un pas de plus vers le pré ${i},`).map((v, i) => v + (i % 7 === 3 || i % 11 === 5 ? "\n" : "")).join("\n");
+  assert.equal(savePoem(s, { title: "Ma poésie", text: long, due: "" }, 1), "");
+  const all = stanzas(s.poem).flat(); assert.equal(all.length, 90); assert.deepEqual(all, versesOf(s.poem));
+  const seen = new Set(), n = stanzas(s.poem).length;
+  for (let i = 0; i < Math.ceil(n / 4); i++) { const g = newPoemGame(s, "order"); g.rounds.forEach((r) => r.answers.forEach((v) => seen.add(v))); logPoem(s, g, 10 + i); }
+  assert.equal(seen.size, 90);
+  assert.equal(newPoemGame(s, "order").from, 0, "puis on reprend au début");
+  logPoem(s, newPoemGame(s, "order"), 50); assert.equal(newPoemGame(s, "order").from, 4);
+  // Carnet plein : la reprise avance encore.
+  for (let i = 0; i < 70; i++) logPoem(s, { ...newPoemGame(s, "show") }, 60 + i);
+  for (let i = 0; i < 5; i++) logPoem(s, newPoemGame(s, "order"), 200 + i);
+  assert.equal(newPoemGame(s, "order").from, 20);
+  savePoem(s, { title: "Ma poésie", text: lines(23), due: "" }, 300);
+  assert.equal(newPoemGame(s, "order").from, 0, "nouveau texte : au début");
+  validate(structuredClone(s));
+});
+test("« Je l'ai entendue réciter » : un constat daté, sans gain ni maîtrise, réuni entre appareils", () => {
+  const s = fresh(), before = structuredClone(s), day = 864e5;
+  hearPoem(s, false, 10 * day);
+  assert.equal(hasPoem(s), false); assert.equal(poemOf(s), defaultPoem); assert.ok(wasHeard(s));
+  hearPoem(s, true, 10 * day + 1000);
+  assert.deepEqual(s.poem.heard.map((h) => h.alone), [true], "le même jour, le dernier choix remplace");
+  for (const k of ["stars", "seeds", "completed", "skills", "history", "rpg"]) assert.deepEqual(s[k], before[k]);
+  assert.match(poemMenu(s), /Tu l’as récitée à un adulte/); assert.match(poemParentPanel(s), /Le petit nuage, toute seule/);
+  savePoem(s, { title: "Hiver", text: "Il neige\nIl vente", due: "" }, 20 * day);
+  assert.equal(s.poem.heard.length, 1); assert.equal(wasHeard(s), false);
+  hearPoem(s, false, 21 * day); savePoem(s, { title: "Hiver", text: "Il neige,\nIl vente !", due: "" }, 22 * day);
+  assert.ok(wasHeard(s), "corriger la ponctuation garde l'étoile");
+  const o = fresh(); hearPoem(o, true, 23 * day);
+  for (const m of [mergeStates(s, o), mergeStates(o, s)]) { assert.equal(m.poem.title, "Hiver"); assert.equal(m.poem.heard.length, 3); validate(m); }
+  removePoem(s, 30 * day); assert.equal(s.poem.heard.length, 2); validate(structuredClone(s));
+  assert.throws(() => validate({ ...structuredClone(s), poem: { ...s.poem, heard: [{ title: "x", at: 1 }] } }));
 });
