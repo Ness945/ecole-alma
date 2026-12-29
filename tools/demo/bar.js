@@ -34,7 +34,7 @@ else {
   bar.setAttribute("aria-label", "Démonstration");
   bar.innerHTML = '<b></b><span role="status"></span><button data-days>⏩ Avancer de 3 jours</button><button data-again>Recommencer</button>';
   const style = document.createElement("style");
-  style.textContent = "#demo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;font:600 15px/1.35 system-ui,sans-serif;color:#fff;background:#2b2140}#demo-bar span{flex:1 1 260px;font-weight:400}#demo-bar button{min-height:44px;padding:6px 14px;font:inherit;color:#2b2140;background:#ffe08a;border:0;border-radius:12px;cursor:pointer}#demo-bar button:focus-visible{outline:3px solid #fff}#demo-bar [data-again]{color:#fff;background:#5a4a7d}";
+  style.textContent = "#demo-bar{position:relative;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;font:600 15px/1.35 system-ui,sans-serif;color:#fff;background:#2b2140}#demo-bar span{flex:1 1 260px;font-weight:400}#demo-bar button{min-height:44px;padding:6px 14px;font:inherit;color:#2b2140;background:#ffe08a;border:0;border-radius:12px;cursor:pointer}#demo-bar button:focus-visible{outline:3px solid #fff}#demo-bar [data-again]{color:#fff;background:#5a4a7d}";
   bar.id = "demo-bar";
   document.head.append(style);
   document.body.prepend(bar);

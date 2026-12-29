@@ -255,7 +255,7 @@ test("indice, élimination, réponse montrée ou « Je ne sais pas » : jamais d
     assert.equal(pageOf(s, "sub_borrow").kept, undefined, how);
     assert.equal(pageOf(s, "sub_borrow").at, now, "un nouveau rendez-vous, dans trois jours");
     assert.equal(s.history.length, 2, "une leçon, un essai");
-    assert.equal(act("finish", {}).go, "kingdom");
+    assert.equal(act("finish", {}).go, "world");
     assert.equal(palLesson.rewardId(c), palLesson.rewardId(g));
     // La même question, refaite plus tard, ne prouve rien non plus.
     const [a, b] = c.next.split("-").map(Number);

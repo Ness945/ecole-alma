@@ -141,12 +141,12 @@ function help(g) {
   }
   return {};
 }
-const PLACES = ["kingdom", "pal", "pal-book"];
+const PLACES = ["world", "pal", "pal-book"];
 function act(g, name, data = {}) {
   if (g.finished) return {};
   if (name === "finish" && OVER.includes(g.phase)) {
     g.finished = true;
-    return { go: PLACES.includes(data.to) ? data.to : "kingdom" };
+    return { go: PLACES.includes(data.to) ? data.to : "world" };
   }
   if (name === "try" && g.phase === "learned" && g.mode === "lesson") return step(g, "try", "À ton tour de chercher. Je te regarde sans rien dire.");
   if (OVER.includes(g.phase)) return {};

@@ -7,7 +7,7 @@ L'enfant apprend quelque chose à son compagnon, s'en souvient seule quelques jo
 2. **Le geste** : ouvrir un panier, remplir une boîte, construire une tour, choisir une fin de mot. Au toucher ou au clavier.
 3. **L'explication** : une phrase parmi trois, ou « Je l'explique à un adulte ». L'application note seulement que l'enfant l'a dit ; elle n'a rien entendu.
 4. **Le compagnon reformule** et note la page dans son carnet.
-5. **L'essai**, facultatif : un autre exemple, sans méthode affichée. Un seul geste ramène au royaume.
+5. **L'essai**, facultatif : un autre exemple, sans méthode affichée. Un seul geste ramène chez elle.
 
 Après trois essais au même endroit, Luna montre le geste. Aucune étape ne peut bloquer.
 

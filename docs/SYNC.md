@@ -21,7 +21,7 @@ adresse privée (`192.168.…`, `10.…`, `172.16` à `172.31`, `….local`) apr
 Safari et Firefox peuvent refuser. Une adresse `https://` avec un certificat valide fonctionne partout.
 
 ## Ce qui est transmis
-Toute la sauvegarde `academie.save.v2` : réponses, missions en pause, poésie, devoirs, thèmes imposés, cahier, royaume,
+Toute la sauvegarde `academie.save.v2` : réponses, missions en pause, poésie, devoirs, thèmes imposés, cahier, maison et jardin,
 village, jeux de mots, réglages et code parent. Restent propres à chaque appareil : une manche de mini-jeu en cours et une saisie non enregistrée.
 - Le service ne reçoit qu'un texte chiffré (AES-256-GCM) et un identifiant dérivé du **code famille** (PBKDF2, 200 000 itérations).
 - Le code famille ne part jamais vers le service. Qui le détient peut lire et écrire. Perdu, il rend la sauvegarde du service illisible.

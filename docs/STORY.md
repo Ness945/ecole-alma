@@ -1,4 +1,4 @@
-# Le Grand Livre des Lucioles, jardin et compagnons — version 0.8
+# Le Grand Livre des Lucioles — version 0.8
 
 ## Choisir sa mission
 
@@ -15,24 +15,11 @@
 - **Un chapitre terminé disparaît des listes** : il n'est plus proposé ni dans le livre ni sur l'accueil. Il reste seulement dans « Mon journal » (liste repliée) et dans le compteur. La validation se fait à la fin de la mission (récompense unique, comme le pont) : c'est de la participation, pas une preuve de maîtrise ; la maîtrise reste calculée séparément par notion.
 - Sauvegarde : champ facultatif `session.chapter` (4 à 160), strictement validé avec l'identifiant `story:<n>:<uuid>` et la compétence du chapitre. Les chapitres terminés sont lus dans `completed` ; aucune migration.
 
-## Jardin
-
-- 8 parcelles au départ, puis +4 par agrandissement payé en pièces : 15, 25, 35, 50 (maximum 24). Les tailles valides sont 8, 12, 16, 20, 24.
-- Une plante peut **fleurir** (10 pièces) puis devenir **magique** (20 pièces) : effet visuel, aucun avantage scolaire.
-- 11 **plantes rares** (6 à 30 pièces) s'ajoutent aux 4 plantes à graines : les graines restent rares, les pièces servent enfin.
-- Sauvegarde : `garden` de 8 à 24 cases, `gardenLevels` (facultatif, rempli à 0 pour les anciennes sauvegardes).
-
-## Compagnons
-
-- 5 compagnons à adopter (24 à 32 pièces) dans « Mon aventurière » : lapin, Épine le hérisson, Plume la chouette, Mousse la tortue, Brindille le castor (les personnages du Grand Livre). Le renard et le dragon restent des cadeaux de mission. Le compagnon suit l'aventurière (accueil, dressing) et se promène dans le jardin. Aperçu avant achat, comme les accessoires. Dessins SVG locaux dans `avatar-art.js`.
-
-## Château
-
-- Deux nouveaux emplacements : **Dans le ciel** (arc-en-ciel, montgolfière, aurore des lucioles) et **Autour du château** (moulin, petit village, tente de fête), et deux toits (dorés, émeraude). Prix de 28 à 55 pièces. Les dessins sont dans `castle-art.js` (source unique : l'icône de la boutique est un recadrage du fragment du royaume). `sky` et `ground` sont facultatifs dans la sauvegarde.
+Le jardin extensible et les compagnons à adopter de la 0.8 ont été remplacés par « Chez Alma » : voir [WORLD.md](WORLD.md).
 
 ## Cache hors ligne
 
-`castle-art.js`, `story-data.js`, `story.js` et `story-ui.js` sont dans le cache (`content-v12`). Aucune ressource réseau nouvelle.
+`story-data.js`, `story.js` et `story-ui.js` sont dans le cache (`content-v12`). Aucune ressource réseau nouvelle.
 
 ## Accessoires de l'aventurière (0.8)
 

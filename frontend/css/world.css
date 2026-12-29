@@ -108,3 +108,4 @@ body.in-world{overflow:hidden;background:#5d9a45}
 /* Sur l'accueil, toucher le jardin y entre. */
 .garden-friends .garden-enter,.garden-friends .garden-enter:hover:not(:disabled){position:absolute;inset:0;width:100%;min-height:0;background:none;border-radius:24px}
 .garden-luna{position:relative}
+.in-world .toast{z-index:60}

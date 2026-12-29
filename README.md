@@ -1,6 +1,6 @@
 # L’Académie des Aventuriers
 
-Une première version jouable d’un royaume éducatif pour le CE1. Projet créé de zéro le 18 octobre 2026 : il n’existait ni application ni sauvegarde à migrer.
+Un petit monde éducatif jouable pour le CE1. Projet créé de zéro le 18 octobre 2026 : il n’existait ni application ni sauvegarde à migrer.
 
 ## Lancer sous Windows
 
@@ -12,7 +12,7 @@ Aucune installation npm, aucun compte et aucune clé API nécessaires. Alternati
 
 ## Première visite
 
-L’accueil illustré (0.21) propose quatre portes : **Ma mission du jour** (défis choisis par Luna, ou reprise de la mission en cours), **J’apprends** (leçons, défis, bilans, atelier des mots), **Mon royaume** (château, chambre, princesse, village, jardin, album) et **Mon aventure** (Grand Livre, pont, marché, exploration). L’espace parent s’ouvre avec le bouton « Parents ».
+L’accueil illustré (0.21) propose quatre portes : **Ma mission du jour** (défis choisis par Luna, ou reprise de la mission en cours), **J’apprends** (leçons, défis, bilans, atelier des mots), **Chez moi** (la maison et le jardin où l’on se promène) et **Mon aventure** (village, compagnon, album, observatoire, Grand Livre, pont, marché, exploration). L’espace parent s’ouvre avec le bouton « Parents ».
 
 Depuis **J’apprends**, **Bilan général** propose jusqu’à 20 défis de maths et de français. L’enfant peut faire une pause et reprendre à la même question. Les notions déclarées « Pas encore abordé » dans l’espace parent sont écartées. À la fin, **Ma mission personnalisée** propose six défis adaptés aux résultats. **Ma mission du jour** reprend aussi ces priorités en gardant des révisions.
 
@@ -22,13 +22,15 @@ Les additions, soustractions et problèmes commencent avec les dizaines. Les cin
 
 Choisir **J’apprends**, une matière puis une notion. Luna présente la notion avant les premiers essais. Ou ouvrir **Espace parent** (réponse à la protection anti-clic : 56) et indiquer les notions déjà travaillées en classe. Toutes les notions commencent à « À vérifier » : aucune faiblesse n’est supposée.
 
-Une mission terminée apporte des étoiles de participation, deux graines, dix pièces et un objet inédit tant que des objets restent à découvrir. Dans **Mon jardin**, choisir une plante puis une parcelle. Dans **Mon aventurière**, essayer, acheter et équiper les accessoires avec les pièces gagnées. Dans **Mon château**, personnaliser les toits et les décorations. Une pause ne retire rien.
+Une mission terminée apporte des étoiles de participation, deux graines et dix pièces. Tout se dépense **Chez moi** : toucher le sol pour marcher, passer la porte pour entrer, « Décorer » pour poser un meuble, changer de tenue ou fleurir le jardin. Une pause ne retire rien.
 
 ## Fonctionnalités présentes
 
+**Chez Alma (0.33)** : un petit monde 2D remplace l'ancien château, la chambre, le potager et la carte à embellir. On marche au doigt ou aux flèches, on entre dans la maison, on décore à l'endroit même, on plante, on compose un bouquet, on lance la balle au compagnon. La valeur de tous les anciens objets revient dans le porte-monnaie. [Fonctionnement et images](docs/WORLD.md).
+
 **Espace parent refondu (0.32)** : quatre onglets, Aujourd'hui, École et devoirs, Ses progrès et Réglages. Autant de poésies, de dictées, de lectures et d'exercices que nécessaire, chacun avec son échéance ; un bilan de la semaine qui montre ses preuves. Les anciennes sauvegardes sont reprises sans double. Voir [docs/TASKS.md](docs/TASKS.md).
 
-**Brouillon et carte vivante (0.31)** : sur chaque calcul, une feuille pour poser, dessiner ou manipuler des cubes. Sur l'accueil, six lieux à toucher et à embellir avec les pièces gagnées. [Brouillon](docs/SCRATCH.md), [carte](docs/MAP.md).
+**Brouillon (0.31)** : sur chaque calcul, une feuille pour poser, dessiner ou manipuler des cubes. [Fonctionnement](docs/SCRATCH.md).
 
 **Alma devient maîtresse (0.30)** : le compagnon montre une copie avec une erreur, l'enfant la trouve, fait le geste, explique, puis essaie seule si elle veut. Six leçons (soustraction avec échange, addition avec retenue, dizaines et unités, pluriel, accord de l'adjectif, présent en -er). Trois jours plus tard, un problème neuf sans méthode : réussi seule, le compagnon sait refaire le geste dans son village. Son carnet garde chaque méthode, et l'espace parent explique « Pourquoi Luna propose ça ? ». [Fonctionnement](docs/TEACHING.md). Démonstration à profil inventé : `node tools/essai.mjs demo`.
 
@@ -40,23 +42,19 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 
 **Atelier des mots (0.20)** : 36 exercices de mots à trous, infinitifs et adjectifs qualificatifs, plus 503 petites grilles de mots fléchés avec lettres croisées, indices, reprise et rangement automatique des grilles terminées. Accessible depuis l’accueil et les missions de français. [Fonctionnement](docs/WORD-WORKSHOP.md).
 
-**Nouveau — le château animé (0.11) :** une scène qui vit (jour / soir / nuit, nuages, bannières, fontaine, compagnon qui se promène, créatures, météo) et une cinquantaine d’objets sur 15 emplacements (murs, tours, porte, fenêtres, douves, chemin, lumières…). Voir [le détail](docs/CASTLE.md).
-
-**Nouveau — rappel de Luna, défi du jour, album et bilan parent (0.10) :** notions à revoir au bon moment, un défi par jour sans série, 25 autocollants, cadeau de chambre toutes les 5 missions, plantes dessinées, chambre qui s’endort le soir, réglages parent (longueur de mission, texte plus grand, voix lente) et rappel de sauvegarde. Voir [le détail](docs/EXTRAS.md).
-
-**Nouveau — Ma chambre (0.9) :** une pièce à décorer (48 objets : murs, sol, lit, tapis, fenêtre, lumières, étagères, bureau, jouets, décor, plantes), plusieurs choix par catégorie. Voir [le détail](docs/ROOM.md).
+**Nouveau — rappel de Luna, défi du jour, album et bilan parent (0.10) :** notions à revoir au bon moment, un défi par jour sans série, 25 autocollants, chambre qui s’endort le soir, réglages parent (longueur de mission, texte plus grand, voix lente) et rappel de sauvegarde. Voir [le détail](docs/EXTRAS.md).
 
 **Nouveau — le Grand Livre des Lucioles (0.8) :** une histoire de 160 chapitres en 8 livres (100 en 5 livres à l’origine), chapitres au choix (même pour une notion jamais vue) et masqués une fois terminés, entraînement « encore des défis » après une leçon, jardin extensible jusqu'à 24 parcelles avec plantes à faire fleurir, 5 compagnons à adopter et nouveaux décors de château. Voir [le détail](docs/STORY.md).
 
 **Nouveau — « À la découverte de tes pouvoirs » (0.6, enrichi en 0.7) :** un bilan de départ ludique en quatre petites explorations (nombres et calcul, lecture, mots et phrases, repères et mesures), avec aides, « Je ne sais pas encore » / « Je ne l’ai pas appris », reprise exacte, récompense de participation unique et rapport parent prudent avec recommandations vers les leçons et missions, impression/export et évolution entre deux bilans. Ce n’est pas un diagnostic et il ne modifie pas la maîtrise. Voir [le fonctionnement du bilan](docs/DISCOVERY.md).
 
-**Nouveau — le marché du royaume (0.5) :** une quête en quatre étapes avec lecture de commandes, paniers à remplir, pièces à composer et horloge à régler. Difficulté adaptée aux essais, étal personnalisable, sac à gagner et suivi parent enrichi. Voir [le fonctionnement du marché](docs/MARKET.md).
+**Nouveau — le marché de Rose (0.5) :** une quête en quatre étapes avec lecture de commandes, paniers à remplir, pièces à composer et horloge à régler. Difficulté adaptée aux essais, étal personnalisable, sac à gagner et suivi parent enrichi. Voir [le fonctionnement du marché](docs/MARKET.md).
 
-**Nouveau — un petit RPG :** choix matière/notion, leçons interactives dont la multiplication, aventurière dessinée avec accessoires et château en perspective personnalisable. Les achats utilisent uniquement les pièces gagnées en mission. Voir [les nouveautés et la migration](docs/RPG.md).
+**Leçons interactives (0.4) :** choix de la matière puis de la notion, dont la multiplication par paquets.
 
 **L’aventure du pont :** trois séquences jouables pour manipuler les dizaines, reconnaître les noms et trouver les déterminants. Le pont se reconstruit sur la carte et ouvre une clairière. Les sauvegardes précédentes sont conservées. Voir [le détail de l’aventure](docs/ADVENTURE.md).
 
-- Royaume en perspective et avatar en SVG local, Luna, aventure du pont et quatre pièces accessibles progressivement.
+- Luna, aventure du pont et quatre pièces accessibles progressivement.
 - Missions de 12 défis, mini-missions/découvertes de 5 défis, prolongées au besoin dans une limite de 16 défis ; durée variable, aucun chronomètre imposé.
 - 93 notions avec leçons (mathématiques 33, français 29, questionner le monde 18, anglais 8, vivre ensemble 5), dont : ajout des centaines, comparaisons, compléments, doubles/moitiés, monnaie, heures/demi-heures, formes, verbe, sujet, présent des verbes réguliers en -er, être, avoir, jours/mois et nombres anglais.
 - Compréhension : 24 courts textes ; problèmes : six modèles à valeurs variables ; phrases : 12 exemples. Les nouvelles missions évitent les 20 derniers exemples de la notion lorsque la banque le permet. Voir [le contenu et ses limites](docs/CONTENT.md).
@@ -64,7 +62,7 @@ Une mission terminée apporte des étoiles de participation, deux graines, dix p
 - Consignes vocales, indices, « Je ne sais pas », confiance facultative, corrections expliquées et proposition de pause.
 - Statut scolaire indépendant des preuves ; reconnaissance, manipulation, production, transfert et mémoire séparés.
 - Prérequis, priorité aux rappels anciens, découverte sans mélange précoce et intervalles de révision progressifs.
-- Jardin de 8 parcelles au départ, extensible jusqu’à 24, garde-robe et compagnons simples, boutique en pièces de jeu, sans paiement réel ni mécanique punitive.
+- Maison, jardin et tenues payés uniquement en pièces de jeu, sans paiement réel ni mécanique punitive.
 - Sauvegarde après chaque action, reprise de mission et de saisie, export/import JSON validé.
 - Ressources locales mises en cache par un service worker ; manifest PWA.
 

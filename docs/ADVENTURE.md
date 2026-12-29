@@ -1,6 +1,6 @@
 # Le pont des petits pouvoirs — version 0.2
 
-Depuis la version 0.3, les sauvegardes v1 décrites ici sont migrées en v2 et le royaume est redessiné. La progression du pont est conservée ; voir [RPG.md](RPG.md).
+Depuis la version 0.3, les sauvegardes v1 décrites ici sont migrées en v2. La progression du pont est conservée .
 
 Depuis l’accueil, choisir **L’aventure du pont** ou toucher le pont sur la carte. Trois parties successives de sept activités :
 
@@ -22,7 +22,7 @@ La sélection d’un mot et le regroupement des cubes utilisent les champs exist
 
 ## Architecture
 
-`adventure.js` décrit les étapes, leur progression, leurs exercices et le dessin du pont. `adventure.css` porte leurs styles. Les quatre vues du royaume sont dérivées du SVG original par `node tools/generate-worlds.mjs`. Elles reflètent les trois parties construites. Le cache inclut les nouveaux modules et illustrations.
+`adventure.js` décrit les étapes, leur progression, leurs exercices et le dessin du pont. `adventure.css` porte leurs styles. Les quatre vues du pont (`kingdom-bridge-*.svg`) reflètent les trois parties construites. Le cache inclut les nouveaux modules et illustrations.
 
 ## Tests
 

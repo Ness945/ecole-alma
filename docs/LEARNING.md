@@ -1,7 +1,7 @@
 # Apprendre autrement (0.27 et 0.28)
 
 - **Étapes de Luna** (`luna-steps.js`) : déduites de l'énoncé. Énoncé non reconnu, bilans et aventures : explication écrite habituelle. Rien n'est enregistré ; « Un autre défi » attend la fin des étapes ou la lecture de l'explication. À la fin, la même notion revient tout de suite.
-- **Thèmes imposés, mode court** (`imposed.js`) : `mode: "day"` sur un thème. Cinq réussites dans la journée (aide permise) ouvrent le royaume jusqu'à minuit. Sans `mode`, le blocage reste strict. Un thème ajouté dans la journée demande sa propre part.
+- **Thèmes imposés, mode court** (`imposed.js`) : `mode: "day"` sur un thème. Cinq réussites dans la journée (aide permise) ouvrent tout jusqu'à minuit. Sans `mode`, le blocage reste strict. Un thème ajouté dans la journée demande sa propre part.
 - **Je suis la maîtresse** (`teacher.js`) : trois lignes, une fausse ; la trouver, la corriger, l'expliquer. Une réponse enregistrée par copie, de type « reconnaître ».
 - **Échauffement** (`extras.js`, mode `daily`) : trois notions vues il y a au moins deux jours, sans énoncé long. À défaut, trois défis ordinaires. Une fois par jour, sans rallonge après une erreur.
 - **Tu es sûre ?** : une question sur trois, si la notion a déjà trois réponses. Enregistré dans `confidence`, résumé dans le suivi parent.
