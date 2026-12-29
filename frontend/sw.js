@@ -110,7 +110,10 @@ const FILES = [
   "/manifest.webmanifest",
 ];
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(scopedUrl(f), { cache: "reload" }))))),
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(scopedUrl(f), { cache: "reload" }))))
+    // La nouvelle version prend la main tout de suite : l'ouverture suivante est entièrement à jour.
+    .then(() => self.skipWaiting()),
+  ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
