@@ -43,7 +43,7 @@ async function run([width, height]) {
   const row = page.locator(".tale-lines .now");
   for (let i = 0; i < 14; i++) await act("line", '[data-by="1"]').tap();
   const [line, bar] = [await row.boundingBox(), await page.locator(".tale-ruler").boundingBox()];
-  assert.ok(line.y >= 0 && line.y + line.height <= bar.y + 1 && bar.y + bar.height <= height + 1, "la ligne suivie et ses boutons restent visibles ensemble");
+  assert.ok(line.y >= 0 && line.y + line.height <= bar.y + 1 && bar.y + bar.height <= height + 1, `la ligne suivie et ses boutons restent visibles ensemble ${JSON.stringify({ width, line, bar, later: await page.waitForTimeout(500).then(async () => [await row.boundingBox(), await page.locator(".tale-ruler").boundingBox(), await page.evaluate(() => [scrollY, innerHeight, document.documentElement.scrollHeight])]) })}`);
   await shot("lignes-2");
   await act("ruler").tap();
   await act("size").tap();
