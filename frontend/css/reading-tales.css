@@ -100,9 +100,14 @@
   border-color: #a86a00;
   border-radius: 6px;
 }
+.tale-lines .now { scroll-margin: 90px 0 130px; }
 .tale-ruler {
+  position: sticky;
+  bottom: 0;
   display: flex;
   gap: 10px;
+  padding: 10px 0;
+  background: #fffdf7;
 }
 #app .tale-ruler button { min-height: 52px; }
 .tale-page.reading { max-width: 760px; margin: auto; }
@@ -215,14 +220,20 @@
     gap: 18px;
     align-items: start;
   }
+  .tale-ask { position: sticky; top: 10px; }
   .tale-sentences { columns: 2; display: block; }
   .tale-sentences > div { display: block; }
   #app .tale-sentences button { width: 100%; margin-bottom: 8px; break-inside: avoid; }
 }
-/* Téléphone : un appui passe du texte à la question, sans long défilement. */
 @media (max-width: 650px) {
   .tale-list { grid-template-columns: 1fr 1fr; gap: 10px; }
   .tale-page .panel { padding: 16px; }
+  .tale-text p, .tale-lines { font-size: 1.2rem; line-height: 1.65; }
+  .tale-text.big p, .tale-text.big .tale-lines { font-size: 1.4rem; line-height: 1.9; }
+  .tale-lines span { padding: 0 6px; }
+}
+/* Écran étroit ou en hauteur : un appui passe du texte à la question, sans long défilement. */
+@media (max-width: 899px) {
   .tale-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -232,13 +243,11 @@
     z-index: 2;
     margin-bottom: 10px;
     padding: 6px 0;
-    background: var(--paper);
+    background: #f7f3ffe6;
+    border-radius: 18px;
   }
   #app .tale-tabs button { padding: 8px; font-size: 1.05rem; background: #fff; color: var(--ink); border: 2px solid #cfc5e4; }
   #app .tale-tabs [aria-pressed="true"] { background: #6a3fb5; border-color: #6a3fb5; color: #fff; }
   .show-question .tale-text,
   .show-text .tale-ask { display: none; }
-  .tale-text p, .tale-lines { font-size: 1.2rem; line-height: 1.65; }
-  .tale-text.big p, .tale-text.big .tale-lines { font-size: 1.4rem; line-height: 1.9; }
-  .tale-lines span { padding: 0 6px; }
 }

@@ -2,7 +2,8 @@
 // Règles pures : app.js garde la partie en cours et enregistre les réponses (voir docs/ACTIVITIES.md).
 import { tales } from "./reading-tales-data.js";
 const b = (text, action, attr = "", cls = "") => `<button class="${cls}" data-action="act-${action}" ${attr}>${text}</button>`;
-const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Espaces insécables : ni « ? » ni guillemet seul en début ou en fin de ligne.
+const esc = (x) => String(x).replace(/ (?=[?!:;»])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const LEVELS = ["", "Petites histoires", "Histoires moyennes", "Grandes histoires"];
 const KINDS = { info: "Je cherche dans le texte", order: "Je remets dans l’ordre", pronoun: "De qui, de quoi parle-t-on ?", infer: "Je réfléchis avec les indices", word: "Je comprends un mot" };
 const PROOF = { info: "Quelle phrase te l’a dit ? Touche-la.", infer: "Quelle phrase t’a aidée à trouver ? Touche-la.", pronoun: "Quelle phrase dit de qui ou de quoi on parle ? Touche-la.", word: "Quelle phrase t’aide à comprendre ce mot ? Touche-la." };
@@ -141,20 +142,20 @@ function key(g, k) {
 }
 /* Affichage */
 // Dans une citation, les guillemets de l'histoire deviennent des guillemets simples.
-const quote = (g, i) => `« ${esc(sentences(taleOf(g))[i].replace(/« ?/g, "“").replace(/ ?»/g, "”"))} »`;
+const quote = (g, i) => `«\u00a0${esc(sentences(taleOf(g))[i].replace(/« ?/g, "“").replace(/ ?»/g, "”"))}\u00a0»`;
 function lunaSays(g) {
   const q = questionOf(g), sort = q.t === "order";
-  if (g.phase === "proof") return g.proofs.length ? `Cette phrase ne suffit pas. ${esc(q.h)}` : `Oui, c’est ça ! ${PROOF[q.t]}`;
+  if (g.phase === "proof") return g.proofs.length ? `Cette phrase ne suffit pas. ${esc(q.h)}` : esc(`Oui, c’est ça ! ${PROOF[q.t]}`);
   if (g.phase === "done") {
     const missed = g.proofs.length && !q.p.includes(g.proofs.at(-1)),
-      start = { first: g.proofs.length && !missed ? "Bravo, bonne preuve !" : missed ? "Ta réponse est juste." : "Oui, c’est ça !", second: "Bravo, tu as trouvé en relisant !", shown: sort ? "Voici le bon ordre." : `La réponse est : « ${esc(q.a[0].replace(/\.$/, ""))} ».` }[g.result];
-    return `${start} ${esc(q.w)}${missed ? ` La phrase qui aide, c’est : ${quote(g, q.p[0])}` : ""}`;
+      start = { first: g.proofs.length && !missed ? "Bravo, bonne preuve !" : missed ? "Ta réponse est juste." : "Oui, c’est ça !", second: "Bravo, tu as trouvé en relisant !", shown: sort ? "Voici le bon ordre." : `${esc(`La réponse est : « ${q.a[0].replace(/\.$/, "")} ».`)}` }[g.result];
+    return `${start} ${esc(q.w)}${missed ? ` La phrase qui aide, c’est\u00a0: ${quote(g, q.p[0])}` : ""}`;
   }
   if (g.tries) {
-    if (!sort) return `Pas encore. Relis bien cette phrase : ${quote(g, q.p[0])}`;
+    if (!sort) return `Pas encore. Relis bien cette phrase\u00a0: ${quote(g, q.p[0])}`;
     return g.pick.length || g.hints > 1 ? "Regarde les phrases surlignées dans le texte. Elles t’aident à trouver la suite." : "Pas encore. Relis les phrases surlignées dans le texte : que se passe-t-il en premier ?";
   }
-  if (g.hints > 1) return sort ? "Regarde les phrases surlignées dans le texte." : `Relis bien cette phrase : ${quote(g, q.p[0])}`;
+  if (g.hints > 1) return sort ? "Regarde les phrases surlignées dans le texte." : `Relis bien cette phrase\u00a0: ${quote(g, q.p[0])}`;
   return g.hints ? esc(q.h) : "";
 }
 function textView(g, state) {
@@ -162,7 +163,7 @@ function textView(g, state) {
   let n = 0;
   const lines = g.ruler && !marks.length ? linesOf(t, g.big) : null;
   const body = lines
-    ? `<div class="tale-lines">${lines.map((l, i) => `<span class="${i === g.line ? "now" : ""} ${i && lines[i - 1].p !== l.p ? "para" : ""}" ${i === g.line ? 'aria-current="true"' : ""}>${esc(l.text)}</span>`).join("")}</div><div class="tale-ruler">${b("▲", "line", `data-by="-1" aria-label="Ligne d’avant" ${g.line ? "" : "disabled"}`)}${b("▼ Ligne suivante", "line", `data-by="1" ${g.line < lines.length - 1 ? "" : "disabled"}`)}</div>`
+    ? `<div class="tale-lines">${lines.map((l, i) => `<span class="${i === g.line ? `now ${g.phase === "read" ? "act-feedback" : ""}` : ""} ${i && lines[i - 1].p !== l.p ? "para" : ""}" ${i === g.line ? 'aria-current="true"' : ""}>${esc(l.text)}</span>`).join("")}</div><div class="tale-ruler">${b("▲", "line", `data-by="-1" aria-label="Ligne d’avant" ${g.line ? "" : "disabled"}`)}${b("▼ Ligne suivante", "line", `data-by="1" ${g.line < lines.length - 1 ? "" : "disabled"}`)}</div>`
     : t.text.map((para) => `<p>${para.map((s) => (marks.includes(n++) ? `<mark>${esc(s)}</mark>` : esc(s))).join(" ")}</p>`).join("");
   const listen = ["read", "ask"].includes(g.phase) ? b("🔊 Écouter", state.settings.sound ? "hear" : "listen", 'data-what="text" aria-label="Écouter l’histoire"', "tale-tool") : "";
   return `<article class="panel tale-text ${g.big ? "big" : ""}"><h2><span aria-hidden="true">${t.icon}</span> ${esc(t.title)}</h2><div class="tale-tools" role="group" aria-label="Réglages de lecture">${b("<b>A+</b> Plus grand", "size", `aria-pressed="${g.big}"`, "tale-tool")}${b("☰ Ligne à ligne", "ruler", `aria-pressed="${g.ruler}"`, "tale-tool")}${listen}</div>${body}${g.heard && listen ? '<p class="tale-note">Tu as écouté l’histoire : c’est une lecture avec aide.</p>' : ""}</article>`;
@@ -196,7 +197,7 @@ function view(g, state) {
   if (g.phase === "proof") return `<div class="tale-page">${proofView(g)}</div>`;
   if (g.phase === "read") return `<div class="tale-page reading">${textView(g, state)}<div class="play-actions">${b("J’ai lu, je réponds →", "go", "", "primary")}</div></div>`;
   const tab = (pane, text) => b(text, "pane", `data-pane="${pane}" aria-pressed="${g.pane === pane}"`);
-  return `<div class="tale-page asking show-${g.pane}"><div class="tale-tabs" role="group" aria-label="Que veux-tu voir ?">${tab("text", "📖 Le texte")}${tab("question", "❓ La question")}</div>${textView(g, state)}${askView(g, state)}</div>`;
+  return `<div class="tale-page asking show-${g.pane}"><div class="tale-tabs" role="group" aria-label="Que veux-tu voir ?">${tab("text", "📖 Le texte")}${tab("question", "💬 La question")}</div>${textView(g, state)}${askView(g, state)}</div>`;
 }
 function menu(state, paused) {
   const next = nextTale(state), count = tales.filter((t) => readTimes(state, t.id)).length;
