@@ -21,7 +21,7 @@ const device = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, reducedMotion: "reduce" }),
     page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   return page;
 };
 const openParent = async (page) => {

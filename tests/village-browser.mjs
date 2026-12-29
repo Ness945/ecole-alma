@@ -30,7 +30,7 @@ try {
       .tap();
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
-  await page.goto(process.env.VILLAGE_URL || "http://localhost:4173");
+  await page.goto(process.argv[3] || process.env.VILLAGE_URL || "http://localhost:4173");
   await door(page, "kingdom");
   await tap("town-open");
   await mkdir("test-results", { recursive: true });

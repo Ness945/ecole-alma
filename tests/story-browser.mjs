@@ -63,7 +63,7 @@ async function answerAll() {
   }
 }
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   // Départ : le pont est le début du Grand Livre, mais le livre s'ouvre déjà.
   await door(page, "adventures");

@@ -14,7 +14,7 @@ try {
       page = await ctx.newPage(),
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("http://localhost:4173");
+    await page.goto(process.argv[3] || "http://localhost:4173");
     await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
     for (const r of ["home", "missions", "avatar", "castle", "room", "garden", "collection", "story", "rooms"]) {
       await page.evaluate(() => document.querySelector('header [data-action="home"]')?.click());

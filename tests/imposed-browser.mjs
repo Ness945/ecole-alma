@@ -14,7 +14,7 @@ const device = async (viewport = { width: 1280, height: 800 }) => {
   const page = await (await browser.newContext({ viewport, reducedMotion: "reduce", deviceScaleFactor: shots ? 2 : 1, permissions: ["clipboard-read", "clipboard-write"] })).newPage();
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("http://localhost:4173/");
+  await page.goto(process.argv[3] || "http://localhost:4173/");
   return page;
 };
 const act = (page, a, more = "") => page.locator(`[data-action="${a}"]${more}`).first();

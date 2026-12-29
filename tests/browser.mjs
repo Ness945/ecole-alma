@@ -14,7 +14,7 @@ const page = await context.newPage(),
   errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page
     .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
     .waitFor();

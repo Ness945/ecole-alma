@@ -36,7 +36,7 @@ async function reply(correct) {
   return q;
 }
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");
@@ -88,7 +88,7 @@ try {
   assert.ok(h.some((e) => e.ease === true));
   assert.equal(s.skills.addition.evidence.every((e) => e.prompt === undefined), true, "détails hors des preuves");
   // Espace parent
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();

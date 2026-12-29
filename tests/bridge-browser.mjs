@@ -14,7 +14,7 @@ const context = await browser.newContext({
   errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await door(page, "adventures");
   await page
     .getByRole("button", { name: "Partir avec Luna →", exact: true })

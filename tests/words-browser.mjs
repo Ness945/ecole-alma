@@ -10,7 +10,7 @@ const page = await (await browser.newContext({ viewport: { width: 1100, height: 
 page.on("pageerror", (e) => errors.push(e.message));
 const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");

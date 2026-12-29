@@ -28,7 +28,7 @@ async function answerRight() {
   return true;
 }
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");
@@ -86,7 +86,7 @@ try {
   await page.locator(".exercise").waitFor();
   // Espace parent : rapport, carte, rapidité
   await page.evaluate(() => {});
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.locator('[data-action="parent-gate"]').click();
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();

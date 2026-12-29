@@ -24,7 +24,7 @@ const noOverflow = async (label) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 };
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await page.evaluate(async () => {
     const { fresh } = await import("/js/core.js");

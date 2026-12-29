@@ -39,7 +39,7 @@ async function fit() {
   await page.setViewportSize({ width: 1366, height: 1024 });
 }
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page
     .getByRole("heading", { name: /Bienvenue dans ton royaume/ })
     .waitFor();
@@ -179,7 +179,7 @@ try {
   assert.equal((await state()).rpg.equipped.head, "head-crown");
   assert.equal((await state()).rpg.look.skin, 2);
   // Toutes les couleurs de cheveux et toutes les coupes doivent être sélectionnables (régression v0.14).
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await door(page, "kingdom");
   await page.locator('.rpg-shortcuts [data-action="avatar"], [data-action="avatar"]').first().click();
   const hairCount = await page.locator('[data-action="look"][data-part="hair"]').count();

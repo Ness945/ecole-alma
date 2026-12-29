@@ -44,7 +44,7 @@ async function respond(skip = false) {
 }
 
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await door(page, "missions");
   await action("bilan");
   await checkLayout("bilan");

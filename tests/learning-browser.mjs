@@ -27,7 +27,7 @@ const prepare = async (fn) => {
 };
 const good = (days) => `const ok = (id, n, d) => { s.skills[id].status = "seen"; for (let i = 0; i < n; i++) record(s, id, { correct: true, assisted: false, skip: false, dimension: "production", fingerprint: id + i + d }, Date.now() - d * DAY + i); };${days}`;
 try {
-  await page.goto("http://localhost:4173/");
+  await page.goto(process.argv[3] || "http://localhost:4173/");
   // Échauffement proposé à l'accueil, puis la mission.
   await prepare(good('ok("doubles", 3, 5); ok("noun", 3, 4); ok("tables", 3, 3);'));
   await page.getByText("Mon échauffement").waitFor();

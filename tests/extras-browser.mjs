@@ -49,7 +49,7 @@ const seed = (extra = "") =>
     localStorage.setItem("academie.save.v2", JSON.stringify(s));
   }, extra);
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await door(page, "missions");
   assert.deepEqual(await page.locator(".extra-card").evaluateAll((buttons) => buttons.map((b) => b.dataset.action)),

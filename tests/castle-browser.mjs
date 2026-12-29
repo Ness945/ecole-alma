@@ -32,7 +32,7 @@ const buy = async (id) => {
   await page.getByRole("button", { name: "✓ Équiper" }).click();
 };
 try {
-  await page.goto("http://localhost:4173");
+  await page.goto(process.argv[3] || "http://localhost:4173");
   await page.getByRole("heading", { name: /Bienvenue dans ton royaume/ }).waitFor();
   await seed(true);
   await page.reload();
