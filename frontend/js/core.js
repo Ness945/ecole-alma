@@ -12,6 +12,7 @@ import { validWordGame } from './word-workshop.js';
 import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
+import { cleanPal } from "./luna-memory.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -61,10 +62,10 @@ export function fresh() {
   };
 }
 // Détails conservés par réponse pour le suivi parent (tous facultatifs : anciennes sauvegardes valides).
-export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos", "tier", "person", "probe"];
+export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos", "tier", "person", "probe", "teach"];
 function lastPractice(state, id) {
   const since = state.placement?.results.some((r) => r.skill === id) ? state.placement.at : -1;
-  return state.history.filter((e) => e.skill === id && !e.probe && e.at > since).slice(-3);
+  return state.history.filter((e) => e.skill === id && !e.probe && !e.teach && e.at > since).slice(-3);
 }
 // Adaptation : deux échecs de suite (ou « Je ne sais pas ») sur une notion → exercice plus simple, avec soutien.
 export function easeFor(state, id) {
@@ -201,7 +202,8 @@ export function record(state, id, result, now = Date.now()) {
   if (memory && (result.dimension === "production" || (!all.includes("production") && result.dimension === all.at(-1))))
     s.evidence.push({ ...slim, dimension: "memory" });
   s.evidence = s.evidence.slice(-200);
-  if (!result.skip) {
+  // Une leçon donnée au compagnon est accompagnée : elle ne déplace pas le prochain rappel.
+  if (!result.skip && !result.teach) {
     if (result.correct && !result.assisted) {
       if (!s.interval || now >= s.due) {
         s.interval = [1, 3, 7, 14, 30].find((n) => n > s.interval) || 30;
@@ -327,6 +329,8 @@ function separateClues(raw) {
   from.level = from.evidence.length ? levelOf(from, "reading") : 0;
   to.level = levelOf(to, "clues");
 }
+// Trace d'une leçon au compagnon : essais ratés par étape, aides demandées, explication dite à voix haute.
+const validTeach = (t) => Boolean(t) && typeof t === "object" && ["find", "do", "why", "help"].every((k) => Number.isInteger(t[k]) && t[k] >= 0 && t[k] < 100) && typeof t.said === "boolean";
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
 function validSession(raw, s) {
   if (!s || typeof s !== "object" || typeof s.id !== "string") return false;
@@ -431,6 +435,9 @@ export function validate(raw) {
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   // Une partie en pause devenue illisible ne doit jamais bloquer la sauvegarde.
   if (!validActivity(raw.activity)) delete raw.activity;
+  const pal = cleanPal(raw.pal);
+  if (pal) raw.pal = pal;
+  else delete raw.pal;
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
   if (
@@ -462,6 +469,7 @@ export function validate(raw) {
       if ("ease" in e && typeof e.ease !== "boolean") delete e.ease;
       if ("tier" in e && (!integer(e.tier) || e.tier > maxTier(e.skill))) delete e.tier;
       if ("person" in e && (!integer(e.person) || e.person > 3)) delete e.person;
+      if ("teach" in e && !validTeach(e.teach)) delete e.teach;
       if ("probe" in e && (typeof e.probe !== "boolean" || e.tier === undefined)) delete e.probe;
     }
   if (

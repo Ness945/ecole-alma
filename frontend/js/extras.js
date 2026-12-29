@@ -102,7 +102,7 @@ export function weekSummary(state, now = Date.now()) {
   let answered = 0,
     solo = 0;
   for (const e of state.history) {
-    if (e.at < from || e.skip) continue;
+    if (e.at < from || e.skip || e.teach) continue;
     const d = days.find((x) => e.at >= x.start && e.at < x.start + DAY + 3600000 * 2);
     if (d) d.answered++;
     answered++;

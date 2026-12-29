@@ -294,7 +294,7 @@ const b = (text, action, attr = "", cls = "") => `<button class="${cls}" data-ac
 const luna = '<img src="./assets/luna.png" alt="" width="150" height="150">';
 export const teacherCard = () => `<button class="play-card teacher" data-action="teacher-open">${luna}<strong>Je suis la maîtresse</strong><small>Trouve l’erreur de Luna et explique-lui</small></button>`;
 export const teacherMenu = () =>
-  `<section class="panel play-menu teacher"><div class="play-hero">${luna}</div><h2>Luna a besoin de toi</h2><p>Elle a fait trois lignes, mais une est fausse. Trouve-la, corrige-la et explique-lui.</p><div class="play-levels">${copies.map((c) => b(`<span aria-hidden="true">${c.icon}</span><strong>${c.name}</strong>`, "start", `data-copy="${c.id}"`)).join("")}</div></section>`;
+  `<section class="panel play-menu teacher"><div class="play-hero">${luna}</div><div class="play-actions"><button data-action="act-open" data-id="pal">🐾 Apprendre à mon compagnon</button></div><h2>Luna a besoin de toi</h2><p>Elle a fait trois lignes, mais une est fausse. Trouve-la, corrige-la et explique-lui.</p><div class="play-levels">${copies.map((c) => b(`<span aria-hidden="true">${c.icon}</span><strong>${c.name}</strong>`, "start", `data-copy="${c.id}"`)).join("")}</div></section>`;
 export function teacherView(g) {
   if (g.finished)
     return `<section class="panel play-end"><div class="play-hero">${luna}</div><h2>${g.clean === TEACHER_ROUNDS ? "Quelle bonne maîtresse !" : "Merci pour tes explications !"}</h2><p>${g.gift ? "Tu gagnes 3 étoiles, 2 graines et 10 pièces." : "Tu as déjà gagné tes étoiles pour cette copie aujourd’hui."}</p><div class="play-actions">${b("Une autre copie", "open", "", "primary")}</div></section>`;

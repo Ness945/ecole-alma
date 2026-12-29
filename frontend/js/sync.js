@@ -6,6 +6,7 @@ import { mergeHomework } from "./notebook.js";
 import { mergeImposed } from "./imposed.js";
 import { mergeDictation } from "./dictation.js";
 import { mergeOffscreen } from "./offscreen.js";
+import { mergePal } from "./luna-memory.js";
 import { validate } from "./core.js";
 
 export const SYNC_KEY = "academie.sync.v1";
@@ -68,7 +69,7 @@ export function slim(state) {
   const { history, skills, ...rest } = state;
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
-const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "dictation", "dictationLog", "offscreen", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+const MERGED = ["version", "skills", "history", "modified", "completed", "inventory", "poem", "poemLog", "homework", "imposed", "dictation", "dictationLog", "offscreen", "pal", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
 // Deux jardins cultivés chacun de son côté : le plus grand terrain, et chaque plante payée reste en terre.
 function bothGardens(local, remote, out) {
   const other = same(out.garden, local.garden) ? remote : local,
@@ -188,6 +189,7 @@ export function mergeStates(local, remote, base = null) {
   mergeImposed(out, newer, older);
   mergeDictation(out, newer, older);
   mergeOffscreen(out, newer, older);
+  mergePal(out, newer, older);
   try {
     return validate(out);
   } catch {

@@ -76,6 +76,8 @@ import {
   hairs,
   styles,
 } from "./rpg.js";
+import { palBook, palTouch, resetPal } from "./pal-ui.js";
+import { postpone, settlePal } from "./luna-memory.js";
 import { learnHome, nextStep, subjectView } from "./learn.js";
 import { digest, digestPanel } from "./digest.js";
 import { storyTeaser } from "./story-ui.js";
@@ -280,6 +282,7 @@ function persist() {
   try {
     if (fatal) return false;
     settleImposed(state);
+    settlePal(state);
     dailyCopy();
     state.modified = Date.now();
     save(localStorage, state);
@@ -347,7 +350,7 @@ voices();
 window.speechSynthesis?.addEventListener?.("voiceschanged", () => dictation && hasVoice(voices()) === false && voiceMissing(dictation));
 // Retour d'une page vers la porte de l'accueil qui y mène.
 const DOOR = {
-  ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
+  ...Object.fromEntries(["avatar", "castle", "room", "rooms", "collection", "album", "garden", "village", "pal", "pal-book", "wish-shop", "legacy-outfits"].map((r) => [r, "kingdom"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
   ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject"].map((r) => [r, "missions"])),
   "poem-game": "poem",
@@ -356,6 +359,7 @@ const DOOR = {
   worksheet: "parent-gate",
   "play-game": "play",
   "teacher-game": "teacher",
+  "pal-book": "pal",
 };
 function homeHeader() {
   return `<header class="topbar"><div class="brand"><img src="${crownSrc}" alt=""><div>L’Académie <span>des Aventuriers</span></div></div><div class="top-actions">${screenButton()}${resources()}${button(state.settings.sound ? "🔊" : "🔇", "sound", "home-tool", `aria-label="${state.settings.sound ? "Couper le son" : "Activer le son"}"`)}${button("Parents", "parent-gate", "home-tool")}</div></header>`;
@@ -556,7 +560,13 @@ function album() {
 function discover() {
   return page("J’apprends", learnHome(state));
 }
-const pausedActivity = (id) => (state.activity?.id === id ? state.activity.game : null);
+const pausedActivity = (id) => (state.activity?.id === id && activities[id].allowed?.(state, state.activity.game) !== false ? state.activity.game : null);
+// Fin d'une partie : la récompense du jour, puis plus rien en pause.
+function closeActivity(a, g) {
+  g.finished = true;
+  delete state.activity;
+  g.gift = Boolean(reward(state, { id: `act:${a.id}:${a.rewardId(g)}:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
+}
 function activityPage() {
   const a = activities[activityId], g = activityGame;
   return page(a.title, !g ? a.menu(state, pausedActivity(a.id)) : g.finished ? activityEnd(state, a, g) : a.view(g, state));
@@ -567,7 +577,9 @@ function activityDo(name, data, viaKey = false) {
     if (!Object.hasOwn(activities, data.id)) return;
     activityId = data.id;
     activityGame = null;
-    return go("activity");
+    // Une leçon précise est demandée : on y va tout droit, sauf si une partie attend déjà.
+    if (!data.f || pausedActivity(data.id)) return go("activity");
+    name = "start";
   }
   const a = activities[activityId];
   if (name === "menu") {
@@ -575,6 +587,7 @@ function activityDo(name, data, viaKey = false) {
     return go("activity");
   }
   if (name === "start" || name === "resume") {
+    if (locked()) return go("imposed");
     const game = name === "resume" ? pausedActivity(a.id) : a.start(state, data);
     if (!game) return go("activity");
     activityGame = game;
@@ -592,11 +605,16 @@ function activityDo(name, data, viaKey = false) {
     state.skills[skill].status = "seen";
     record(state, skill, result);
   }
-  if (g.finished) {
-    delete state.activity;
-    g.gift = Boolean(reward(state, { id: `act:${a.id}:${a.rewardId(g)}:${dayKey()}`, index: 3, queue: Array(3).fill("noun") }));
-  } else state.activity = { id: a.id, at: Date.now(), game: g };
+  a.settle?.(state, g);
+  if (g.finished) closeActivity(a, g);
+  else state.activity = { id: a.id, at: Date.now(), game: g };
   persist();
+  if (r.go) {
+    activityGame = null;
+    go(r.go);
+    if (g.gift) toast("Tu gagnes 3 étoiles, 2 graines et 10 pièces !");
+    return true;
+  }
   if (g.finished) return go("activity");
   render();
   if (r.focus) app.querySelector(r.focus)?.focus({ preventScroll: true });
@@ -1108,6 +1126,7 @@ function render() {
         "wish-shop": () => page("Mon souhait", wishShop(state)),
         village: () => page("Mon village", townView(state)),
         pal: () => page("Mon compagnon", petView(state)),
+        "pal-book": () => page("Ce que tu m’as appris", palBook(state)),
         market: () => backTo("adventures", marketView(state)),
         words: () => backTo("missions", wordMenu(state)),
         notebook: () => page("Mon cahier à réparer", notebookView(state)),
@@ -1223,7 +1242,15 @@ function go(to) {
     persist();
   }
   if (!["parent", "worksheet", "discovery-parent"].includes(to)) parentUnlocked = false;
+  // Quitter une leçon déjà finie ne laisse rien en pause.
+  const lesson = activities[activityId];
+  if (route === "activity" && to !== "activity" && activityGame && !activityGame.finished && lesson.closable?.(activityGame)) {
+    closeActivity(lesson, activityGame);
+    activityGame = null;
+    persist();
+  }
   if(to!=="village"&&to!=="pal")resetTown();
+  if (!["village", "pal", "pal-book"].includes(to)) resetPal();
   const moved = route !== to;
   route = to;
   render();
@@ -1456,6 +1483,20 @@ app.addEventListener("click", (e) => {
     }
     render();
     if (["play-check", "play-hint"].includes(a)) document.querySelector(".play-feedback")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (a.startsWith("pal-")) {
+    if (a === "pal-book") return go("pal-book");
+    if (a === "pal-later" || a === "pal-postpone") {
+      if (a === "pal-postpone" && !parentUnlocked) return;
+      postpone(state, a === "pal-later" ? 1 : 3);
+      persist();
+      toast(a === "pal-later" ? "D’accord, une autre fois." : "C’est reporté de trois jours.");
+      return render();
+    }
+    palTouch(a.slice(4), b.dataset.skill);
+    render();
+    app.querySelector(".pal-page.on")?.scrollIntoView({ block: "nearest" });
     return;
   }
   if (a.startsWith("act-")) return activityDo(a.slice(4), { ...b.dataset });

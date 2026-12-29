@@ -2,7 +2,8 @@
 import { posed } from "./posed.js";
 import { problemStories } from "./problem-stories.js";
 import { readingTales } from "./reading-tales.js";
-export const activities = Object.fromEntries([posed, problemStories, readingTales].map((a) => [a.id, a]));
+import { palLesson } from "./pal-lesson.js";
+export const activities = Object.fromEntries([palLesson, posed, problemStories, readingTales].map((a) => [a.id, a]));
 
 // La partie en cours est gardée dans la sauvegarde (« activity ») : on la retrouve après une pause ou ailleurs.
 export function validActivity(v) {

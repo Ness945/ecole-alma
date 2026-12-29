@@ -81,7 +81,7 @@ export function tierFor(state, id) {
   let tier = placed ? probes.findLast((r) => r.result === "auto")?.tier ?? clamp(id, probes.at(-1).tier - 1) : 1;
   let ok = 0, ko = 0, written = false;
   for (const e of state.history) {
-    if (e.skill !== id || e.probe || (placed && e.at <= state.placement.at)) continue;
+    if (e.skill !== id || e.probe || e.teach || (placed && e.at <= state.placement.at)) continue;
     // Les anciens petits calculs ne justifient pas de sauter directement aux centaines.
     if (arithmetic.includes(id) && e.tier === undefined && e.prompt) continue;
     // Une série par matière reste au palier 1 et ne valide pas un palier supérieur.

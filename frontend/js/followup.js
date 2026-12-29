@@ -112,7 +112,7 @@ export function recurringErrors(state, now = Date.now(), days = 28) {
 export function weeklyRates(state, id, now = Date.now()) {
   const w = Array.from({ length: 4 }, () => ({ tries: 0, solo: 0 }));
   for (const e of state.history) {
-    if (e.skill !== id || e.skip) continue;
+    if (e.skill !== id || e.skip || e.teach) continue;
     const i = Math.floor((now - e.at) / WEEK);
     if (i < 0 || i > 3) continue;
     w[3 - i].tries++;

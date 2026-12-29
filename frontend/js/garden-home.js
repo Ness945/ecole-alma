@@ -1,5 +1,6 @@
 // L'accueil : une scène, quatre portes. Tout le reste du royaume se trouve derrière elles.
 import { avatarSvg } from "./rpg.js";
+import { invitation } from "./luna-memory.js";
 import { warmupReady } from "./extras.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function missionDoor(state) {
@@ -19,9 +20,9 @@ export function gardenHome(state, lock = false, next = null) {
     ["adventure", "adventures", "Mon aventure", "Le pont, le marché, le Grand Livre"],
   ];
   // Une seule proposition, facultative : les quatre portes restent là. La première porte dit déjà « mission » et « échauffement ».
-  const tip = !lock && next?.action && !["start", "resume", "warmup"].includes(next.kind) ? next : null;
+  const tip = !lock && next?.action && !["start", "resume", "warmup"].includes(next.kind) ? next : lock ? null : invitation(state);
   const bubble = tip
-    ? `<button class="garden-next" data-action="${tip.action}" ${tip.attr ?? ""}><small class="garden-say">${hello} ${tip.say}</small><b>${tip.cta} →</b></button>`
+    ? `<button class="garden-next" data-action="${tip.action}" ${tip.attr ?? ""}><small class="garden-say">${hello} ${tip.say}</small><b>${tip.cta} →</b></button>${tip.kind === "pal" ? '<button class="garden-later" data-action="pal-later">Plus tard</button>' : ""}`
     : `<small class="garden-say" aria-live="polite">${hello} ${lock ? "D’abord <span>ta révision !</span>" : "Par quoi <span>commence-t-on ?</span>"}</small>`;
   return `<main class="garden-home">
     <h1 class="garden-title">Bienvenue dans ton royaume !</h1>

@@ -49,6 +49,7 @@ export const places = [
 ];
 export const levels = [3, 8, 16];
 export const friends = ["Dragon", "Licorne", "Renard"];
+export const friendName = (v) => v.name || ["Prune", "Étoile", "Roux"][v.friend];
 export const colors = ["#9f72db", "#319c90", "#db6486", "#d47936"];
 export const seasons = [
   ["Noël", "🎄", "wand-star"],

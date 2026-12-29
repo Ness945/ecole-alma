@@ -1,0 +1,103 @@
+/* La leçon au compagnon, son carnet et ce qu'il sait refaire. */
+#app .play-card.pal { background: #fdebd8; }
+.pal-face { flex: none; width: 128px; }
+.pal-face :is(.pal-art, .pal-luna) { display: block; width: 100%; height: auto; }
+.pal-menu .pal-face { margin: auto; }
+.pal-desk { display: flex; align-items: center; gap: 14px; }
+.pal-desk p { flex: 1; margin: 0; padding: 12px 18px; font-size: 1.15rem; background: #fffdf6; border: 2px solid #d9c9f2; border-radius: 20px; }
+.pal-desk p b { display: block; font-size: 0.9rem; color: #5d3a9e; }
+.pal-steps { display: flex; gap: 8px; margin: 0 0 8px; }
+.pal-steps i { width: 34px; height: 8px; border-radius: 8px; background: #ddd3ea; }
+.pal-steps .on { background: #7b4fc9; }
+.pal-task { outline: 0; margin-top: 14px; }
+.pal-task .play-say { font-size: 1.45rem; }
+.pal-choices { display: grid; gap: 12px; margin: 14px 0; }
+#app .pal-choices button { min-height: 62px; text-align: left; font-size: 1.15rem; line-height: 1.35; background: #fffdf6; color: var(--ink); border: 2px solid #d9d2e8; }
+#app .pal-choices.sheet button { font-size: 1.5rem; font-weight: 700; }
+#app .pal-choices button:disabled { background: #e6f1e1; border-color: #8fb894; opacity: 0.8; }
+.pal-fault { margin: 0 0 8px; font-size: 1.25rem; }
+.pal-fault s { color: #a3423a; }
+.pal-stock { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pal-stock.tower { grid-template-columns: 1fr; }
+.pal-group { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 6px; min-height: 96px; padding: 12px; background: #e9f3dc; border-radius: 22px; }
+.pal-group + .pal-group { background: #fbf0dc; }
+.pal-stack, .pal-group.stack { flex-direction: column-reverse; flex-wrap: nowrap; gap: 3px; }
+.pal-basket { width: 86px; height: 82px; }
+.pal-apple { width: 40px; height: 42px; }
+.pal-crystal { width: 38px; height: 40px; }
+.pal-box { width: 104px; height: 67px; }
+.pal-ten { width: 180px; height: 24px; }
+.pal-cube { width: 28px; height: 28px; }
+.pal-wear { width: 84px; height: 84px; }
+.pal-noun { font-size: 54px; line-height: 1.1; }
+#app .pal-piece { min-width: 48px; min-height: 48px; padding: 2px; background: none; border: 2px solid transparent; border-radius: 16px; box-shadow: none; }
+#app .pal-piece:hover { border-color: #7b4fc9; }
+#app .pal-piece svg { display: block; pointer-events: none; }
+.pal-count { margin: 10px 0; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.pal-typed { margin: 10px 0; font-size: 1.7rem; font-weight: 700; }
+.pal-typed b { display: inline-block; min-width: 72px; padding: 2px 12px; text-align: center; color: #4b2d86; background: #fff; border: 3px solid #7b4fc9; border-radius: 14px; }
+.pal-lesson .play-pad { max-width: 440px; }
+.pal-words { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+#app .pal-words button { min-width: 72px; min-height: 64px; font-size: 1.5rem; font-weight: 700; color: #4b2d86; background: #fffdf6; border: 3px solid #7b4fc9; }
+.pal-stem { font-size: 1.8rem; font-weight: 700; margin: 8px 0; }
+.pal-stem b { color: #4b2d86; }
+.pal-stem i { font-style: normal; color: #b0580c; }
+.pal-makers { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+.pal-make { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px; background: #f4edff; border-radius: 18px; }
+.pal-make b { min-width: 28px; font-size: 1.6rem; text-align: center; }
+#app .pal-make button { min-width: 56px; padding: 0; font-size: 1.6rem; }
+.pal-lesson .play-actions { margin-top: 16px; }
+.pal-form { display: flex; gap: 12px; }
+.pal-form input { flex: 1; min-width: 0; font-size: 1.5rem; }
+.pal-frame { margin: 14px 0; }
+.pal-frame figcaption { margin-top: 10px; font-size: 1.1rem; text-align: center; }
+.pal-picture { display: grid; gap: 10px; }
+.pal-picture:is(.sub_borrow, .add_carry) { grid-template-columns: 1fr 1fr; }
+.pal-label { justify-self: center; padding: 8px 20px; font-size: 1.5rem; font-weight: 800; color: #4b2d86; background: #fff6d6; border: 3px solid #e2b94f; border-radius: 8px 20px 20px 8px; }
+.pal-op { margin: 6px 0 14px; font-size: 1.8rem; font-weight: 800; color: #4b2d86; text-align: center; }
+.pal-teach { margin: 14px 0; padding: 14px; background: #fff6e3; border-radius: 22px; }
+.pal-teach p { margin: 0 0 10px; font-size: 1.15rem; }
+.pal-book { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px; align-items: start; }
+.pal-page header { display: flex; align-items: center; gap: 12px; }
+.pal-page header .pal-art { flex: none; width: 74px; }
+.pal-page h2, .pal-page header p { margin: 0; }
+.pal-page .row { justify-content: center; margin-bottom: 16px; }
+.pal-book-empty { text-align: center; }
+.pal-book-empty .pal-art { width: 150px; }
+.pal-corner { margin: 18px 0; text-align: center; }
+.pal-corner > p { margin: 0 0 12px; }
+.pal-powers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+#app .pal-power { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; color: var(--ink); background: linear-gradient(#e1f2fd, #eaf5da); border: 3px solid #fff; border-radius: 24px; box-shadow: 0 5px #536f7e28; }
+.pal-stage { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 128px; }
+.pal-stage .pal-art { flex: none; width: 96px; }
+.pal-props { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; min-width: 0; }
+.pal-props:empty { display: none; }
+.pal-props .pal-apple, .pal-props .pal-crystal { width: 25px; height: 27px; }
+.pal-props .pal-basket { width: 70px; height: 66px; }
+.pal-props .pal-wear { width: 58px; height: 58px; }
+.pal-props .pal-noun { font-size: 38px; }
+.pal-tower { display: flex; flex-direction: column; gap: 2px; }
+.pal-tower .pal-ten { width: 120px; height: 16px; }
+.pal-caption { min-height: 2.6em; font-size: 1.05rem; font-weight: 700; }
+#app .garden-later { min-height: 44px; padding: 6px 16px; font-size: 0.95rem; color: var(--ink); background: #fffdf6d9; border-color: transparent; }
+@keyframes pal-in { from { opacity: 0; transform: translateY(-14px) scale(0.8); } }
+@keyframes pal-jump { 40% { transform: translateY(-14px) rotate(-3deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-motion) :is(.pal-piece.new, .pal-frame svg, .pal-frame .pal-noun, .pal-frame .pal-label, .pal-stage.go .pal-props > *) { animation: pal-in 0.5s ease-out backwards; }
+  body:not(.no-motion) :is(.pal-face.happy .pal-art, .pal-stage.go > .pal-art) { animation: pal-jump 0.6s 2; }
+}
+@media (max-width: 650px) {
+  .pal-face { width: 82px; }
+  .pal-desk { gap: 8px; }
+  .pal-desk p { padding: 10px 12px; font-size: 1.02rem; }
+  .pal-task .play-say { font-size: 1.2rem; }
+  .pal-stock, .pal-picture:is(.sub_borrow, .add_carry) { grid-template-columns: 1fr; gap: 8px; }
+  .pal-group { min-height: 64px; padding: 8px; gap: 4px; }
+  .pal-stock .pal-basket, .pal-frame .pal-basket { width: 58px; height: 56px; }
+  .pal-box { width: 76px; height: 49px; }
+  .pal-apple { width: 34px; height: 36px; }
+  .pal-crystal { width: 32px; height: 34px; }
+  .pal-frame .pal-apple { width: 26px; height: 28px; }
+  .pal-form { flex-wrap: wrap; }
+  .pal-form input { flex-basis: 100%; }
+}

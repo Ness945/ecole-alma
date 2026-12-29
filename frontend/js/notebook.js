@@ -1,31 +1,37 @@
 // Cahier à réparer : déduit de l'historique, sans rien ajouter à la sauvegarde.
 // Devoirs : leçons choisies par le parent, avec une date facultative.
 import { skills } from "./content.js";
+import { exampleKey } from "./examples.js";
 export const REPAIRS = 2;
 // Une page réparée est vérifiée quelques jours plus tard : une réussite sans aide montre que c'est retenu.
 export const CHECK_AFTER = 3 * 864e5;
 export const HOMEWORK_GOAL = 5;
 const skillOf = (id) => skills.find((s) => s.id === id);
 const solo = (e) => e.correct && !e.assisted && !e.skip;
+// Les exemples travaillés pendant une réparation (les quatre derniers suffisent : certaines leçons en ont peu).
+const KNOWN = 4;
+const remember = (list = [], key) => [...list.filter((k) => k !== key), key].slice(-KNOWN);
 // Une notion entre dans le cahier après une erreur et en sort après deux réussites sans aide, sur des exemples différents.
 export function notebook(state, now = Date.now()) {
   const pages = new Map(), repaired = new Map();
   for (const e of state.history) {
-    if (!skillOf(e.skill)) continue;
-    const page = pages.get(e.skill);
+    if (!skillOf(e.skill) || e.teach) continue;
+    const key = exampleKey(e), page = pages.get(e.skill);
     if (!e.correct) {
       const mistakes = (page?.mistakes ?? []).filter((m) => m.prompt !== e.prompt);
       if (e.prompt && e.expected) mistakes.push({ prompt: e.prompt, answer: e.skip ? "" : (e.answer ?? ""), expected: e.expected });
-      pages.set(e.skill, { skill: e.skill, at: e.at, good: [], count: (page?.count ?? 0) + 1, mistakes: mistakes.slice(-2) });
+      pages.set(e.skill, { skill: e.skill, at: e.at, good: [], known: remember(page?.known ?? repaired.get(e.skill)?.known, key), missed: remember(page?.missed, key), count: (page?.count ?? 0) + 1, mistakes: mistakes.slice(-2) });
       repaired.delete(e.skill);
     } else if (!page && solo(e) && repaired.has(e.skill)) {
       const r = repaired.get(e.skill);
-      if (e.at - r.at >= CHECK_AFTER) r.kept = true;
-    } else if (page && solo(e) && !page.good.includes(e.fingerprint)) {
-      page.good.push(e.fingerprint);
+      // Refaire un exemple déjà vu pendant la réparation ne prouve pas qu'on s'en souvient.
+      if (e.at - r.at >= CHECK_AFTER && !r.known.includes(key)) r.kept = true;
+    } else if (page && solo(e) && !page.good.includes(key) && !page.missed.includes(key)) {
+      page.good.push(key);
+      page.known = remember(page.known, key);
       if (page.good.length >= REPAIRS) {
         pages.delete(e.skill);
-        repaired.set(e.skill, { at: e.at, kept: false });
+        repaired.set(e.skill, { at: e.at, kept: false, known: page.known });
       }
     }
   }
@@ -86,7 +92,7 @@ export function mergeHomework(out, newer, older) {
 export function homeworkList(state) {
   return (state.homework?.items ?? [])
     .map((i) => {
-      const tries = state.history.filter((e) => e.skill === i.skill && e.at >= i.at),
+      const tries = state.history.filter((e) => e.skill === i.skill && e.at >= i.at && !e.teach),
         good = new Set(tries.filter(solo).map((e) => e.fingerprint || e.at)).size; // refaire le même exemple ne compte qu'une fois
       return { ...i, tries: tries.length, good, done: good >= HOMEWORK_GOAL };
     })

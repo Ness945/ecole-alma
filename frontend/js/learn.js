@@ -8,6 +8,7 @@ import { reviewQueue, warmupReady } from "./extras.js";
 import { weakQueue } from "./evaluation.js";
 import { currentChallenge, offscreenCard } from "./offscreen.js";
 import { playTeaser } from "./play-games.js";
+import { invitation } from "./luna-memory.js";
 import { activities, activityCards } from "./activities.js";
 import { teacherCard } from "./teacher.js";
 import { conjugationTeaser } from "./evaluation-ui.js";
@@ -21,12 +22,16 @@ const nameOf = (id) => skills.find((s) => s.id === id).name;
 export function nextStep(state, now = Date.now()) {
   if (state.session && state.session.index < state.session.queue.length)
     return { kind: "resume", icon: "🌸", say: "On reprend là où tu t’étais arrêtée ?", title: "Ta mission t’attend", cta: "Reprendre", action: "resume" };
-  if (state.activity) return { kind: "activity", icon: "🌸", say: "Ton jeu est resté en pause. On le finit ?", title: activities[state.activity.id].title, cta: "Continuer", action: "act-open", attr: `data-id="${state.activity.id}"` };
+  if (state.activity && activities[state.activity.id].allowed?.(state, state.activity.game) !== false) return { kind: "activity", icon: "🌸", say: "Ton jeu est resté en pause. On le finit ?", title: activities[state.activity.id].title, cta: "Continuer", action: "act-open", attr: `data-id="${state.activity.id}"` };
   const work = homeworkList(state).find((h) => !h.done);
   if (work) return { kind: "homework", icon: "🎒", say: "Tu as un devoir. On commence par lui ?", title: nameOf(work.skill), cta: "Faire mon devoir", action: "homework-start", attr: `data-id="${work.skill}"` };
   if (isDueSoon(state, new Date(now))) return { kind: "poem", icon: "🪶", say: "On répète ta poésie ?", title: poemOf(state).title, cta: "Ma poésie", action: "poem-open" };
+  // Un seul rappel : celui du compagnon vérifie aussi la page du cahier sur la même leçon.
+  const pal = invitation(state, now);
+  if (pal?.why === "due") return pal;
   const { checks, pages } = notebook(state, now);
   if (checks.length) return { kind: "check", icon: "🌟", say: "T’en souviens-tu encore ? On vérifie ?", title: nameOf(checks[0]), cta: "Je vérifie", action: "notebook-start", attr: `data-id="${checks[0]}"` };
+  if (pal?.why === "confusion") return pal;
   if (warmupReady(state, now)) return { kind: "warmup", icon: "☀️", say: "On réveille ta mémoire avec 3 questions ?", title: "Mon échauffement", cta: "C’est parti", action: "daily" };
   if (reviewQueue(state, now).length) return { kind: "review", icon: "🦄", say: "J’ai une question à te reposer. Tu viens ?", title: "Des notions à retrouver", cta: "C’est parti", action: "review" };
   if (pages.length) return { kind: "notebook", icon: "📔", say: "On répare une page de ton cahier ?", title: nameOf(pages[0].skill), cta: "Je répare", action: "notebook-start", attr: `data-id="${pages[0].skill}"` };
@@ -36,7 +41,7 @@ export function nextStep(state, now = Date.now()) {
 }
 function lunaCard(state) {
   const n = nextStep(state);
-  return `<section class="luna-next"><img src="./assets/luna.png" alt="" width="96" height="96"><div><p>${n.say}</p><h2><span aria-hidden="true">${n.icon}</span> ${esc(n.title)}</h2></div>${n.action ? b(`${n.cta} →`, n.action, n.attr, "primary") : ""}${n.kind === "resume" ? b("Ranger cette mission", "park-session", "", "quiet small") : ""}</section>`;
+  return `<section class="luna-next"><img src="./assets/luna.png" alt="" width="96" height="96"><div><p>${n.say}</p><h2><span aria-hidden="true">${n.icon}</span> ${esc(n.title)}</h2></div>${n.action ? b(`${n.cta} →`, n.action, n.attr, "primary") : ""}${n.kind === "pal" ? b("Plus tard", "pal-later", "", "quiet small") : ""}${n.kind === "resume" ? b("Ranger cette mission", "park-session", "", "quiet small") : ""}</section>`;
 }
 const gameCard = (cls, icon, title, text, action) => b(`<span class="play-emoji" aria-hidden="true">${icon}</span><strong>${title}</strong><small>${text}</small>`, action, "", `play-card ${cls}`);
 function belongings(state) {

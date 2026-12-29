@@ -185,7 +185,8 @@ test("soustraire à l'envers est reconnu et expliqué, sans dévoiler l'échange
   const [e] = s.entries;
   assert.equal(e.error, "borrow");
   assert.equal(e.answer, "35");
-  assert.equal(errorOf({ ...e }).code, "borrow");
+  // Le nombre 35 seul a deux explications possibles : le suivi parent parle de l'échange, sans trancher.
+  assert.equal(errorOf({ ...e }).code, "borrow_any");
   tick(s, "break", { c: 1 });
   assert.match(s.g.msg, /C’est toujours 52 : 4 dizaines et 12 unités/);
   assert.match(posed.view(s.g), /Avant.*5 dizaines et 2 unités.*Après.*4 dizaines et 12 unités/s);

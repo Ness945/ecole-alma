@@ -55,7 +55,10 @@ test("les trois paliers produisent des exercices valides et de plus en plus diff
 });
 test("erreurs typées : retenue oubliée, échange oublié, pluriel, féminin, passé composé", () => {
   assert.equal(slipOf({ skill: "add_carry", prompt: "Combien font 38 + 27 ?", answer: "55", expected: "65" }).code, "carry");
-  assert.equal(slipOf({ skill: "sub_borrow", prompt: "Combien font 52 − 27 ?", answer: "35", expected: "25" }).code, "borrow");
+  assert.equal(slipOf({ skill: "sub_borrow", prompt: "Combien font 52 − 28 ?", answer: "36", expected: "24" }).code, "borrow");
+  // 52 − 27 = 35 : unités inversées (7 − 2) ou dizaine non retirée (12 − 7 et 3 dizaines) ? Les deux donnent 35, on ne tranche pas.
+  assert.equal(slipOf({ skill: "sub_borrow", prompt: "Combien font 52 − 27 ?", answer: "35", expected: "25" }).code, "borrow_any");
+  assert.equal(slipOf({ skill: "sub_borrow", prompt: "Combien font 52 − 28 ?", answer: "34", expected: "24" }).code, "borrow_ten");
   assert.equal(slipOf({ skill: "plural", prompt: "x", answer: "chat", expected: "chats" }).code, "plural_s");
   assert.equal(slipOf({ skill: "gender", prompt: "x", answer: "ami", expected: "amie" }).code, "fem_e");
   assert.equal(slipOf({ skill: "passe_compose", prompt: "x", answer: "joué", expected: "ai joué" }).code, "aux");

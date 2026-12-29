@@ -2,12 +2,15 @@ import { skills } from "./content.js";
 import { record, mastered, ready } from "./core.js";
 import { shop, equip } from "./rpg.js";
 import { tierFor } from "./progression.js";
+import { mascot } from "./pal-art.js";
+import { palCorner, palTeach } from "./pal-ui.js";
 import {
   village,
   places,
   levels,
   growth,
   friends,
+  friendName as nameOf,
   colors,
   seasons,
   season,
@@ -23,7 +26,7 @@ const safe = (x) =>
     .replaceAll('"', "&quot;");
 const btn = (label, a, v = "", cls = "", extra = "") =>
   `<button data-action="town-${a}" data-v="${v}" class="${cls}" ${extra}>${label}</button>`;
-const friendName = (v) => safe(v.name || ["Prune", "Étoile", "Roux"][v.friend]);
+const friendName = (v) => safe(nameOf(v));
 let game,
   message = "",
   play = "";
@@ -31,31 +34,6 @@ export function resetTown() {
   game = null;
   message = "";
   play = "";
-}
-function mascot(v, stage = growth(v)) {
-  const c = colors[v.color],
-    f = v.friend;
-  const ears =
-    f === 0
-      ? "M30 46L12 13Q40 14 49 34M90 46L108 13Q80 14 71 34"
-      : "M22 56L21 8L52 37M98 56L99 8L68 37";
-  const egg = `<path fill="#fffbed" d="M60 10C36 10 18 58 22 82C27 122 93 122 98 82C102 58 84 10 60 10Z"/><path fill="${c}" d="M23 63L42 75L60 57L78 75L97 63Q103 109 60 110Q17 109 23 63"/><path d="M60 26L64 36L75 40L64 44L60 54L56 44L45 40L56 36Z" fill="#ffd663"/>`;
-  return `<svg class="pal-art" viewBox="0 0 120 124" aria-hidden="true" stroke="#503959" stroke-width="3" stroke-linejoin="round"><ellipse cx="60" cy="114" rx="43" ry="6" fill="#69478424" stroke="none"/>
-  ${
-    !stage
-      ? egg
-      : `<g fill="${c}">
-    ${stage >= 3 ? '<path fill="#fff" d="M46 96Q-8 96 4 51L39 75M74 96Q128 96 116 51L81 75"/>' : ""}
-    <rect x="34" y="52" width="52" height="62" rx="25"/><ellipse cx="60" cy="93" rx="17" ry="18" fill="#fff0d6"/>
-    <path d="${ears}"/><rect x="16" y="26" width="88" height="59" rx="29" fill="${f === 1 ? "#fffbef" : c}"/>
-    ${f === 1 ? `<path d="M33 35Q41 9 88 23L60 42Z"/><path d="M51 31L61 3L69 31Z" fill="#ffd366"/>` : f === 2 ? '<path fill="ivory" d="M19 54Q46 53 60 73Q74 53 101 54Q93 86 60 86Q26 86 19 54"/>' : '<path d="M42 34L60 12L78 34" fill="#aee897"/>'}
-    <g fill="#402c53"><circle cx="40" cy="54" r="6"/><circle cx="80" cy="54" r="6"/></g>
-    <g fill="white" stroke="none"><circle cx="38" cy="52" r="2.6"/><circle cx="78" cy="52" r="2.6"/></g>
-    <path d="M52 65Q60 76 68 65" fill="none" stroke-linecap="round"/>
-    ${stage >= 2 ? '<path d="M38 81Q60 90 82 81L77 92L46 92Z" fill="#fc899a"/>' : ""}
-    ${stage >= 4 ? '<path d="M40 23L35 4L51 13L60 2L69 13L85 4L80 23Z" fill="#ffdb63"/>' : ""}
-    </g>`
-  }</svg>`;
 }
 const growthTip = (v) => {
   const n = [3, 12, 30, 60][growth(v)];
@@ -122,6 +100,7 @@ export function townView(state) {
         );
       })
       .join("")}</div>
+    ${palCorner(state)}
     ${btn("🐾 Retrouver mon compagnon", "pet")}
     <section class="panel"><h2>${icon} La collection de ${title}</h2>
     <p>${seasons.map((s, i) => (v.gifts.includes(i) ? s[1] + " " + s[0] : "◇ " + s[0])).join(" · ")}</p>
@@ -134,6 +113,7 @@ export function petView(state) {
   return `<div class="pet-panel panel"><div class="pet-meadow ${play}">${mascot(v)}<span>${play === "snack" ? "🍓" : play === "bounce" ? "⚽" : "✨"}</span></div>
     <h2>${g ? friendName(v) : "Qui va sortir de mon œuf ?"}</h2><p role="status">${message || growthTip(v)}</p>
     <div class="row">${g ? btn("🍓 Donner une fraise", "snack") + btn("⚽ Jouer", "bounce") : btn("Commencer un jeu →", "open", "", "primary")}</div>
+    ${palTeach(state)}
     <div class="pet-options">${friends.map((s, i) => btn(mascot({ ...v, friend: i }, Math.max(1, g)) + s, "friend", i, v.friend === i ? "selected" : "")).join("")}</div>
     <div class="row">${colors.map((c, i) => btn(`<span style="background:${c}"></span>`, "color", i, "pet-color", `aria-label="${["Violet", "Vert", "Rose", "Orange"][i]}" aria-pressed="${v.color === i}"`)).join("")}</div>
     <form id="pal-form" class="answer"><input aria-label="Prénom du compagnon" placeholder="Son prénom" maxlength="20" value="${safe(v.name)}"><button class="primary">Enregistrer</button></form>
@@ -294,7 +274,7 @@ export function parentPlanner(state) {
   const rows = skills
     .map(({ id, name }) => {
       const hist = state.history
-        .filter((e) => e.skill === id && !e.skip)
+        .filter((e) => e.skill === id && !e.skip && !e.teach)
         .slice(-20);
       const pct = (h) =>
         Math.round(

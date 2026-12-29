@@ -30,6 +30,10 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (n.length >= 2 && isNum) {
         const [p, q] = n,
           wrong = (Math.floor(p / 10) - Math.floor(q / 10)) * 10 + Math.abs((p % 10) - (q % 10));
+        const kept = p - q + 10;
+        // « 53 − 28 = 35 » : unités inversées ou dizaine non retirée ? On ne tranche pas.
+        if (na === wrong && na === kept) return slip("borrow_any", "Se trompe dans l’échange", "On casse une dizaine pour avoir dix unités de plus, puis on n’oublie pas qu’il y a une dizaine de moins.");
+        if (na === kept && p < 100) return slip("borrow_ten", "Oublie de retirer la dizaine échangée", "Quand on casse une dizaine, il reste une dizaine de moins.");
         if (na === wrong) return slip("borrow", "Soustrait le plus petit chiffre du plus grand", "On ne peut pas retirer un grand chiffre d’un petit : on casse une dizaine pour avoir dix unités de plus.");
         if (na === p + q) return slip("op", "Additionne au lieu de soustraire", "Le signe − veut dire qu’on enlève.");
       }
