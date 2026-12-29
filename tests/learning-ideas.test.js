@@ -4,25 +4,85 @@ import assert from "node:assert/strict";
 import { fresh, record, validate, DAY } from "../frontend/js/core.js";
 import { mergeStates } from "../frontend/js/sync.js";
 import { dailyQueue, warmupQueue, warmupReady } from "../frontend/js/extras.js";
-import { chooseTeacher, makeSheet, newTeacher, nextSheet, topicsOf } from "../frontend/js/teacher.js";
+import { chooseTeacher, hintTeacher, makeSheet, newTeacher, nextSheet, topicsOf } from "../frontend/js/teacher.js";
 import { approveChallenge, changeChallenge, claimChallenge, currentChallenge, doneToday, setChallenge } from "../frontend/js/offscreen.js";
 import { logWord, newDictation, nextWordIn, peekWord, placeTile, saveWords, wordStats, writeWord } from "../frontend/js/dictation.js";
-test("chaque copie de Luna a une seule erreur, une correction et une explication", () => {
-  for (const t of topicsOf("both"))
-    for (let i = 0; i < 400; i++) {
+// Correcteur indépendant : relit chaque ligne sans rien demander à teacher.js.
+const MARKS = {
+  je: ["e", "suis", "ai", "ai"], tu: ["es", "es", "as", "as"], il: ["e", "est", "a", "a"], elle: ["e", "est", "a", "a"],
+  nous: ["ons", "sommes", "avons", "ons"], vous: ["ez", "êtes", "avez", "ez"], ils: ["ent", "sont", "ont", "ont"], elles: ["ent", "sont", "ont", "ont"],
+};
+const TRUE_HOMO = new Set(["Lina a un chat gris.", "Papa a faim.", "Le lapin a deux carottes.", "Je vais à l’école.", "Nous jouons à la balle.", "Il pense à son ami.", "Le ciel est bleu.", "Ma sœur est contente.", "La soupe est chaude.", "Un chien et un chat dorment.", "Je prends du pain et du beurre.", "Il fait nuit et je dors.", "Les fleurs sont belles.", "Mes amis sont là.", "Hugo cherche son cahier.", "Elle range son sac.", "Les enfants ont froid.", "Mes cousins ont un vélo.", "Demain, on ira au parc.", "Ici, on marche doucement."]);
+const PAIRS = { chien: "chienne", lion: "lionne", musicien: "musicienne", voisin: "voisine", cousin: "cousine", ami: "amie", marchand: "marchande", client: "cliente" };
+const FEMININE = ["maison", "fleur", "porte", "rivière", "tortue", "robe", "table", "lampe"];
+const manyOf = (w) => (/[sxz]$/.test(w) ? w : /al$/.test(w) ? w.slice(0, -1) + "ux" : /eau$/.test(w) ? w + "x" : w + "s");
+function isTrue(t, line) {
+  const n = (line.match(/\d+/g) || []).map(Number), m = line.match(/^(\d+) ([+−×]) (\d+) = (\d+)$/);
+  if (m) return +m[4] === (m[2] === "+" ? +m[1] + +m[3] : m[2] === "×" ? m[1] * m[3] : m[1] - m[3]);
+  const w = line.toLowerCase().replace(/^demain, /, "").split(" ");
+  switch (t) {
+    case "doubles": return n[1] === n[0] + n[0];
+    case "halves": return n[1] + n[1] === n[0];
+    case "compare": return /petit/.test(line) ? n[0] < n[1] : n[0] > n[1];
+    case "neighbors": return n[1] === n[0] + (/après/.test(line) ? 1 : -1);
+    case "evenodd": return /impair/.test(line) === ["1", "3", "5", "7", "9"].includes(String(n[0]).at(-1));
+    case "hundreds": { const of = (x) => Number(line.match(new RegExp(`(\\d+) ${x}`))?.[1] ?? 0); return n.at(-1) === of("centaine") * 100 + of("dizaine") * 10 + of("unité"); }
+    case "count_step": return n.length === 4 && n[1] - n[0] === n[3] - n[2] && n[2] - n[1] === n[1] - n[0];
+    case "agreement": { const [, noun, , adj] = line.slice(0, -1).split(" "), many = /^Les/.test(line), one = many ? noun.slice(0, -1) : noun; return /[tdi]e?s?$|verte?s?$/.test(adj) && adj.endsWith("s") === many && /es?$/.test(adj) === FEMININE.includes(one); }
+    case "homophones": return TRUE_HOMO.has(line);
+    case "plural": { const [, a, b] = line.match(/^un (\S+), des (\S+)$/); return manyOf(a) === b; }
+    case "gender": { const [, a, b] = line.match(/^un (\S+), une (\S+)$/); return PAIRS[a] === b; }
+    case "sentence_types": return /^\p{Lu}/u.test(line) && (/^(Où|Quand|Qui|Comment|Pourquoi)/.test(line) ? line.endsWith("?") : line.endsWith("."));
+    case "present_er": return new RegExp(`^(chant|jou|dessin|regard|port|march|parl|saut)${MARKS[w[0]][0]}$`).test(w[1]);
+    case "etre": return w[1] === MARKS[w[0]][1];
+    case "avoir": return w[1] === MARKS[w[0]][2];
+    case "futur": return new RegExp(`^(chant|jou|dessin|regard|port|march|parl|saut)er${MARKS[w[0]][3]}$`).test(w[1]);
+    default: throw Error(`${t} : ${line}`);
+  }
+}
+test("chaque copie de Luna a exactement une erreur, vérifiée par un correcteur indépendant", () => {
+  assert.ok(topicsOf("both").length >= 16);
+  for (const t of topicsOf("both")) {
+    const slips = new Set();
+    for (let i = 0; i < 1500; i++) {
       const x = makeSheet(t);
       assert.equal(new Set(x.lines).size, 3, t);
-      assert.ok(!x.lines.includes(x.fixed), t);
-      assert.equal(x.options.filter((o) => o === x.answer).length, 1);
-      assert.equal(x.reasons.filter((r) => r === x.why).length, 1);
-      assert.equal(new Set(x.reasons).size, 3, t);
-      for (const [k, line] of x.lines.entries()) {
-        const m = line.match(/^(\d+) ([+−×]) (\d+) = (\d+)$/);
-        if (!m) continue;
-        const r = m[2] === "+" ? +m[1] + +m[3] : m[2] === "×" ? m[1] * m[3] : m[1] - m[3];
-        assert.equal(r === +m[4], k !== x.bad, line);
+      assert.deepEqual(x.lines.map((l) => isTrue(t, l)), x.lines.map((_, k) => k !== x.bad), `${t} : ${x.lines.join(" | ")}`);
+      assert.ok(isTrue(t, x.fixed) && !x.lines.includes(x.fixed), `${t} : ${x.fixed}`);
+      assert.ok(x.options.length >= 2 && new Set(x.options).size === x.options.length && x.options.filter((o) => o === x.answer).length === 1, t);
+      // Une seule correction proposée rend la ligne juste, et jamais celle que Luna a déjà écrite.
+      if (x.ask.includes("…") || x.ask.includes("= ?")) for (const o of x.options) {
+        const line = x.ask.includes("= ?") ? x.ask.replace("?", o) : x.ask.replace("…", o).replace(/^Un /, "un ");
+        assert.equal(isTrue(t, /^\d+ est/.test(line) ? `${line}.` : line), o === x.answer, `${t} : ${line}`);
+        // « a » ou « à », pair ou impair : deux réponses possibles seulement.
+        if (!["homophones", "evenodd"].includes(t)) assert.notEqual(line, x.lines[x.bad]);
       }
+      assert.equal(x.reasons.filter((r) => r === x.why).length, 1);
+      assert.equal(new Set(x.reasons).size, 3, `${t} : ${x.reasons}`);
+      assert.doesNotMatch(JSON.stringify(x), /undefined|NaN|null/);
+      slips.add(x.why.replace(/\d+|« .*? »|-\S+/g, "#"));
     }
+    if (["add_carry", "sub_borrow", "mental10", "tables", "doubles", "halves", "neighbors", "count_step", "plural", "gender", "sentence_types", "agreement"].includes(t)) assert.ok(slips.size >= 2, `${t} : une seule confusion`);
+  }
+});
+test("la maîtresse trouve, corrige, explique ; l’aide et les essais ratés restent « aidée »", () => {
+  const open = () => { const g = newTeacher("numbers", {}); return g; };
+  let g = open();
+  chooseTeacher(g, g.x.lines.findIndex((_, i) => i !== g.x.bad));
+  assert.match(g.note, /Cette ligne est juste/);
+  chooseTeacher(g, g.x.bad);
+  assert.equal(g.phase, "fix");
+  chooseTeacher(g, g.x.options.indexOf(g.x.answer));
+  let e = chooseTeacher(g, g.x.reasons.indexOf(g.x.why));
+  assert.ok(e.correct && e.assisted && g.clean === 0);
+  g = open();
+  for (let i = 0; i < 4; i++) hintTeacher(g);
+  assert.equal(g.out.length, 2);
+  assert.match(g.note, /Il n’en reste qu’une/);
+  chooseTeacher(g, g.x.bad);
+  chooseTeacher(g, g.x.options.indexOf(g.x.answer));
+  e = chooseTeacher(g, g.x.reasons.indexOf(g.x.why));
+  assert.ok(e.assisted && g.clean === 0);
 });
 test("corriger Luna enregistre une réponse par copie et respecte les leçons pas encore vues", () => {
   const s = fresh();
