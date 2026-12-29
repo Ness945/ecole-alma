@@ -25,6 +25,10 @@ export async function pick(page, id) {
   if (!(await item.isVisible())) await page.locator(`.shop-group:has([data-id="${id}"]) > summary`).click();
   await item.click();
 }
+// Espace parent : ouvre les rubriques repliées.
+export async function unfold(page) {
+  for (const fold of await page.locator(".parent-fold > summary").all()) if (await fold.evaluate((x) => !x.parentElement.open)) await fold.click();
+}
 // Une leçon se trouve dans la page de sa matière.
 export async function openLesson(page, id, subject = "Mathématiques") {
   await door(page, "missions");

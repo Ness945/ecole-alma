@@ -1,4 +1,4 @@
-import { nextOne } from "./doors.mjs";
+import { nextOne, unfold } from "./doors.mjs";
 // Adaptation après échecs (exemple plus facile, indice en deux temps) et suivi parent détaillé.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -94,6 +94,7 @@ try {
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator('[data-tab="progress"]').click();
+  await unfold(page);
   await page.locator(".follow-report").waitFor();
   for (const t of ["À faire ensemble cette semaine", "Évolution par notion", "Erreurs qui reviennent", "Temps et concentration", "Dernières missions"])
     assert.ok(await page.getByRole("heading", { name: new RegExp(t) }).count(), t);
@@ -120,6 +121,7 @@ try {
   await page.locator("#gate").fill("56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator('[data-tab="progress"]').click();
+  await unfold(page);
   await page.locator(".follow-report").waitFor();
   await context.setOffline(false);
   assert.deepEqual(errors, []);

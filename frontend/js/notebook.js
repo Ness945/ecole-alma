@@ -122,6 +122,8 @@ export function notebookCard(state) {
     ? `<section class="words-banner notebook-banner"><span aria-hidden="true">📔</span><div><p class="eyebrow">MON CAHIER À RÉPARER</p><h2>${n} page${n > 1 ? "s" : ""} à réparer</h2><p>Reprends ce qui était difficile. Deux réussites et la page est réparée.</p></div>${b("Ouvrir mon cahier →", "notebook")}</section>`
     : "";
 }
+// Cinq pages d'un coup d'œil : les plus utiles d'abord, les autres repliées.
+const SHOWN = 5;
 export function notebookView(state) {
   const { pages, repaired, checks, kept } = notebook(state);
   const review = checks.length
@@ -131,12 +133,11 @@ export function notebookView(state) {
   if (!pages.length && !checks.length)
     return `<section class="panel notebook-empty"><span aria-hidden="true">🌟</span><h2>Ton cahier est tout réparé !</h2><p>Quand un défi sera difficile, il viendra se ranger ici pour que tu puisses le reprendre.</p>${b("Retour", "missions", "", "primary")}${memory}</section>`;
   if (!pages.length) return review + memory;
-  return `<p>Se tromper aide à apprendre. Choisis une page et répare-la avec deux réussites sans aide.</p>${pages.length > 1 ? `<p>${b("Réparer plusieurs pages", "notebook-all", "", "primary")}</p>` : ""}<div class="notebook-pages">${pages
-    .map((p) => {
-      const s = skillOf(p.skill), m = p.mistakes.at(-1);
-      return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}<p class="sub">Cette page est là parce que ${p.count > 1 ? `tu t’es trompée ${p.count} fois sur cette notion` : "cette notion t’a posé un problème"}. ${p.good.length ? "Encore une réussite et elle est réparée." : "Deux réussites sur des exemples différents et elle est réparée."}</p>${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
-    })
-    .join("")}</div>${review}${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}${memory}`;
+  const cards = pages.map((p) => {
+    const s = skillOf(p.skill), m = p.mistakes.at(-1);
+    return `<article class="panel"><h2><span aria-hidden="true">${s.icon}</span> ${s.name}</h2>${gauge(p.good.length, REPAIRS, `${p.good.length} réussite${p.good.length > 1 ? "s" : ""} sur ${REPAIRS}`)}<p class="sub">Cette page est là parce que ${p.count > 1 ? `tu t’es trompée ${p.count} fois sur cette notion` : "cette notion t’a posé un problème"}. ${p.good.length ? "Encore une réussite et elle est réparée." : "Deux réussites sur des exemples différents et elle est réparée."}</p>${m ? `<p class="mistake">${esc(m.prompt)}<br>${m.answer ? `Tu avais répondu : ${esc(m.answer)}<br>` : ""}<b>La réponse : ${esc(m.expected)}</b></p>` : ""}<div class="row">${b("Je répare", "notebook-start", `data-id="${p.skill}"`, "primary")}${b("Revoir la leçon", "lesson", `data-id="${p.skill}"`)}</div></article>`;
+  });
+  return `<p>Se tromper aide à apprendre. Choisis une page et répare-la avec deux réussites sans aide.</p>${pages.length > 1 ? `<p>${b("Réparer plusieurs pages", "notebook-all", "", "primary")}</p>` : ""}<div class="notebook-pages">${cards.slice(0, SHOWN).join("")}</div>${cards.length > SHOWN ? `<details class="notebook-more"><summary>Les autres pages (${cards.length - SHOWN})</summary><div class="notebook-pages">${cards.slice(SHOWN).join("")}</div></details>` : ""}${review}${repaired.length ? `<p class="sub">🌸 ${repaired.length} page${repaired.length > 1 ? "s" : ""} déjà réparée${repaired.length > 1 ? "s" : ""}.</p>` : ""}${memory}`;
 }
 export function homeworkParentPanel(state) {
   const list = homeworkList(state), chosen = new Set(list.map((h) => h.skill)), locked = state.session && state.session.index < state.session.queue.length;

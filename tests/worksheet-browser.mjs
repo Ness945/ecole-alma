@@ -1,3 +1,4 @@
+import { unfold } from "./doors.mjs";
 // Le passage au papier : choix du parent, fiche, corrigé, numéro de version et impression réelle (PDF).
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -28,6 +29,7 @@ async function open([width, height], seedState) {
   await page.locator('[data-action="parent-gate"]').first().click();
   await page.locator("#gate").fill("56");
   await page.locator("#gate-form button").click();
+  await unfold(page);
   await page.locator(".sheet-parent").waitFor();
   return page;
 }
@@ -121,6 +123,7 @@ try {
   // Les impressions déjà en place restent entières.
   const report = await open([1024, 768], true);
   await report.locator('[data-tab="progress"]').click();
+  await unfold(report);
   await report.locator('[data-action="followup-print"]').click();
   assert.equal(await report.evaluate(() => window.printed.at(-1)), "autre");
   await report.emulateMedia({ media: "print" });

@@ -22,10 +22,10 @@
 .play-emoji { font-size: 74px; line-height: 112px; height: 112px; }
 .play-teaser { margin: 0; }
 .play-teaser > .eyebrow { display: none; }
-:is(.more-missions, .course-fold) { margin: 26px 0; }
-:is(.more-missions, .course-fold) > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
-:is(.more-missions, .course-fold) > summary::before { content: "▸"; font-size: 1.2em; }
-:is(.more-missions, .course-fold)[open] > summary::before { content: "▾"; }
+:is(.more-missions, .course-fold, .notebook-more, .parent-fold) { margin: 26px 0; }
+:is(.more-missions, .course-fold, .notebook-more, .parent-fold) > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+:is(.more-missions, .course-fold, .notebook-more, .parent-fold) > summary::before { content: "▸"; font-size: 1.2em; }
+:is(.more-missions, .course-fold, .notebook-more, .parent-fold)[open] > summary::before { content: "▾"; }
 .subject-heading { padding: 14px 20px; margin: 0 0 18px; }
 .subject-heading p, .subject-heading p:last-child { margin: 0; font-size: 1.05rem; color: var(--ink); }
 #app button.course-card { flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 12px 16px; text-align: left; color: var(--ink); }
@@ -88,5 +88,13 @@ summary { min-height: 44px; align-content: center; }
 @media (min-width: 901px) { .play-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .digest-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .digest-cards article { background: #faf7ff; border: 1px solid #e3d9f3; border-radius: 18px; padding: 14px 16px; }
+@media (min-width: 560px) and (max-width: 860px) { .digest-cards article:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .digest-cards h3 { margin: 0 0 6px; font-size: 1.05rem; }
 .digest-cards p { margin: 0 0 8px; }
+
+.parent-fold { margin: 0 0 10px; border: 1px solid #e3d8ec; border-radius: 16px; background: #fffdf9; padding: 0 16px; }
+.parent-fold > summary { min-height: 52px; }
+.parent-fold > .panel { border: 0; box-shadow: none; padding: 4px 0 16px; margin: 0; background: none; }
+.shop-group > summary::before { content: "▸"; font-size: 1.2em; }
+.shop-group[open] > summary::before { content: "▾"; }
+.shop-group > summary > span { flex: 1; }

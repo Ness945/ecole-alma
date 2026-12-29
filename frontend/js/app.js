@@ -967,10 +967,11 @@ function avatar() {
 function collection() {
   return page(
     "Mes trésors",
-    `<p>Les souvenirs de tes aventures et les objets que tu as choisis.</p><h2>Ma boutique personnelle</h2><div class="shop-grid">${
-      state.rpg.owned
-        .map((id) => {
-          const i = shop.find((x) => x.id === id);
+    `<p>Les souvenirs de tes aventures et les objets que tu as choisis.</p><h2>Ma boutique personnelle</h2>${
+      [["avatar", "Pour ma princesse"], ["castle", "Pour mon château"], ["room", "Pour ma chambre"]].map(([kind, title]) => {
+        const mine = shop.filter((i) => i.kind === kind && state.rpg.owned.includes(i.id));
+        return !mine.length ? "" : `<details class="shop-group" ${mine.length <= 6 ? "open" : ""}><summary><span>${title}</span><small>${mine.length} objet${mine.length > 1 ? "s" : ""}</small></summary><div class="shop-grid">${mine
+        .map((i) => {
           return button(
             `<span class="shop-item-art">${itemArt(i.id)}</span><strong>${i.name}</strong><small>Voir et équiper</small>`,
             "owned-item",
@@ -978,9 +979,10 @@ function collection() {
             `data-id="${i.id}"`,
           );
         })
-        .join("") ||
+        .join("")}</div></details>`;
+      }).join("") ||
       '<p class="muted">Tes premiers objets t’attendent au fil des missions.</p>'
-    }</div><h2 class="shop-heading">Mon jardin et mes compagnons</h2><div class="collection">${items.map((i) => `<div class="collect-item ${state.inventory.includes(i.id) ? "" : "locked"}"><span class="emoji">${state.inventory.includes(i.id) ? (i.kind === "garden" && plantIcon(i.id)) || i.icon : "◇"}</span><h3>${i.name}</h3><p class="sub">${state.inventory.includes(i.id) ? "Dans ta collection" : "À découvrir"}</p></div>`).join("")}</div>`,
+    }<h2 class="shop-heading">Mon jardin et mes compagnons</h2><div class="collection">${items.map((i) => `<div class="collect-item ${state.inventory.includes(i.id) ? "" : "locked"}"><span class="emoji">${state.inventory.includes(i.id) ? (i.kind === "garden" && plantIcon(i.id)) || i.icon : "◇"}</span><h3>${i.name}</h3><p class="sub">${state.inventory.includes(i.id) ? "Dans ta collection" : "À découvrir"}</p></div>`).join("")}</div>`,
   );
 }
 function adventureReport() {
@@ -997,7 +999,7 @@ function adventureReport() {
       return `<p><strong>${skills.find((s) => s.id === stage.skill).name}</strong> : ${independent.length ? "des exemples réussis sans aide" : "premiers essais accompagnés"}. ${last.skip || !last.correct ? "À reprendre tranquillement avec un exemple différent." : "À retrouver plus tard pour vérifier ce qui reste en mémoire."}</p>`;
     })
     .join("");
-  return `<section class="panel"><p class="eyebrow">L’aventure du pont</p><h2>${bridgeCount(state)} parties construites sur 3</h2>${rows || "<p>Une première histoire pour manipuler, comprendre puis essayer sans aide.</p>"}<p class="sub">La construction récompense le travail réalisé. Elle ne certifie pas la maîtrise d’une notion.</p></section>`;
+  return `<section class="panel adventure-report"><p class="eyebrow">L’aventure du pont</p><h2>${bridgeCount(state)} parties construites sur 3</h2>${rows || "<p>Une première histoire pour manipuler, comprendre puis essayer sans aide.</p>"}<p class="sub">La construction récompense le travail réalisé. Elle ne certifie pas la maîtrise d’une notion.</p></section>`;
 }
 function gatePanel() {
   return page(
@@ -1157,11 +1159,35 @@ function render() {
       "🪙",
       '<span class="coin-symbol" aria-hidden="true">✦</span>',
     );
+  foldParent();
   if (held) app.querySelector(held)?.focus({ preventScroll: true });
   mountCoach(app);
   mountRoom(app,state,persist);
   upgradeCastles();
 }
+// Espace parent : l'essentiel d'abord, le reste replié sous son titre. Un panneau ouvert le reste.
+const openFolds = new Set();
+const FOLDS = ["general-panel", "map-report", "fluency-report", "follow-report", "disc-parent-summary", "adventure-report", "attempts-report", "dictation-parent", "poem-parent", "offscreen-parent", "sheet-parent", "planner"];
+function foldParent() {
+  if (route !== "parent" || !parentUnlocked) return;
+  for (const key of FOLDS) {
+    const panel = app.querySelector(`section.${key}`);
+    if (!panel || (key === "offscreen-parent" && state.offscreen?.claimed)) continue;
+    const fold = document.createElement("details"), title = document.createElement("summary");
+    fold.className = "parent-fold";
+    fold.dataset.fold = key;
+    fold.open = openFolds.has(key);
+    title.textContent = FOLD_TITLES[key] ?? panel.querySelector("h2").textContent;
+    fold.addEventListener("toggle", () => (fold.open ? openFolds.add(key) : openFolds.delete(key)));
+    panel.replaceWith(fold);
+    fold.append(title, panel);
+  }
+}
+const FOLD_TITLES = {
+  "general-panel": "Bilan général : 20 défis en maths et en français", "map-report": "Carte des petits pouvoirs", "fluency-report": "Rapidité et difficulté",
+  "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
+  "dictation-parent": "Dictée : les mots à apprendre", "poem-parent": "Poésie de l’école", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
+};
 // Château 3D : chargé à la demande ; sans WebGL (ou en cas d'erreur) le dessin SVG de secours reste affiché.
 async function upgradeCastles() {
   if (!document.querySelector(".castle3d")) return;

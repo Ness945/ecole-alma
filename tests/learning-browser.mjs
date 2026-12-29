@@ -1,4 +1,4 @@
-import { nextOne } from "./doors.mjs";
+import { nextOne, unfold } from "./doors.mjs";
 // Étapes de Luna, « Tu es sûre ? », échauffement, maîtresse, dictée magique, défi sans écran.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -120,6 +120,7 @@ try {
     await act("parent-gate").click();
     await page.locator("#gate").fill("56");
     await page.locator("#gate-form button").click();
+    await unfold(page);
   };
   await parent();
   await page.locator('#dictation-words textarea').fill("forêt\nl'école");

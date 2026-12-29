@@ -232,7 +232,7 @@ export function marketView(s) {
 export function learningReport(s) {
   const recent = s.history.slice(-60),
     ids = [...new Set(recent.map((e) => e.skill))];
-  return `<section class="panel"><p class="eyebrow">LES 60 DERNIERS ESSAIS</p><h2>Les réussites sans aide</h2><div class="learning-report">${
+  return `<section class="panel attempts-report"><p class="eyebrow">LES 60 DERNIERS ESSAIS</p><h2>Les réussites sans aide</h2><div class="learning-report">${
     ids
       .map((id) => {
         const es = recent.filter((e) => e.skill === id),

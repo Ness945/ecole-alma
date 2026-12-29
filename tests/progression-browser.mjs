@@ -1,4 +1,4 @@
-import { door, explained } from "./doors.mjs";
+import { door, explained, unfold } from "./doors.mjs";
 // Du bilan aux missions, en passant par une reprise avec réponse inachevée.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -100,6 +100,7 @@ try {
   await page.fill("#gate", "56");
   await page.getByRole("button", { name: "Ouvrir", exact: true }).click();
   await page.locator('[data-tab="progress"]').click();
+  await unfold(page);
   await page.locator(".placement-report").waitFor();
   await checkLayout("parent");
   assert.equal(await page.locator(".placement-columns li").count(), 8);

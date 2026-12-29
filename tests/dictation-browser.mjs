@@ -1,5 +1,5 @@
 // Dictée magique et constats du parent : voix simulée, voix absente, adulte qui lit, excuses, sorties, récitation, défi.
-import { door } from "./doors.mjs";
+import { door, unfold } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { launch } from "./browser-launch.mjs";
@@ -42,6 +42,7 @@ try {
       await act("parent-gate").click();
       await page.locator("#gate").fill("56");
       await page.locator("#gate-form button").click();
+      await unfold(page);
     };
     // Tant que index.html ne relie pas la feuille, le parcours l'ajoute lui-même.
     const style = async () => { if (!(await page.locator('link[href*="dictation.css"]').count())) await page.addStyleTag({ url: "/css/dictation.css" }); };
