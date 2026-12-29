@@ -227,6 +227,9 @@ const more = {
     "Écris au pluriel : « cheveu ».|cheveux|cheveus|cheveu|Beaucoup de noms en -eu prennent un « x ».",
     "Écris au pluriel : « bras ».|bras|brass|brax|Les noms qui finissent par « s » ne changent pas.",
     "Écris au pluriel : « voix ».|voix|voixs|voies|Les noms qui finissent par « x » ne changent pas.",
+    "Écris au pluriel : « chapeau ».|chapeaux|chapeaus|chapeau|Les noms en -eau prennent un « x ».",
+    "Écris au pluriel : « tapis ».|tapis|tapiss|tapix|Les noms qui finissent par « s » ne changent pas.",
+    "Écris au pluriel : « sapin ».|sapins|sapin|sapinx|Un sapin, des sapins : on ajoute un « s ».",
     "Écris au pluriel : « hôpital ».|hôpitaux|hôpitals|hôpital|Beaucoup de noms en -al font -aux.",
   ],
   homophones: [
@@ -318,9 +321,11 @@ const participle = (inf) => inf.slice(0, -2) + "é";
 // Plusieurs mots seraient justes à l'écrit (tous les synonymes de « joli »…) : ces notions se font en choix.
 const CHOICE = ["homophones", "sentence_types", "pronoun", "clues", "noun_types", "sounds", "synonyms", "antonyms", "word_family"];
 const withPronoun = (i, form) => [`${i === 0 && /^[aeiou]/.test(form) ? "j’" : PRON[i] + " "}${form}`, ...(i === 2 ? [`elle ${form}`, `on ${form}`] : i === 5 ? [`elles ${form}`] : [])];
+// Les pluriels en -al ont leur propre leçon facultative depuis la 0.29 ; une question déjà en pause garde l'ancienne liste.
+const plainPlural = banks.plural.filter((x) => !/-aux/.test(x.hint));
 export function frenchExercise(q, id, seed, turn, r, tier = 1, old = false) {
   if (banks[id]) {
-    const item = fromBank(q, banks[id], seed, turn, r, { writable: !CHOICE.includes(id), old });
+    const item = fromBank(q, id === "plural" && !old ? plainPlural : banks[id], seed, turn, r, { writable: !CHOICE.includes(id), old });
     // Ici la terminaison est la notion : seul un accent oublié est toléré.
     if ((id === "plural" || id === "gender") && q.type === "input") {
       q.tolerant = "accents";

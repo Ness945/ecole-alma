@@ -151,11 +151,10 @@ const HOMO = [
 // [singulier, pluriel, erreur, famille]
 const PLURAL = [
   ...["château", "gâteau", "bateau", "oiseau", "chapeau"].map((w) => [w, `${w}x`, `${w}s`, "eau"]),
-  ...["cheval", "animal", "journal", "hôpital"].map((w) => [w, `${w.slice(0, -1)}ux`, `${w}s`, "al"]),
   ...["livre", "jardin", "lapin", "nuage", "sapin"].map((w) => [w, `${w}s`, w, "s"]),
   ...["nez", "tapis", "bois"].map((w) => [w, w, `${w}s`, "same"]),
 ];
-const PLURAL_WHY = { eau: "Les noms en -eau prennent un x au pluriel.", al: "Les noms en -al finissent par -aux au pluriel.", s: "Il y en a plusieurs : il faut un s à la fin.", same: "Ce nom finit déjà par s ou z : il ne change pas." };
+const PLURAL_WHY = { eau: "Les noms en -eau prennent un x au pluriel.", s: "Il y en a plusieurs : il faut un s à la fin.", same: "Ce nom finit déjà par s ou z : il ne change pas." };
 // [masculin, féminin, erreur, explication]
 const GENDER = [
   ["chien", "chienne", "chiene"], ["lion", "lionne", "lione"], ["musicien", "musicienne", "musiciene"], ["voisin", "voisine", "voisinne"], ["cousin", "cousine", "cousinne"], ["ami", "amie", "ami"], ["marchand", "marchande", "marchand"], ["client", "cliente", "client"],

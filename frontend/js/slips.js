@@ -77,6 +77,11 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (pa.length && px.startsWith(pa) && px !== pa) return slip("fut_end", "Oublie la terminaison du futur", "Au futur, on garde l’infinitif puis on ajoute -ai, -as, -a, -ons, -ez, -ont.");
       return null;
     }
+    case "imparfait": {
+      const pa = plain(a), px = plain(x), end = /(ais|ait|aient|ions|iez)$/;
+      if (pa !== px && end.test(pa) && end.test(px) && pa.replace(end, "") === px.replace(end, "")) return slip("imp_end", "Confond les fins de l’imparfait", "Je et tu : -ais. Il ou elle : -ait. Ils ou elles : -aient. On entend pareil, alors on regarde le sujet.");
+      return null;
+    }
     case "homophones":
       return slip("homophone", "Confond deux mots qui sonnent pareil", "Fais le test du remplacement : a → avait, est → était, son → mon, on → il.");
     case "length":

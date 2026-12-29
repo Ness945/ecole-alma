@@ -2,6 +2,7 @@
 import { mathsExercise, mathsIds } from "./curriculum-maths.js";
 import { frenchExercise, frenchIds } from "./curriculum-french.js";
 import { worldExercise, worldIds } from "./curriculum-world.js";
+import { clockFace, nextExercise, nextIds } from "./curriculum-next.js";
 import { rng } from "./curriculum-core.js";
 
 const M = "Mathématiques", F = "Français", Q = "Questionner le monde", E = "Anglais", V = "Vivre ensemble";
@@ -29,7 +30,7 @@ const defs = [
   ["sentence_types", F, "Les types de phrases", ["sentence"], "Il y a trois types de phrases : la phrase qui raconte (déclarative), celle qui pose une question (interrogative) et celle qui donne un ordre ou un conseil (impérative). Pour montrer une émotion, on peut ajouter un point d’exclamation : « Ferme la porte ! » reste une phrase qui donne un ordre. Avec « ne… pas », la phrase dit non : « Le chat ne dort pas. »", "❓", "« Le chat dort. » · « Le chat dort-il ? » · « Ferme la porte. »", "Raconter, demander, ordonner", "Observe la ponctuation et le sens. Si on attend une réponse, c’est une question. Si on demande de faire quelque chose, c’est un ordre. Le « ! » montre une émotion."],
   ["pronoun", F, "Les pronoms personnels", ["subject"], "Un pronom remplace un nom pour éviter de répéter. Je, tu, il, elle, nous, vous, ils, elles. « Léa chante. Elle chante bien. » Elle remplace Léa.", "👤", "Léa → elle", "Le remplaçant magique", "On dit « il » pour un garçon ou un nom masculin, « elle » pour une fille ou un nom féminin, « ils/elles » quand ils sont plusieurs."],
   ["gender", F, "Le féminin des noms et adjectifs", ["noun", "adjective"], "Souvent, on ajoute un -e au féminin : un ami → une amie. Parfois, la fin change : un chien → une chienne, un acteur → une actrice. Pour savoir, essaie de dire « une » devant.", "👧", "un ami → une amie", "Le masculin se transforme", "Ajouter -e est la règle la plus fréquente. Mais lis et écoute : certains mots changent davantage."],
-  ["plural", F, "Le pluriel des noms", ["noun"], "Quand il y en a plusieurs, on ajoute souvent un -s : un chat → des chats. Si le nom finit par -s, -x, -z, il ne change pas. Beaucoup de noms en -al font -aux : un cheval → des chevaux. Les noms en -eau prennent -x : un bateau → des bateaux.", "👥", "un chat → des chats", "Un seul ou plusieurs ?", "Regarde le petit mot devant : un, le, la devient des, les. Le nom doit s’accorder avec ce petit mot."],
+  ["plural", F, "Le pluriel des noms", ["noun"], "Quand il y en a plusieurs, on ajoute souvent un -s : un chat → des chats. Si le nom finit par -s, -x, -z, il ne change pas. Les noms en -eau prennent -x : un bateau → des bateaux.", "👥", "un chat → des chats", "Un seul ou plusieurs ?", "Regarde le petit mot devant : un, le, la devient des, les. Le nom doit s’accorder avec ce petit mot."],
   ["homophones", F, "a / à, et / est, on / ont, son / sont", ["etre", "avoir"], "Certains mots sonnent pareil mais s’écrivent autrement. Essaie de remplacer : « a » peut devenir « avait », « est » peut devenir « était », « ont » devient « avaient », « sont » devient « étaient ».", "🔤", "a / à · et / est", "Les mots jumeaux", "Pour choisir, fais le test du remplacement. Si « avait » marche, écris « a » (verbe avoir). Sinon, c’est « à » (petit mot)."],
   ["synonyms", F, "Les synonymes", ["noun"], "Des synonymes sont des mots qui ont presque le même sens : petit → minuscule, content → heureux. Cela évite les répétitions et rend les phrases plus riches.", "🔁", "grand ≈ immense", "Dire pareil avec d’autres mots", "Relis ta phrase : si deux mots peuvent se remplacer sans changer l’idée, ce sont des synonymes."],
   ["antonyms", F, "Les contraires", ["adjective"], "Des mots contraires ont un sens opposé : grand/petit, chaud/froid, ouvrir/fermer. On peut souvent les former avec un préfixe : possible → impossible, heureux → malheureux.", "↔️", "chaud ↔ froid", "Les mots opposés", "Pense à l’idée contraire. Quand tu hésites, mets les deux mots dans une phrase pour vérifier le sens."],
@@ -70,9 +71,16 @@ const defs = [
   ["english_family", E, "La famille en anglais", ["english_greetings"], "Mother, father, sister, brother, grandmother, grandfather, baby, friend, aunt, uncle. Ces mots servent à parler de sa famille.", "👨‍👩‍👧", "mother · father · sister · brother", "My family", "Dis qui est qui dans ta famille en anglais. Écoute chaque mot avant de répéter."],
   ["english_body", E, "Le corps en anglais", ["english_greetings"], "Head, hand, foot, eye, nose, mouth, ear, arm, leg, hair. Touche chaque partie de ton corps en la nommant !", "🖐️", "head · hand · foot", "Touch your nose!", "Dis le mot en touchant la partie du corps : on retient mieux quand on bouge."],
   ["english_food", E, "Manger et boire en anglais", ["english_greetings"], "Apple, milk, bread, water, cheese, egg, banana, cake, chocolate, rice. Imagine ton goûter et dis-le en anglais.", "🍎", "apple · milk · bread", "A tasty English lesson", "Écoute, répète puis associe chaque mot à une image dans ta tête."],
+  // Compléments (0.29), à la fin pour garder l'ordre des notions déjà enregistrées dans les fiches.
+  ["clock_quarter", M, "Lire les quarts d’heure", ["clock"], "Une heure se partage en quatre quarts d’heure de 15 minutes. Grande aiguille sur le 3 : 4h15, « 4 heures et quart ». Grande aiguille sur le 9 : 4h45, « 5 heures moins le quart ». La petite aiguille avance doucement vers l’heure suivante.", "🕒", clockFace(4, 15), "Un quart de tour, quinze minutes", "La grande aiguille est sur le 3. Elle a fait un quart de tour : il est 4h15. Sur le 9, elle aura fait trois quarts de tour : 4h45."],
+  ["cents", M, "Les centimes", ["money", "hundreds"], "1 euro, c’est 100 centimes. Pour compter, on fait un tas avec les euros et un tas avec les centimes. Sur une étiquette, 2,50 € veut dire 2 euros et 50 centimes : les euros avant la virgule, les centimes après.", "🪙", "50 c + 50 c = 1 €", "Cent centimes font un euro", "Prends une pièce de 50 centimes, puis une autre : 50 + 50 = 100 centimes. Tu peux les échanger contre une pièce de 1 euro."],
+  ["imparfait", F, "L’imparfait", ["present_er", "etre", "avoir"], "L’imparfait raconte comment c’était avant : « Autrefois, je jouais dans la cour. » Les fins sont toujours -ais, -ais, -ait, -ions, -iez, -aient. J’étais, tu étais ; j’avais, tu avais.", "🏰", "autrefois, je jouais", "Quand mamie était petite", "Je jouais, tu jouais, il jouait, ils jouaient : on entend pareil, mais la fin change. Regarde bien qui fait l’action."],
+  ["plural_al", F, "Les pluriels en -al, -aux", ["plural"], "Pour aller plus loin : beaucoup de noms en -al changent au pluriel. Un cheval, des chevaux ; un journal, des journaux. Quelques-uns gardent le -s : un bal, des bals ; un festival, des festivals.", "🐴", "un cheval → des chevaux", "Un petit défi en plus", "La fin -al devient -aux. Tu verras cette règle plus tard en classe : ici, c’est seulement pour le plaisir de chercher."],
 ];
+// Approfondissements facultatifs : jamais choisis d'office dans une mission ou un bilan.
+const OPTIONAL = new Set(["plural_al"]);
 
-export const curriculumSkills = defs.map(([id, subject, name, pre, lesson, icon]) => ({ id, subject, name, pre, lesson, icon }));
+export const curriculumSkills = defs.map(([id, subject, name, pre, lesson, icon]) => ({ id, subject, name, pre, lesson, icon, ...(OPTIONAL.has(id) ? { optional: true } : {}) }));
 export const curriculumDemos = Object.fromEntries(defs.map(([id, , , , , , v, t, x]) => [id, [v, t, x]]));
 const m = new Set(mathsIds), f = new Set(frenchIds), w = new Set(worldIds);
 export const curriculumNumeric = new Set(["count_step", "neighbors", "mental10", "add_carry", "sub_borrow", "tables", "sharing", "problem2", "duration", "syllables"]);
@@ -80,6 +88,7 @@ export function curriculumExercise(q, id, seed, turn, tier = 1, old = false) {
   const r = rng(seed * 2654435761 + turn * 97 + 13);
   if (m.has(id)) return mathsExercise(q, id, seed, turn, r, tier, old), true;
   if (f.has(id)) return frenchExercise(q, id, seed, turn, r, tier, old), true;
+  if (nextIds.includes(id)) return nextExercise(q, id, seed, turn, r, tier), true;
   if (w.has(id)) return worldExercise(q, id, seed, turn, r, tier, old), true;
   return false;
 }

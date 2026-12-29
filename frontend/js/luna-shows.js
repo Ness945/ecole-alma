@@ -1,3 +1,4 @@
+import { imperfect } from "./curriculum-next.js";
 // Après une erreur : une autre façon de comprendre (dessin, tableau, test) et, si possible, la confusion précise.
 // Tout est déduit de l'énoncé. Si l'énoncé n'est pas reconnu, on retourne "" et l'explication écrite suffit.
 const esc = (x) =>
@@ -86,6 +87,9 @@ export function conjugation(q) {
     verb = p.match(/\((\S+)\)/)?.[1] ?? "";
     const list = hint.match(/beaucoup : (.*?)\./)?.[1].split(", ");
     forms = list?.length === 6 ? list : /er$/.test(verb) ? ["ai", "as", "a", "ons", "ez", "ont"].map((e) => verb + e) : null;
+  } else if (q.skill === "imparfait") {
+    verb = p.match(/\((\S+)\)/)?.[1] ?? "";
+    forms = verb ? imperfect(verb) : null;
   } else if (q.skill === "passe_compose") {
     verb = p.match(/\((\S+)\)/)?.[1] ?? "";
     const part = String(q.answer).split(" ").slice(1).join(" ");
@@ -248,7 +252,7 @@ function draw(q) {
       return tags([[c.subject, "qui ?", q.skill === "subject"], [c.verb, "fait quoi ?", q.skill === "verb"]]) +
         say(c.verb.includes(" ") ? `Qui fait l’action « ${esc(c.verb)} » ? C’est « ${esc(c.subject)} ».` : `Je dis le contraire : « ${esc(c.subject)} ${no}<b>${esc(c.verb)}</b> pas ». Le verbe est au milieu, et le sujet est devant.`);
     }
-    case "present_er": case "etre": case "avoir": case "irregular": case "futur": case "passe_compose": {
+    case "present_er": case "etre": case "avoir": case "irregular": case "futur": case "imparfait": case "passe_compose": {
       const c = conjugation(q);
       return c ? conjugationTable(c) : "";
     }

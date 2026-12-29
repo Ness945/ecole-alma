@@ -140,7 +140,7 @@ export function missing(state, id) {
     .pre.filter((p) => !ready(state.skills[p], p));
 }
 export function eligible(state) {
-  return skills.filter((s) => state.skills[s.id].status === "seen");
+  return skills.filter((s) => !s.optional && state.skills[s.id].status === "seen");
 }
 export function plan(state, count = 5, now = Date.now()) {
   const id = scheduled(state, now);

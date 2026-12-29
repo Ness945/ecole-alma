@@ -59,7 +59,10 @@ export function readTime(text) {
     rest = m[2] || "";
   if (hour < 0 || hour > 24) return null;
   if (/^(0?0)?$/.test(rest)) return hour * 60;
-  return /^(30( ?min(utes?)?)?|trente|(et )?demie?)$/.test(rest) ? hour * 60 + 30 : null;
+  if (/^(30( ?min(utes?)?)?|trente|(et )?demie?)$/.test(rest)) return hour * 60 + 30;
+  if (/^(15( ?min(utes?)?)?|quinze|(et )?(un )?quart)$/.test(rest)) return hour * 60 + 15;
+  if (/^(45( ?min(utes?)?)?|quarante[- ]cinq|(et )?trois[- ]quarts?)$/.test(rest)) return hour * 60 + 45;
+  return /^moins (le |un )?quart$/.test(rest) ? (hour * 60 + 1425) % 1440 : null;
 }
 export function fromBank(q, bank, seed, turn, r, { writable = true, old = false } = {}) {
   const item = bank[seed % (old ? bank.first ?? bank.length : bank.length)];

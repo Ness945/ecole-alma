@@ -1,5 +1,9 @@
 # Vérification de la version initiale
 
+## Version 0.29
+
+`tests/curriculum-next.test.js` recalcule chaque réponse sans reprendre le code de l'application : angles des deux aiguilles, total des pièces dessinées, monnaie rendue, tableaux d'imparfait. 369 tests unitaires au total. La liste des notions sans chapitre du Grand Livre passe de une à cinq : ajouter des chapitres décalerait ceux déjà numérotés dans les sauvegardes.
+
 ## Version 0.28
 
 361 tests unitaires et 32 parcours navigateur. Nouveaux parcours : `posed`, `problem-stories`, `reading-tales`, `worksheet`, `dictation` et `resilience`.

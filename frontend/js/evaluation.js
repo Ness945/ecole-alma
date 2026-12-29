@@ -31,7 +31,7 @@ export const BATCH_SIZE = 8;
 export function assessmentBatches() {
   const out = [];
   for (const subject of [...new Set(skills.map((s) => s.subject))]) {
-    const list = skills.filter((s) => s.subject === subject).map((s) => s.id),
+    const list = skills.filter((s) => s.subject === subject && !s.optional).map((s) => s.id),
       parts = Math.ceil(list.length / BATCH_SIZE),
       size = Math.ceil(list.length / parts);
     for (let i = 0; i < parts; i++) out.push({ id: `${out.length + 1}`, subject, part: i + 1, parts, skills: list.slice(i * size, (i + 1) * size) });
@@ -57,8 +57,9 @@ export function mapStatus(state, id) {
 }
 export const MAP_LABELS = { good: ["🌷", "Acquis"], mid: ["🌿", "À consolider"], low: ["🌱", "À découvrir ou revoir"], none: ["◻︎", "Pas encore vu"] };
 export function assessmentProgress(state) {
-  const total = skills.length,
-    done = skills.filter((s) => state.assessment?.[s.id]).length;
+  const asked = skills.filter((s) => !s.optional),
+    total = asked.length,
+    done = asked.filter((s) => state.assessment?.[s.id]).length;
   return { total, done };
 }
 
@@ -68,7 +69,7 @@ export function weakScores(state, now = Date.now()) {
   const out = [];
   for (const s of skills) {
     const k = state.skills[s.id];
-    if (k.status !== "seen") continue;
+    if (s.optional || k.status !== "seen") continue;
     const reasons = [];
     let score = 0;
     const t = trendOf(state, s.id, now);

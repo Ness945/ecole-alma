@@ -5,11 +5,11 @@ Base documentaire consultée le 18 octobre 2026 : [programmes et horaires offici
 | Matière | Disponible | Limites actuelles |
 | --- | --- | --- |
 | Français | Nom, déterminant, adjectif, accord de « petit », 24 phrases, 24 courts textes, verbe, sujet, présent régulier en -er, être et avoir | Noms réguliers seulement, pas encore de fluence, dictée, autres temps ni production libre |
-| Mathématiques | Dizaines/unités, centaines jusqu’à 999, comparaisons, addition/soustraction, groupes multiplicatifs, six modèles de problèmes, compléments, doubles/moitiés, euros, heures/demi-heures et formes | Introductions : pas encore tables complètes, fractions, centimes, lecture à la minute, mesures ou constructions géométriques |
+| Mathématiques | Dizaines/unités, centaines jusqu’à 999, comparaisons, addition/soustraction, groupes multiplicatifs, six modèles de problèmes, compléments, doubles/moitiés, euros, heures/demi-heures et formes | Introductions : pas encore fractions, lecture à la minute, mesures ou constructions géométriques |
 | Questionner le monde | Vivant/non-vivant, saisons, jours et mois, observation libre d’une plante | Activités d’introduction, sans validation scientifique automatisée d’observations |
 | Anglais | Onze couleurs, douze animaux et nombres de 1 à 10, écoutés ou lus puis reconnus | Voix système nécessaire ; reconnaissance uniquement, aucune mesure de prononciation |
 
-Le tableau ci-dessus décrit le socle initial de 30 notions. Depuis la version 0.18, 58 notions s’y ajoutent (88 au total), dont en français le futur et le passé composé des verbes en -er, les pronoms, les homophones, le féminin et le pluriel ; en mathématiques les tables, le partage, les retenues, les longueurs, masses et durées, la symétrie et les solides ; en questionner le monde le corps, la matière, l’espace et le passé ; et l’enseignement « Vivre ensemble ». La liste complète est dans [CONTENT.md](CONTENT.md). Toujours absents : dictée, production libre, fractions, centimes et lecture de l’heure à la minute.
+Le tableau ci-dessus décrit le socle initial de 30 notions. Depuis la version 0.18, 58 notions s’y ajoutent (88 au total), dont en français le futur et le passé composé des verbes en -er, les pronoms, les homophones, le féminin et le pluriel ; en mathématiques les tables, le partage, les retenues, les longueurs, masses et durées, la symétrie et les solides ; en questionner le monde le corps, la matière, l’espace et le passé ; et l’enseignement « Vivre ensemble ». La liste complète est dans [CONTENT.md](CONTENT.md). Quatre leçons s’y ajoutent en 0.29 (93 au total). Toujours absents : production libre, fractions et lecture de l’heure à la minute.
 
 ## Prérequis implémentés
 
@@ -46,4 +46,11 @@ Textes officiels consultés :
 | Toux | Tousser ou éternuer dans son coude, pas dans sa main | Question corrigée |
 | Heures | Heures après 12 et durées dans une même journée | « 16h30 » est accepté pour 4 h 30 ; durées à calculer |
 
-À décider par un adulte, non modifié : le programme de français place les pluriels en -al/-aux au CE2, et la partie CE1 ne cite ni les homophones ni les pluriels en -eau ; l’application garde ces notions, qui restent facultatives. Le programme de CE1 prévoit aussi les quarts d’heure, les centimes et, en conjugaison, l’imparfait : ils sont absents. La partie du programme sur la géométrie, le quadrillage, les contenances et l’électricité n’a pas pu être relue ; les droites parallèles restent dans la leçon, sans question.
+Décisions prises le 29 décembre 2026 (0.29) :
+
+- **Quarts d’heure** : au CE1, le programme demande de lire les heures entières, les demi-heures et les quarts d’heure (1 quart d’heure = 15 minutes). Leçon `clock_quarter` : « et quart », puis « moins le quart », puis avancer d’un quart d’heure.
+- **Centimes** : 100 centimes = 1 €, puis écriture à virgule à partir de la période 3 (« 2 € et 5 centimes s’écrit 2,05 € »). Leçon `cents` : la virgule n’arrive qu’au palier « Prix à virgule ».
+- **Imparfait** : au CE1, être, avoir et les verbes du premier groupe. Leçon `imparfait` : d’abord je, tu, il ; puis toutes les personnes ; puis être, avoir et manger.
+- **Pluriels en -al/-aux** : ils relèvent du CE2. Ils quittent la leçon « Le pluriel des noms » pour la leçon facultative `plural_al`, rangée dans « Pour aller plus loin, si tu veux ». Elle n’entre ni dans les missions choisies par Luna, ni dans les bilans, ni par défaut dans un thème imposé.
+
+Reste à décider : la partie CE1 ne cite ni les homophones ni les pluriels en -eau, et place aller, faire, dire et venir au CE2 ; l’application garde ces notions. La géométrie, le quadrillage, les contenances et l’électricité n’ont pas pu être relus ; les droites parallèles restent dans la leçon, sans question.

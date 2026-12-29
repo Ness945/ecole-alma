@@ -55,7 +55,7 @@ test("le Grand Livre : 160 chapitres, 8 livres de 20, tous reliés à un petit p
     stages.map((s) => [s.skill, s.title, s.story]),
     "les chapitres 1 à 3 sont les trois parties du pont",
   );
-  for (const s of skills.filter((x) => x.id !== "clues")) assert.ok(chapters.some((c) => c.skill === s.id), `${s.id} a un chapitre`);
+  for (const s of skills.filter((x) => !["clues", "clock_quarter", "cents", "imparfait", "plural_al"].includes(x.id))) assert.ok(chapters.some((c) => c.skill === s.id), `${s.id} a un chapitre`);
 });
 test("chaque chapitre produit des défis valides sur son petit pouvoir, à tous les niveaux", () => {
   for (const c of chapters.slice(3))

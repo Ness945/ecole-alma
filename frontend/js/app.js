@@ -2495,7 +2495,7 @@ app.addEventListener("change", async (e) => {
   if (e.target.form?.id === "imposed-form") {
     const data = new FormData(e.target.form), theme = data.get("theme");
     imposedDraft = theme !== imposedDraft?.theme
-      ? { theme, skills: [...(themeOf(theme)?.skills ?? [])].filter((id) => state.skills[id].status !== "not_seen"), goal: imposedDraft?.goal ?? 3, mode: imposedDraft?.mode ?? "day" }
+      ? { theme, skills: [...(themeOf(theme)?.skills ?? [])].filter((id) => state.skills[id].status !== "not_seen" && !skills.find((s) => s.id === id).optional), goal: imposedDraft?.goal ?? 3, mode: imposedDraft?.mode ?? "day" }
       : { theme, skills: data.getAll("skills"), goal: Number(data.get("goal")), mode: data.get("mode") };
     const { name, value } = e.target;
     render();

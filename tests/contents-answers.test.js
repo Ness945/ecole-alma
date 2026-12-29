@@ -64,7 +64,7 @@ test("conjugaison : la terminaison d'une autre personne est refusée", () => {
 test("féminin et pluriel : le mot recopié est refusé, l'article et l'accent oublié passent", () => {
   assert.ok(!yes(typed("gender", "amie"), "ami"));
   assert.ok(yes(typed("gender", "amie"), "une amie") && yes(typed("gender", "sœur"), "soeur"));
-  for (const got of ["chevau", "chevals", "cheval"]) assert.ok(!yes(typed("plural", "chevaux"), got), got);
+  for (const got of ["chevau", "chevals", "cheval"]) assert.ok(!yes(typed("plural_al", "chevaux"), got), got);
   for (const got of ["chevaux", "château", "châteaus"]) assert.ok(!yes(typed("plural", "châteaux"), got), got);
   assert.ok(yes(typed("plural", "châteaux"), "des chateaux") && !yes(typed("plural", "chats"), "un chat"));
 });

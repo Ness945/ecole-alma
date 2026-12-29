@@ -245,7 +245,7 @@ function build(q) {
       if (x < 10) return [step(x ? `Je range ${x} jeton${x > 1 ? "s" : ""} deux par deux. Est-ce qu’il en reste un tout seul ?` : "Avec 0 jeton, est-ce qu’il en reste un tout seul ?", odd ? "Oui" : "Non", [odd ? "Non" : "Oui"], odd ? "Il en reste un sans copain." : "Aucun n’est tout seul."), last];
       return [step(`Quel est le chiffre des unités de ${x} ?`, u, [...digits(x).slice(1), (u + 1) % 10], `C’est le chiffre tout à droite : ${u}.`), step(`${u} est-il dans la liste 0, 2, 4, 6, 8 ?`, odd ? "Non" : "Oui", [odd ? "Oui" : "Non"], odd ? "Les nombres pairs finissent par un chiffre de cette liste." : "Tous les nombres qui finissent comme ça sont pairs."), last];
     }
-    case "clock": {
+    case "clock": case "clock_quarter": {
       const m = a.match(/^(\d+)h(00|15|30|45)?$/), h = Number(m?.[1]);
       if (!m || !q.visual || h < 1 || h > 12) return null;
       const min = Number(m[2] ?? 0), at = (v) => `Sur le ${v}`, big = min / 5 || 12, next = (v) => (v % 12) + 1, prev = (v) => (v === 1 ? 12 : v - 1);
@@ -279,6 +279,10 @@ function build(q) {
       return [step(`Pour aller de ${x} à ${y}, que fait-on ?`, `${word} ${Math.abs(d)}`, [`${word} ${Math.abs(d) + 1}`, `${d > 0 ? "J’enlève" : "J’ajoute"} ${Math.abs(d)}`], `Entre ${x} et ${y}, il y a ${Math.abs(d)}.`),
         hole ? num(`Je fais pareil : ${from} ${d > 0 ? "+" : "−"} ${Math.abs(d)} ?`, from + d, `C’est toujours le même bond.`) : num(`Le trou est juste avant ${list[1]}. Je recule d’un bond : ${list[1]} ${d > 0 ? "−" : "+"} ${Math.abs(d)} ?`, Number(list[1]) - d, "On fait le bond à l’envers.")];
     }
+    case "cents": {
+      if (!/te rend-on/.test(p) || 100 - n[0] !== ans) return null;
+      return [num("1 euro, c’est combien de centimes ?", 100, "Cent centimes font un euro.", [1, 10, 50]), ...climb(n[0], 100)];
+    }
     case "money": {
       if (/rendre/.test(p)) {
         if (n.length !== 2 || n[1] - n[0] !== ans || ans < 1) return null;
@@ -299,7 +303,7 @@ function build(q) {
         step(`« ${c.verb} » au présent, avec « ${me} » ?`, a, near, me === "je" && /^[aeiouyéèê]/.test(a) ? `On dit « j’${a} ».` : `On dit « ${me} ${a} ».`),
       ];
     }
-    case "present_er": case "futur": case "passe_compose": {
+    case "present_er": case "futur": case "imparfait": case "passe_compose": {
       const c = conjugation(q);
       if (!c || !/er$/.test(c.verb)) return null;
       const who = c.who, others = (l, x) => [...new Set(l)].filter((y) => y !== x).slice(0, 2);
@@ -307,9 +311,9 @@ function build(q) {
         const aux = ["ai", "as", "a", "avons", "avez", "ont"], past = a.split(" ").slice(1).join(" ");
         return [step(`Au passé composé, il faut d’abord « avoir » au présent. Avec « ${who} » ?`, aux[c.row], others([aux[(c.row + 1) % 6], aux[(c.row + 4) % 6]], aux[c.row]), c.row ? `Avec « ${who} », on dit « ${aux[c.row]} ».` : "On dit « j’ai »."), step(`Comment finit « ${c.verb} » au passé composé ?`, past, [c.verb, past.slice(0, -1) + "e"], `Le son « é » s’écrit « é » : ${past}.`), step("On met tout ensemble.", a, others([`${aux[c.row]} ${c.verb}`, `${aux[(c.row + 1) % 6]} ${past}`], a), `${aux[c.row]} + ${past} = ${a}.`)];
       }
-      const futur = q.skill === "futur", stem = futur ? c.verb : c.verb.slice(0, -2), ends = c.forms.map((f) => f.slice(stem.length));
+      const futur = q.skill === "futur", when = futur ? "au futur" : q.skill === "imparfait" ? "à l’imparfait" : "au présent", stem = futur ? c.verb : c.verb.slice(0, -2), ends = c.forms.map((f) => f.slice(stem.length));
       if (c.forms.some((f) => !f.startsWith(stem))) return null;
-      return [step(`Quelle partie de « ${c.verb} » garde-t-on ${futur ? "au futur" : "au présent"} ?`, stem, futur ? [c.verb.slice(0, -2)] : [c.verb], futur ? `Au futur, on garde tout le verbe : ${stem}.` : `On enlève « er » : il reste ${stem}.`), step(`Avec « ${who} », quelle fin faut-il ?`, `-${ends[c.row]}`, others([ends[(c.row + 1) % 6], ends[(c.row + 5) % 6], ends[(c.row + 3) % 6]], ends[c.row]).map((e) => `-${e}`), `Avec « ${who} », la fin est « -${ends[c.row]} ».`), step(`On colle : ${stem} + ${ends[c.row]} ?`, a, others([c.forms[(c.row + 1) % 6], c.forms[(c.row + 5) % 6], c.forms[(c.row + 3) % 6]], a), `${stem} + ${ends[c.row]} = ${a}.`)];
+      return [step(`Quelle partie de « ${c.verb} » garde-t-on ${when} ?`, stem, futur ? [c.verb.slice(0, -2)] : [c.verb], futur ? `Au futur, on garde tout le verbe : ${stem}.` : `On enlève « er » : il reste ${stem}.`), step(`Avec « ${who} », quelle fin faut-il ?`, `-${ends[c.row]}`, others([ends[(c.row + 1) % 6], ends[(c.row + 5) % 6], ends[(c.row + 3) % 6]], ends[c.row]).map((e) => `-${e}`), `Avec « ${who} », la fin est « -${ends[c.row]} ».`), step(`On colle : ${stem} + ${ends[c.row]} ?`, a, others([c.forms[(c.row + 1) % 6], c.forms[(c.row + 5) % 6], c.forms[(c.row + 3) % 6]], a), `${stem} + ${ends[c.row]} = ${a}.`)];
     }
     case "agreement": {
       const m = p.match(/: (\S+) … (\S+?)\. Utilise le mot « (\S+) »/);
@@ -319,7 +323,7 @@ function build(q) {
       if (base + (fem ? "e" : "") + (many ? "s" : "") !== a || /[sx]$/.test(m[2]) !== many) return null;
       return [step(`« ${m[2]} » : est-ce masculin ou féminin ?`, fem ? "Féminin" : "Masculin", [fem ? "Masculin" : "Féminin"], fem ? "On dit « une »." : "On dit « un »."), step(`« ${m[1]} ${m[2]} » : il y en a…`, many ? "Plusieurs" : "Un seul ou une seule", [many ? "Un seul ou une seule" : "Plusieurs"], `Le petit mot « ${m[1]} » nous le dit.`), step(`Alors, comment écrit-on « ${base} » ?`, a, [base, base + "e", base + "s", base + "es"].filter((x) => x !== a).slice(0, 2), `${base}${fem ? " + e" : ""}${many ? " + s" : ""} = ${a}.`)];
     }
-    case "plural": {
+    case "plural": case "plural_al": {
       const w = quoted(p), kind = /(eau|eu)$/.test(w) ? "x" : /al$/.test(w) ? "aux" : /[sxz]$/.test(w) ? "" : "s";
       if (!w || w.includes(" ") || (kind === "aux" ? w.slice(0, -1) + "ux" : w + kind) !== a) return null;
       const ends = ["-eau ou -eu", "-al", "-s, -x ou -z", "Une autre fin"], at = ["x", "aux", "", "s"].indexOf(kind), does = ["J’ajoute un x", "-al devient -aux", "Je ne change rien", "J’ajoute un s"];

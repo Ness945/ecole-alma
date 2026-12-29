@@ -36,7 +36,7 @@ Seulement après consolidation locale : serveur de médiation, consentement pare
 
 ## Après la 0.28 : à trancher ou à compléter
 
-- Quarts d'heure, centimes et imparfait figurent au programme et manquent ici. Les pluriels en -al/-aux relèvent plutôt du CE2.
+- Fait en 0.29 : quarts d'heure, centimes, imparfait, pluriels en -al/-aux facultatifs.
 - Trois indices de suite dans un mini-jeu ne laissent pas encore de trace dans le suivi parent.
 - Saisons (16 énoncés) et jours en anglais (14) restent les banques les plus courtes.
 - Essais sur matériel : voix de la dictée, impression des fiches, installation et reprise par le NAS.

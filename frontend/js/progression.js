@@ -5,6 +5,7 @@ const arithmetic = ["addition", "subtract", "problem", "add_carry", "sub_borrow"
 export const TIERED = new Set([
   ...arithmetic, ...PRESENT, "reading", "multiplication", "number", "count_step",
   "neighbors", "order", "evenodd", "mental10", "tables", "sharing", "problem2",
+  "clock_quarter", "cents", "imparfait",
 ]);
 export const TIER_LABELS = ["Pas à pas", "Normal", "Défi"];
 export const maxTier = (id) => arithmetic.includes(id) ? 4 : 2;
@@ -18,6 +19,9 @@ export function tierLabel(id, tier) {
     const change = id === "subtract" ? "échange" : id === "problem" ? "regroupement" : "retenue";
     return ["Unités", `Dizaines sans ${change}`, `Dizaines avec ${change}`, `Centaines sans ${change}`, `Centaines avec ${change}`][tier];
   }
+  if (id === "clock_quarter") return ["Et quart", "Et quart, moins le quart", "Avancer d’un quart d’heure"][tier];
+  if (id === "cents") return ["Sous un euro", "Euros et centimes", "Prix à virgule"][tier];
+  if (id === "imparfait") return ["Je, tu, il", "Verbes en -er", "Être, avoir et manger"][tier];
   return TIER_LABELS[tier];
 }
 

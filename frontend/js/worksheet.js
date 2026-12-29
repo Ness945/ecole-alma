@@ -9,7 +9,7 @@ export const MAX_SKILLS = 4;
 // Ces leçons reposent sur l'écoute d'un mot : elles n'ont pas de sens sur papier.
 const ORAL = new Set(["colors", "animals", "english_numbers"]);
 // Notions où l'on écrit la réponse ; ailleurs, on coche. Une réponse en chiffres s'écrit toujours.
-const WRITTEN = new Set(["noun", "determiner", "adjective", "agreement", "verb", "subject", "present_er", "etre", "avoir", "irregular", "futur", "passe_compose", "plural", "gender", "calendar", "seasons", "reading", "order", "clock", "grid"]);
+const WRITTEN = new Set(["noun", "determiner", "adjective", "agreement", "verb", "subject", "present_er", "etre", "avoir", "irregular", "futur", "passe_compose", "plural", "gender", "calendar", "seasons", "reading", "order", "clock", "clock_quarter", "cents", "imparfait", "plural_al", "grid"]);
 const LONG = new Set(["problem", "problem2", "reading", "data", "sentence"]);
 const OFF_PAPER = /écran|emoji|tablette|smartphone|cliqu|appuie|clavier|^(écoute|touche|construis)\b/i;
 const skillOf = (id) => skills.find((s) => s.id === id);
@@ -112,10 +112,10 @@ function also(q) {
     case "reading": return [...q.accepted, "une phrase qui dit la même chose"];
     case "present_er": case "etre": case "avoir": return q.type === "input" ? [`« ${q.accepted[0]} »`] : [];
     case "passe_compose": return [`« ${q.accepted[0]} »`];
-    case "irregular": case "futur": return ["la forme écrite avec son sujet"];
+    case "irregular": case "futur": case "imparfait": return ["la forme écrite avec son sujet"];
     case "order": return ["des espaces ou des tirets entre les nombres"];
     case "calendar": case "seasons": return ["une petite faute d’orthographe"];
-    case "plural": return [`« des ${q.answer} »`];
+    case "plural": case "plural_al": return /^Écris au singulier/.test(q.prompt) ? [`« un ${q.answer} »`] : [`« des ${q.answer} »`];
     case "noun": case "verb": case "determiner": case "adjective": case "subject": return ["la réponse entourée dans la phrase"];
     default: return [];
   }
@@ -123,8 +123,8 @@ function also(q) {
 function toPaper(q, r) {
   if (q.audio || q.type === "blocks" || OFF_PAPER.test([q.prompt, q.passage, ...q.options].join(" ")) || OFF_PAPER.test(q.prompt)) return null;
   const number = /^\d+$/.test(q.answer) && q.skill !== "compare", posed = posedOf(q), nums = q.prompt.match(/\d+/g) || [];
-  let kind = q.type === "order" ? "order" : posed ? "posed" : ["problem", "problem2"].includes(q.skill) ? "work" : q.skill === "clock" ? "clock"
-    : number || (WRITTEN.has(q.skill) && !(q.type === "choice" && ["present_er", "etre", "avoir", "reading"].includes(q.skill))) ? "write" : "choice";
+  let kind = q.type === "order" ? "order" : posed ? "posed" : ["problem", "problem2"].includes(q.skill) ? "work" : q.skill === "clock" || (q.skill === "clock_quarter" && q.visual) ? "clock"
+    : number || (WRITTEN.has(q.skill) && !(q.type === "choice" && ["present_er", "etre", "avoir", "reading", "clock_quarter", "cents", "imparfait"].includes(q.skill))) ? "write" : "choice";
   if (kind === "choice" && q.options.length < 2) return null;
   const simple = !posed && q.prompt.match(/^Combien font (.+) \?$/);
   let prompt = kind === "posed" ? `Calcule ${posed.join(" ")}.` : simple ? `Calcule : ${simple[1]} =` : tidy(q.prompt);
@@ -144,7 +144,7 @@ function toPaper(q, r) {
   return {
     skill: q.skill, kind, prompt, posed, words, number, simple: Boolean(simple) || (q.skill === "data" && number),
     passage: q.passage || (q.skill === "data" ? "Chaque enfant a choisi son fruit préféré. 1 rond = 1 enfant." : ""),
-    figure: ["clock", "shapes", "grid"].includes(q.skill) ? ink(q.visual).replaceAll('font-size="16" fill="#111">', q.skill === "grid" ? 'font-size="24" fill="#111">' : 'font-size="18" fill="#111">') : q.skill === "data" ? pictogram(q.visual) : "",
+    figure: ["clock", "clock_quarter", "cents", "shapes", "grid"].includes(q.skill) && q.visual ? ink(q.visual).replaceAll('font-size="16" fill="#111">', q.skill === "grid" ? 'font-size="24" fill="#111">' : 'font-size="18" fill="#111">') : q.skill === "data" ? pictogram(q.visual) : "",
     options: kind === "choice" ? mix(r, [...q.options].sort()).map((o) => tidy(o)[0].toLowerCase() === o[0].toLowerCase() ? hour(o) : o) : [],
     answer: hour(q.answer), also: kind === "choice" ? [] : also(q), how,
   };

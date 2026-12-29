@@ -7,8 +7,8 @@ import { exercise, check } from "../frontend/js/exercises.js";
 import { chapters } from "../frontend/js/story-data.js";
 import { subjects } from "../frontend/js/lessons.js";
 
-test("59 nouveaux petits pouvoirs : matière connue, prérequis valides, leçon et animation", () => {
-  assert.equal(curriculumSkills.length, 59);
+test("63 nouveaux petits pouvoirs : matière connue, prérequis valides, leçon et animation", () => {
+  assert.equal(curriculumSkills.length, 63);
   const ids = new Set(skills.map((s) => s.id)),
     names = new Set(subjects.map((s) => s.name));
   for (const s of curriculumSkills) {
@@ -17,8 +17,8 @@ test("59 nouveaux petits pouvoirs : matière connue, prérequis valides, leçon 
     assert.ok(s.lesson.length > 60, `${s.id}: leçon`);
     assert.equal(extraDemos[s.id].length, 3);
     assert.ok(extraDemos[s.id][2].length > 40, `${s.id}: animation`);
-    // « clues » (0.26) se joue avec le petit détective et la commande de Rose, sans chapitre du Grand Livre.
-    if (s.id !== "clues") assert.ok(chapters.some((c) => c.skill === s.id), `${s.id}: chapitre`);
+    // « clues » (0.26) se joue avec le petit détective et la commande de Rose, sans chapitre du Grand Livre ; les quatre compléments de la 0.29 non plus.
+    if (!["clues", "clock_quarter", "cents", "imparfait", "plural_al"].includes(s.id)) assert.ok(chapters.some((c) => c.skill === s.id), `${s.id}: chapitre`);
   }
   assert.ok(extraSkills.length >= 73);
 });

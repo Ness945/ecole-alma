@@ -81,8 +81,9 @@ test("rapidité : médiane des réussites seule, jamais d'étiquette sans 4 mesu
 test("bilan : chaque petit pouvoir dans une et une seule série de 8 au plus", () => {
   const batches = assessmentBatches(),
     all = batches.flatMap((b) => b.skills);
-  assert.equal(all.length, skills.length);
-  assert.equal(new Set(all).size, skills.length);
+  const asked = skills.filter((s) => !s.optional);
+  assert.deepEqual(skills.filter((s) => s.optional).map((s) => s.id), ["plural_al"]);
+  assert.deepEqual([...all].sort(), asked.map((s) => s.id).sort());
   for (const b of batches) assert.ok(b.skills.length <= 8 && b.skills.length >= 1);
   assert.ok(batchById(batches[0].id));
   assert.equal(batchById("999"), null);
