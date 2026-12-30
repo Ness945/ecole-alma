@@ -1,9 +1,8 @@
 // Vérifier les nouveaux parcours par les commandes du jeu dans un profil temporaire.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {launch} from "./browser-launch.mjs";
+import {launch,currentQuestion} from "./browser-launch.mjs";
 import {investigation} from "../frontend/js/cases-data.js";
-import {questionAt} from "../frontend/js/revision.js";
 import {fresh} from "../frontend/js/core.js";
 const {chromium}=createRequire(import.meta.url)(process.argv[2]||"playwright");
 const browser=await launch(chromium), context=await browser.newContext({viewport:{width:1024,height:820},reducedMotion:"reduce"});
@@ -21,14 +20,14 @@ try{
   for(const id of ["addition","noun","agreement","sentence","multiplication","reading","subtract","plural"])st.skills[id].status="seen";
   await page.evaluate(s=>localStorage.setItem("academie.save.v2",JSON.stringify(s)),st);
   await page.reload();await act("start");await first(".challenge").waitFor();
-  const original=questionAt(await save());await act("another-format");
-  const alternate=questionAt(await save());
+  const original=await currentQuestion(page);await act("another-format");
+  const alternate=await currentQuestion(page);
   assert.notEqual(alternate.prompt,original.prompt);assert.equal(alternate.skill,original.skill);
   await page.reload();await act("resume");
-  assert.deepEqual(questionAt(await save()),alternate);
+  assert.deepEqual(await currentQuestion(page),alternate);
   await shot("mission");
   for(let i=0;i<8;i++){
-    const s=await save(),q=questionAt(s);
+    const s=await save(),q=await currentQuestion(page);
     assert.equal(s.session.queue.length,8);
     console.log(i,q.skill,q.variant,q.type);
     if(i===0)await act("skip");

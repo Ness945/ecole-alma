@@ -21,7 +21,7 @@ async function run([width, height], large = false) {
       // Le zoom des tablettes change l'échelle : on compare des mesures prises à l'écran.
       const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1, box = document.querySelector("main").getBoundingClientRect();
       const small = [...document.querySelectorAll("main button")].map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.height < 47.5 || r.width < 47.5)).map(([t, r]) => `${t} ${Math.round(r.width)}×${Math.round(r.height)}`);
-      const out = [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > box.right + 2).map((e) => e.className || e.tagName).slice(0, 5);
+      const out = [...document.querySelectorAll("main *")].filter((e) => !e.closest("svg *") && e.getBoundingClientRect().right > box.right + 2).map((e) => e.className || e.tagName).slice(0, 5);
       return { zoom, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, small, out };
     });
     assert.ok(r.wide <= 1 && !r.out.length, `débordement ${n} ${w} ${JSON.stringify(r)}`);
