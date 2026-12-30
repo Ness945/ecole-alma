@@ -11,7 +11,9 @@ const shot=async n=>{if(process.env.SHOTS){await wait(450);await p.screenshot({p
 const act=id=>tap('[data-w="'+id+'"]'),close=()=>tap('.outing [aria-label="Fermer"]');
 async function sail(k){
   await act("map");await tap('[data-w=sail][data-id='+k+']');
-  await wait(1350);await p.waitForFunction(async id=>{const v=(await import("./js/world-ui.js")).worldView();return v.scene===id&&!v.busy()},k);
+  // Une boucle, et non waitForFunction : avec une fonction async, elle n'attend pas la réponse.
+  for(let i=0;i<70;i++){await wait(200);if(await p.evaluate(async id=>{const v=(await import("./js/world-ui.js")).worldView();return v.scene===id&&!v.busy()},k))return}
+  throw new Error("Arrivée impossible : "+k);
 }
 async function solve(){
   await p.evaluate(()=>{
@@ -58,13 +60,13 @@ async function solve(){
   await p.waitForSelector(".ot-medal",{timeout:3000});
 }
 try{
-  await p.goto(process.argv[3]||"http://localhost:4393");
+  await p.goto(process.argv[3]||"http://localhost:4173");
   await p.evaluate(async()=>{
     const s=(await import("./js/core.js")).fresh();s.rpg.coins=120;
     localStorage.setItem("academie.save.v2",JSON.stringify(s));
   });
   await p.reload();await tap(".garden-door[data-action=world]");await wait(1500);
-  await act("tour");await wait(1800);await shot("town");
+  await sail("rue");await shot("town");
   for(const i of [3,4,5,6,2,1,0]){
     console.log("shop",i);
     await act("activities");await tap(".ot-grid button:nth-child("+(i+1)+")");
@@ -90,6 +92,6 @@ try{
   assert.deepEqual(w.owned,["cake"]);
   assert.deepEqual(errors,[]);
   console.log("19 tampons, achat et installation OK");
-} catch(e){await shot("failure");console.log(errors,await p.locator(".w-hud").innerText());throw e}
+} catch(e){await shot("failure");console.log(errors,await p.locator(".w-hud").innerText({timeout:500}).catch(()=>p.url()));throw e}
 finally{await b.close()}
 

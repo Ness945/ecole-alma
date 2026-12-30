@@ -1,8 +1,8 @@
 // Lance l'essai sur cet ordinateur et n'ouvre le navigateur que lorsque l'application répond.
-// node tools/essai.mjs [demo] [--sans-navigateur] ; ports 4380 (essai) et 4381 (démonstration), progressions séparées.
+// node tools/essai.mjs [demo|village] [--sans-navigateur] ; ports 4380 (essai), 4381 (démonstration) et 4382 (démonstration du village), progressions séparées.
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-const demo = process.argv.includes("demo"), port = Number(process.env.PORT) || (demo ? 4381 : 4380), url = `http://localhost:${port}/`;
+const village = process.argv.includes("village"), demo = village || process.argv.includes("demo"), port = Number(process.env.PORT) || (village ? 4382 : demo ? 4381 : 4380), url = `http://localhost:${port}/`;
 const answers = async () => {
   try {
     return (await (await fetch(url, { signal: AbortSignal.timeout(2000) })).text()).includes("Académie");
@@ -22,6 +22,7 @@ function show() {
 }
 if (await free()) {
   process.env.PORT = String(port);
+  if (village) process.env.DEMO = "village";
   await import(demo ? "./demo-server.mjs" : "../server/server.js");
   let ready = false;
   for (let i = 0; i < 60 && !(ready = await answers()); i++) await new Promise((r) => setTimeout(r, 250));

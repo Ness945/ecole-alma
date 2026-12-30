@@ -1,5 +1,11 @@
 # Vérification de la version initiale
 
+## Version 0.36
+
+470 tests unitaires et 43 parcours navigateur. Nouveaux : `bourg.test.js` et `bourg-browser` (deux jours joués en entier, en paysage et en portrait). Le passage au lendemain est simulé par le test, qui avance la date de la page ; rien de tel n'existe dans le jeu. `revisions-browser` passe maintenant par la carte pour rejoindre les boutiques.
+
+Non vérifiés : vraie tablette (fluidité), voix réelles, fichiers .bat sous Windows, vrai NAS.
+
 ## Version 0.35
 
 453 tests unitaires et 42 parcours navigateur. Nouveaux : `flags.test.js`, `pause.test.js`, `robot.test.js` et les parcours `flags-browser`, `pause-browser`, `robot-browser` (douze parcours joués, en paysage et en portrait). `outings-browser` est ajouté aux essais automatiques.

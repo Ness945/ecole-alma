@@ -100,7 +100,10 @@ try {
   if (folder) {
     const source = await readFile(join(now, "sw.js"), "utf8");
     const revision = source.match(/CACHE_PREFIX\}([^`]+)/)[1];
-    await page.waitForFunction(async suffix => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith(suffix); }, revision);
+    // Une boucle, et non waitForFunction : avec une fonction async, elle n'attend pas la réponse.
+    let ready = false;
+    for (let i = 0; i < 60 && !ready; i++) { if (i) await page.waitForTimeout(250); ready = await page.evaluate(async suffix => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith(suffix); }, revision); }
+    assert.ok(ready, "nouveau cache seul en place");
   }
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   await page.goto(url + "?maj");

@@ -54,7 +54,7 @@ export function cleanLife(raw) {
   for (const k of WHO) if (uint(obj(raw.tales)[k], 99)) out.tales[k] = raw.tales[k];
   if (isDay(raw.read)) out.read = raw.read;
   if (isDay(s.opened)) {
-    out.shop = { opened: s.opened, name: typeof s.name === "string" ? s.name.replace(/[<>&"]/g, "").trim().slice(0, 22) : "", color: uint(s.color, 3), gear: pick(s.gear, GEAR.map((g) => g.id)), stock: {}, prices: {} };
+    out.shop = { opened: s.opened, name: typeof s.name === "string" ? s.name.replace(/[<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, 22) : "", color: uint(s.color, 3), gear: pick(s.gear, GEAR.map((g) => g.id)), stock: {}, prices: {} };
     for (const p of PRODUCTS) { const n = uint(obj(s.stock)[p.id], CAP.big), c = uint(obj(s.prices)[p.id], 9); if (n) out.shop.stock[p.id] = n; if (c) out.shop.prices[p.id] = c; }
   }
   for (const [d, v] of Object.entries(obj(raw.days)).filter(([d]) => isDay(d)).sort().slice(-60)) out.days[d] = { in: uint(v?.in, 99999), out: uint(v?.out, 99999), n: uint(v?.n, 999) };

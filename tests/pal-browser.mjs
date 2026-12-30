@@ -262,7 +262,11 @@ const cases = {
     const page = await device({ serviceWorkers: "allow" });
     await start(page);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(async () => { for (const n of await caches.keys()) if ((await (await caches.open(n)).keys()).some((r) => r.url.endsWith("/js/pal-lesson.js"))) return true; return false; });
+    // Une boucle, et non waitForFunction : avec une fonction async, elle n'attend pas la réponse.
+    for (let i = 0; i < 60; i++) {
+      if (await page.evaluate(async () => { for (const n of await caches.keys()) if ((await (await caches.open(n)).keys()).some((r) => r.url.endsWith("/js/pal-lesson.js"))) return true; return false; })) break;
+      await page.waitForTimeout(250);
+    }
     await page.reload();
     await page.context().setOffline(true);
     await page.reload();

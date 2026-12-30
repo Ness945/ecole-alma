@@ -498,8 +498,18 @@ export function createView(getState) {
     const key = view.scene + b.w, bg = pic(backdrop(wall)) ?? (view.lastBack?.key === key ? view.lastBack.bg : null);
     if (bg) view.lastBack = { key, bg };
     if (bg) g.drawImage(bg, (b.x - view.cam.x) * s, (b.y - view.cam.y) * s, b.w * s, b.h * s);
-    // Sous un grand panneau, le décor continue : le carrelage se raccorde tous les deux carreaux, la haie se répète.
-    if (bg && view.life) { const band = Math.round(bg.height * (view.scene === "boutique" ? 478 / 1035 : 0.15)), h = (band / bg.width) * b.w; for (let y = b.y + b.h - 0.01; y < view.cam.y + canvas.height / s; y += h - 0.01) g.drawImage(bg, 0, bg.height - band, bg.width, band, (b.x - view.cam.x) * s, (y - view.cam.y) * s, b.w * s, h * s); }
+    // Sous un grand panneau, le décor continue : le carrelage se raccorde tous les deux carreaux, la haie se répète en miroir.
+    if (bg && view.life) {
+      const shop = view.scene === "boutique", band = Math.round(bg.height * (shop ? 478 / 1035 : 0.15)), h = (band / bg.width) * b.w;
+      for (let y = b.y + b.h - 0.01, flip = !shop; y < view.cam.y + canvas.height / s; y += h - 0.01) {
+        g.save();
+        g.translate((b.x - view.cam.x) * s, (y - view.cam.y + (flip ? h : 0)) * s);
+        if (flip) g.scale(1, -1);
+        g.drawImage(bg, 0, bg.height - band, bg.width, band, 0, 0, b.w * s, h * s);
+        g.restore();
+        if (!shop) flip = !flip;
+      }
+    }
     if (out) {
       const d = Math.hypot(me.x - 5, me.y - 4.3), leaf = view.home ? null : d < 0.8 ? "porte-2" : d < 1.55 ? "porte-1" : null;
       if (leaf && pic(leaf)) g.drawImage(pic(leaf), (4.2 - view.cam.x) * s, (0.9 - view.cam.y) * s, 1.6 * s, 2.2 * s);

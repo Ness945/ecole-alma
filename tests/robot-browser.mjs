@@ -30,7 +30,12 @@ async function island() {
   await page.locator('[data-w="map"]').first().click();
   await page.locator('[data-w="sail"][data-id="sky"]').click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("academie.save.v2")).world?.placed.robot?.r === "sky");
-  await page.waitForTimeout(1800);
+  // L'arrivée peut prendre plus longtemps sur un ordinateur chargé : on attend que l'île réponde.
+  for (let i = 0; i < 60; i++) {
+    await page.waitForTimeout(300);
+    if (await page.evaluate(async () => { const v = (await import("./js/world-ui.js")).worldView(); return v.scene === "sky" && !v.busy(); })) break;
+  }
+  await page.waitForTimeout(600);
 }
 try {
   await page.goto(process.argv[3] || "http://localhost:4173/");

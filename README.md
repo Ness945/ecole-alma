@@ -28,6 +28,8 @@ Une mission terminée apporte des étoiles de participation, deux graines et dix
 
 ## Fonctionnalités présentes
 
+**Le village prend vie (0.36)** : une place où vivent six habitants, avec leur caractère, leur histoire et leurs souvenirs. Alma rouvre une vieille pâtisserie, cuit, sert des clients, fixe ses prix, puis prépare un anniversaire qui a lieu le lendemain avec ses décorations. Les commandes sont choisies d'après ce qu'elle a besoin de revoir. Voir [les règles](docs/VILLAGE.md).
+
 **Pause, signalement et robot (0.35)** : le parent peut régler une [pause](docs/PAUSE.md) après un temps de jeu ; l'enfant peut [signaler une question bizarre](docs/FLAGS.md), relue ensuite dans l'espace parent ; sur l'Île des songes, un [petit robot](docs/ROBOT.md) se programme avec des flèches.
 
 **Mes îles et la maison vivante (0.34)** : quatre îles à explorer, trois trésors dans chacune, une chambre qu'on agrandit, et des meubles qui servent : piano, chevalet, cuisine, lit, télescope, trampoline. Alma s'occupe de son compagnon : le nourrir, le laver, jouer avec lui, lui offrir un panier et des jouets. Voir [les règles](docs/WORLD.md).

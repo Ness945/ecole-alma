@@ -106,3 +106,4 @@
 @media(max-height:560px){.w-hud .w-tray.village{max-height:74dvh}.v-panel>header>canvas{width:52px;height:52px}.v-pad>div{grid-template-columns:repeat(6,50px)}.w-hud .village button{min-height:42px}}
 .w-hud .w-tour.fresh::after{content:"!";position:absolute;top:-12px;right:-8px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#ffcf4a;color:#6a3f12;border:3px solid #fffaf0;font:800 17px/1 var(--serif)}
 .v-gear small,.w-purse small{font-size:16px;font-weight:650}
+@media(max-width:620px){.v-pad>div{grid-template-columns:repeat(6,minmax(0,52px));gap:5px}.w-hud .village .v-pad button{min-height:48px;padding:2px;font-size:20px}.v-cards{gap:5px}.v-cards article{padding:4px 9px}.v-cards canvas{width:42px;height:42px}.v-cards p{font-size:16px}}
