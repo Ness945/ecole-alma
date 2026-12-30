@@ -1,5 +1,7 @@
 // « Chez Alma » côté gestes : toucher pour marcher, agir sur le décor, décorer, planter, composer, jouer.
 // La scène (world-view.js) dessine ; les règles et les prix sont dans world-data.js. Principes : docs/WORLD.md.
+import { shops, trips, objectTrips } from "./outings.js";
+import { outing } from "./outings-ui.js";
 import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS, fits, available, onTable } from "./world-data.js";
 import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
 import { createView, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, SIN, COS, RIM } from "./world-view.js";
@@ -70,7 +72,7 @@ function build() {
   stage.className = "world-stage";
   stage.innerHTML = `<div class="w-hud"><div class="w-top"><button class="w-round" data-w="leave" aria-label="Revenir à l’accueil">${ICONS.home}</button><h2 class="w-title">Chez <span></span></h2><button class="w-help" data-w="help" aria-label="Que faire ici ?">?</button><button class="w-grow" data-w="expand" hidden>Agrandir</button><div class="w-purse" title="Mes pièces"></div></div>
     <div class="w-bubble" role="status" aria-live="polite" hidden></div><div class="w-pills"></div><div class="w-hand" aria-hidden="true" hidden><svg viewBox="0 0 60 70" width="64" height="74"><path d="M24 40V12a6 6 0 0 1 12 0v20l13 4c5 2 7 5 6 10l-3 13c-1 5-4 8-9 8H30c-4 0-7-2-9-5L9 45c-3-5 3-10 8-6z" fill="#fff" stroke="#4a3440" stroke-width="3.500" stroke-linejoin="round"/></svg></div>
-    <button class="w-play" data-w="activities">Jouer</button><button class="w-map" data-w="map"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffdb88" stroke="#573d4a" stroke-width="2"/><path d="M7 25L13 12L25 7L19 20Z" fill="#dc5649"/><circle cx="16" cy="16" r="3" fill="white"/></svg> Mes îles</button><button class="w-guide" data-w="guide" hidden aria-label="Aller au prochain trésor"><b>➜</b><span></span></button><button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
+    <button class="w-tour" data-w="tour">Village</button><button class="w-play" data-w="activities">Jouer</button><button class="w-map" data-w="map"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffdb88" stroke="#573d4a" stroke-width="2"/><path d="M7 25L13 12L25 7L19 20Z" fill="#dc5649"/><circle cx="16" cy="16" r="3" fill="white"/></svg> Mes îles</button><button class="w-guide" data-w="guide" hidden aria-label="Aller au prochain trésor"><b>➜</b><span></span></button><button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
   hud = stage.querySelector(".w-hud");
   view = createView(() => ctx.state());
   view.canvas.setAttribute("role", "img");
@@ -92,6 +94,7 @@ function build() {
 }
 const playing = () => stage && !stage.hidden && stage.dataset.mode === "play";
 function closeAll() {
+  if($(".w-card").classList.contains("outing"))closeOuting();
   if(view.activity)endUse();
   $(".w-card").classList.remove("archipelago","expand");
   mode = "walk"; busy = false; tray = decor = asked = null; tasks = []; picked = [];
@@ -106,6 +109,10 @@ function purse(from) {
   el.innerHTML = `${coin}<b>${n}</b>`;
   el.setAttribute("aria-label", `${n} pièces`);
   if (from !== undefined && from !== n) { el.classList.remove("paid"); void el.offsetWidth; el.classList.add("paid"); }
+  $(".w-tour").textContent=trips[view.scene]?"Aventures":view.scene==="rue"?"Passeport":"Village";
+  $(".w-play").textContent=view.scene==="rue"?"Boutiques":"Jouer";
+  $(".w-decor").hidden=view.scene==="rue";
+  if(view.scene==="rue"){$(".w-title").textContent="Rue des boutiques";return}
   const name = st().name.trim();
   $(".w-title").innerHTML=islands[view.scene]?"<span></span>":"Chez <span></span>";
   if(islands[view.scene]){ $(".w-title span").textContent=islands[view.scene].name;return; }
@@ -164,6 +171,7 @@ const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 function key(e) {
   if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
   if(view.activity){view.activity.key(e);return;}
+  if($(".w-card").classList.contains("outing")){if(e.key==="Escape")closeOuting();return}
   if(e.key==="Escape"&&$(".w-card").classList.contains("expand"))return finishExpansion(false);
   if (e.key === "Escape" && $(".w-card").classList.contains("archipelago")) return backMap();
   if (e.key === "Escape") return void (tray || mode !== "walk" ? act("done") : act("leave"));
@@ -186,6 +194,10 @@ function walked() {
 function tap(p) {
   const v = p.v, near = (x, y, w, h, low = 0.2) => Math.abs(p.x - x) < w && v > y * SIN - h * COS && v < y * SIN + low, w = world(st()), pal = view.pal;
   walked();
+  if(view.scene==="rue"){
+    const store=scenes.rue.spots.find(s=>near(...s.at,1.66,5.25,.25));
+    if(store)return visit(store);
+  }
   // Lui d'abord : il passe avant le meuble devant lequel il se tient.
   if (near(pal.x, pal.y, 0.32, 0.6, 0.12)) return pet();
   for(const [id,o] of Object.entries(w.placed)){
@@ -273,6 +285,7 @@ const bouquetInHand = () => view.carry?.id ?? Object.keys(world(st()).bouquets).
 function actionsFor(s) {
   const w = world(st());
   const one = (label, run, more = {}) => ({ label, run, x: s.at[0], y: s.at[1], h: 1.1, ...more });
+  if(s.id==="shop")return [one(shops[s.index].name,()=>openOuting("shop",s.index),{h:1.75})];
   if(s.id==="find")return w.found.includes(s.key)?[]:[one("Ramasser",()=>collect(s))];
   if (s.id === "door") return [one("Entrer", enter, { h: 1.75, y: 4.1 })];
   if (s.id === "exit") return [one("Sortir", leaveHouse, { y: 5.5, h: 1.5 })];
@@ -296,7 +309,12 @@ const toys=new Map([
   [["starfish"],"Faire briller","etoile",.14]
 ].flatMap(([ids,...action])=>ids.map(id=>[id,action])));
 
+for(const [id,key] of Object.entries(objectTrips)){
+  const [place,n]=key.split("-");
+  if(itemOf(id))toys.set(id,[trips[place][n][0],"etoile",.14]);
+}
 function playToy(id,o){
+  if(objectTrips[id])return openOuting("game",Number(objectTrips[id].split("-")[1]));
   const [,kind,height]=toys.get(id);
   tone([kind==="coeur"?660:420],0,.055,"sine");
   view.burst(kind,o.x,o.y,(o.h??0)+itemOf(id).w*.6,14);
@@ -556,10 +574,10 @@ const explained=new Set();
 function helpHere(force=false){
   if(!force&&explained.has(view.scene))return;
   explained.add(view.scene);
-  const msg=view.scene==="in"?
+  const msg=view.scene==="rue"?"Touche une devanture ou choisis une boutique. Tu peux aider les marchands gratuitement.":view.scene==="in"?
     "Touche ton lit pour dormir, ou choisis une activité dans « Jouer ».":
     view.scene==="out"?"Touche le banc pour t’asseoir avec ton compagnon. Ouvre « Jouer » pour découvrir les activités du jardin.":
-    countFound(world(st()),view.scene)===3?"Marche pour semer des étoiles ou touche « Décorer » pour aménager ton île.":"Trouve les 3 trésors avec la flèche. Touche « Décorer » pour aménager ton île.";
+    countFound(world(st()),view.scene)===3?"Marche pour semer des étoiles ou touche « Décorer » pour aménager ton île.":"Ouvre « Aventures » pour jouer. Suis la flèche pour trouver les 3 trésors.";
   // Muet pendant la promenade ; « ? » le lit à voix haute, pour qui ne lit pas encore tout.
   say(msg,5700,force);
 }
@@ -712,6 +730,22 @@ function showTray(html, cls = "") {
     else thumb(c, (g, W, H) => drawThumb(g, id ? itemOf(id).art : kind, W, H));
   }
 }
+function closeOuting(){
+  const c=$(".w-card");
+  c.onclick=null;c.hidden=true;c.classList.remove("outing");c.removeAttribute("aria-label");c.replaceChildren();
+  view.canvas.focus({preventScroll:true});
+}
+function openOuting(page,arg){
+  if(view.busy()||busy||mode!=="walk"||decor)return;
+  if(tray)closeTray();
+  view.stop();view.keys.clear();asked=null;$(".w-bubble").hidden=true;
+  const walk=index=>{closeOuting();visit(scenes.rue.spots[index])};
+  outing({root:$(".w-card"),state:st(),scene:view.scene,motion:view.motion,close:closeOuting,walk,
+    save:()=>{save();purse()},ring:()=>{tone([660],0,.04);view.burst("etoile",view.me.x,view.me.y,1,7)},
+    travel:(id,i)=>{closeOuting();sail(id,()=>id==="rue"?walk(i):openOuting("game",i))},
+    install:id=>{closeOuting();sail(itemOf(id).tab,()=>{openDecor();pick(id)})}
+  },page,arg);
+}
 function openMap(){
   if(busy || view.busy() || tray || !$(".w-card").hidden) return;
   view.stop();view.keys.clear();
@@ -720,7 +754,7 @@ function openMap(){
   c.innerHTML=`<header><h2>Mes îles</h2><button data-w="backmap" aria-label="Fermer la carte">×</button></header>
     <p>Trouve les 3 trésors d’une île pour y laisser une traînée d’étoiles en marchant.</p>
     <div class="isle-list">${Object.entries(islands).map(([id,isle])=>`<button data-w="sail" data-id="${id}" aria-pressed="${id===view.scene}"><canvas width="420" height="180"></canvas><strong>${isle.name}</strong><small>${isle.gem} · ${countFound(w,id)} / 3 ${countFound(w,id)===3?"★":""}</small></button>`).join("")}</div>
-    <footer><button data-w="sail" data-id="out">Mon jardin</button><button data-w="sail" data-id="in">Ma maison</button></footer>`;
+    <footer><button data-w="sail" data-id="rue">Village</button><button data-w="sail" data-id="out">Mon jardin</button><button data-w="sail" data-id="in">Ma maison</button></footer>`;
   c.hidden=false;
   for(const canvas of c.querySelectorAll("canvas")){
     const entry=image("ile-"+canvas.parentElement.dataset.id);
@@ -794,6 +828,13 @@ function launch(id){
 
 function act(what, data = {}) {
   if(view.activity){if(what==="leave"){endUse();return ctx.go("home")}return endUse()}
+  if(what==="tour"){
+    if(busy||view.busy()||tray||!$(".w-card").hidden)return;
+    if(view.scene==="rue")return openOuting("album");
+    if(trips[view.scene])return openOuting("island");
+    return sail("rue");
+  }
+  if(what==="activities"&&view.scene==="rue")return openOuting("directory");
   if(what==="activities"||what==="discover")return playMenu(what==="discover");
   if(what==="launch")return launch(data.id);
   if(what==="help")return helpHere(true);

@@ -1,0 +1,56 @@
+.w-hud .w-tour{position:absolute;right:20px;bottom:96px;padding:10px 19px;background:#a64455;color:white;border:3px solid #fff3d4;border-radius:32px;font-size:19px;font-weight:800;box-shadow:0 4px #54282b45}
+.w-hud .w-tour:hover:not(:disabled){background:#913b50}
+.w-hud:has(.w-tray:not([hidden]),.w-card:not([hidden])) .w-tour,.w-hud .w-decor[hidden]{display:none}
+.w-hud:has(.w-decor[hidden]) .w-play{left:auto;right:20px;transform:none}
+.w-card.outing{width:min(640px,95vw);max-height:94dvh;display:block;padding:18px 22px;overflow:auto;overscroll-behavior:contain;text-align:center}
+.outing header,.ot-row{display:flex;align-items:center;justify-content:center;gap:10px}
+.outing header{margin-bottom:12px}
+.outing header h2{flex:1;margin:0}
+.outing header button{border-radius:50%;font-size:28px;line-height:1;width:50px;padding:0}
+.outing h3{margin:8px 0;font-size:20px}
+.outing p{margin:12px auto;font-size:18px}
+.ot-row{flex-wrap:wrap;margin:12px 0}
+.ot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.outing button{font-size:17px;font-weight:750;padding:8px 10px}
+.ot-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow-wrap:anywhere;line-height:1.15}
+.outing small{font-size:15px;color:#705039}
+.w-card.outing canvas,.ot-sprite{width:var(--art,76px);height:var(--art,76px);display:block;margin:auto;max-width:100%;object-fit:contain}
+.ot-sprite{background:url(../assets/world/etal.webp) no-repeat;background-size:1100% 100%}
+.ot-shop{height:clamp(115px,21dvh,185px);border-radius:18px;background:url(../assets/world/rue.webp) no-repeat;background-size:722.22% auto}
+.ot-big,.ot-medal{--art:min(195px,38vw);padding:16px;background:#fbe2aa;border:5px solid white;margin:auto;width:fit-content;border-radius:50%;box-shadow:0 4px 0 #63371f27}
+.ot-medal{border:6px dashed #e2a235;--art:118px}
+.ot-feedback{color:#993d3b;font-size:17px;font-weight:800}
+.ot-feedback:not(:empty){padding:10px}
+.outing .ot-seal{--art:44px;padding:5px;border-radius:50%;min-width:55px;position:relative;color:#19704e;border-style:dashed}
+.outing .ot-coin{border-radius:50%;width:68px;height:68px;background:#ffd868;border:5px solid #e8a739;font-size:21px}
+.ot-line{--art:46px;gap:3px}
+.ot-line>*{min-width:30px;background:white;border-radius:12px;padding:2px}
+.ot-ok,.outing .ot-ok{background:#b4ecc0}
+.ot-board,.ot-pool,.ot-build{padding:10px;border-radius:22px;background:#8cdde1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(100%,48dvh,400px);margin:10px auto}
+.ot-board button,.ot-pool button{border:2px solid transparent;background:#ffffff55;box-shadow:none;padding:0;min-height:0;aspect-ratio:1;--art:100%;min-width:0;position:relative;border-radius:13px}
+.ot-board button canvas,.ot-pool button .ot-sprite,.ot-board button .ot-sprite{position:absolute;inset:0}
+.ot-board .ot-near{background:#fff7c0;border-color:#ffc435;box-shadow:0 2px #a9632840}
+.ot-pool{grid-template-columns:repeat(3,1fr);align-items:center;background:linear-gradient(#a0e7eb,#479fc0);font-size:24px;color:white}
+.ot-pool button{background:transparent}
+.ot-pool.orchard,.ot-board.grove{background:#a5cf74}
+.ot-board.frost,.ot-build.frost{background:linear-gradient(#92d4fb 70%,#e4f9ff 70%)}
+.ot-board.sky{background:#7066b5;color:white}
+.ot-build{display:block;width:min(100%,420px);background:linear-gradient(#a6e2fc 55%,#52c9cc 55% 69%,#fada99 69%)}
+.ot-build svg{height:min(32dvh,250px);max-width:100%;display:block;margin:auto}
+.swim button{animation:swimming 3s ease-in-out infinite alternate}
+.swim button:nth-child(even){animation-delay:-2s}
+@keyframes swimming{from{transform:translate(-9%,-4%)}to{transform:translate(9%,5%)}}
+@media(max-width:600px){
+.w-hud .w-tour{right:10px;bottom:84px;font-size:16px;min-height:46px}
+.w-card.outing{padding:12px;--art:61px}
+.outing header h2{font-size:22px}
+.outing button{font-size:15px;padding:6px}
+.outing header button{font-size:25px}
+.outing .ot-seal{--art:34px;min-width:42px}
+.ot-line{--art:27px}
+.ot-row{gap:5px}
+.ot-line{gap:2px}
+.ot-grid{gap:6px}
+.ot-board button,.ot-pool button{padding:0}
+.ot-shop{background-position-y:46%!important}
+}

@@ -266,7 +266,7 @@ export function createView(getState) {
   view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.inBed = null; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
   view.palJump = () => { pal.hop = Math.floor(pal.hop) + 0.05; };
   /* Passage d'un lieu à l'autre : le rond se referme sur elle, puis s'ouvre dans l'autre lieu. */
-  const backdrop = (wall, to = view.scene) => (islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
+  const backdrop = (wall, to = view.scene) => (to==="rue"?"rue":islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
   view.travel = (to, then) => {
     if (iris) return;
     view.stop();
@@ -297,6 +297,7 @@ export function createView(getState) {
   function wanted() {
     const W = canvas.width, H = canvas.height, b = scenes[view.scene].view, tall = H > W;
     let s = view.scene !== "in" ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
+    if(view.scene==="rue")s=Math.max(W/(tall?5.8:12.5),H/10.25);
     if(islands[view.scene]&&!view.pad)s=Math.max(W/(tall?8.3:13.9),H/10.25);
     if (view.home) s = Math.max(W / (tall ? 9.6 : 13.6), H / 10.25, W / 15.8);
     const drawer = view.pad ? (view.pad * W) / (canvas.clientWidth || W) : 0, vw = W / s, vh = (H - drawer) / s;
@@ -306,6 +307,7 @@ export function createView(getState) {
       const [x,y,h]=slot(view.ghost.on);
       fx=x;fy=y*SIN-h*COS-.28;
     }
+    if(view.scene==="rue")fy=2.15;
     if (view.wall) fy = -0.4;
     if(st().world?.large && view.scene==="in"&&!tall&&!view.closer)s=Math.min(W/15.1,H/6.65);
     if (view.closer) s *= 1.45;
@@ -447,7 +449,7 @@ export function createView(getState) {
   }
   const night = () => { if(view.activity?.night)return 1;const h = view.hour ?? new Date().getHours() + new Date().getMinutes() / 60, d = h < 12 ? clamp((8.2 - h) / 1.4, 0, 1) : clamp((h - 16.8) / 2, 0, 1); return ease(d); };
   function lights() {
-    const n = night(), out = view.scene === "out", dark = islands[view.scene] ? n*.23 : out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
+    const n = night(), out = view.scene === "out", dark = view.scene==="rue"?n*.18:islands[view.scene] ? n*.23 : out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
     for (const [id, p] of Object.entries(placed())) { const l = itemOf(id)?.light; if (l && p.r === view.scene && !w.off[id]) on.push([p.x, p.y, ...l]);if(l&&p.on&&slot(p.on)&&!w.off[id]){const [x,y,h]=slot(p.on);on.push([x,y,h+l[0],l[1],l[2]]);} }
     if(view.ghost?.on&&slot(view.ghost.on)&&itemOf(view.ghost.id)?.light){const [x,y,h]=slot(view.ghost.on),[dh,r,c]=itemOf(view.ghost.id).light;on.push([x,y,h+dh,r,c]);}
     if (view.ghost && !view.ghost.on && itemOf(view.ghost.id)?.light) on.push([view.ghost.x, view.ghost.y, ...itemOf(view.ghost.id).light]);

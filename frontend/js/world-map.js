@@ -1,5 +1,6 @@
 // Le terrain de « Chez Alma » : ce qui bloque, où l'on marche, comment on contourne, où un objet peut se poser.
 // x va vers la droite, y vers le bas de l'écran, en unités du monde (Alma mesure un peu plus d'une unité). Rien ne dessine ici.
+import { shops } from "./outings.js";
 import { islands } from "./islands.js";
 import { itemOf, PLOTS } from "./world-data.js";
 export const CELL = 0.25;
@@ -9,6 +10,11 @@ export const plotAt = (i) => [1.9 + (i % 4) * 1.15, 8.0 + Math.floor(i / 4) * 1.
 export const PAL_HOME = [7.95, 1.3];
 // use : où Alma se place, look : vers où elle se tourne, hit : la zone à toucher (en unités d'écran autour du point).
 export const scenes = {
+  rue: {
+    w:26,h:12,view:{x:0,y:-2.5,w:26,h:10.3},start:[13,6.65],
+    walls:[box(0,0,26,4.78),box(0,8.94,26,12),box(0,0,1.22,12),box(24.78,0,26,12)],
+    spots:shops.map(({x,index})=>({id:"shop",index,at:[x,4.45],use:[x,5.25],near:.88,look:4}))
+  },
   out: {
     w: 22, h: 16, view: { x: 0, y: -2.5, w: 22, h: 12.9 }, start: [6.9, 7.05],
     walls: [box(0, 0, 0.72, 16), box(21.28, 0, 22, 16), box(0, 0, 22, 1.15), box(0, 0, 8.25, 4.18), box(2.2, 0, 3.35, 4.55), box(6.65, 0, 7.75, 4.55), box(0, 15.62, 8.55, 16), box(10.45, 15.62, 22, 16), box(8.55,15.95,10.45,16),

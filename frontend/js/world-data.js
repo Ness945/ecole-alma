@@ -1,4 +1,5 @@
 // « Chez Alma » : la collection, le porte-monnaie et les règles de sauvegarde. Aucun dessin ici. Règles : docs/WORLD.md.
+import { validStamps } from "./outings.js";
 import { extras, islands, validFinds } from "./islands.js";
 import { oldCoins, oldSeeds } from "./legacy-shop.js";
 // w, d : place occupée au sol (en unités du monde) ; flat : on marche dessus ; light : éclaire ; top : on peut y poser un bouquet.
@@ -71,6 +72,7 @@ export function cleanWorld(raw, gifts = []) {
   if(Array.isArray(raw.song)&&raw.song.length>0&&raw.song.length<=96&&raw.song.every(n=>Array.isArray(n)&&n.length===2&&Number.isInteger(n[0])&&n[0]>=0&&n[0]<13&&Number.isInteger(n[1])&&n[1]>=0&&n[1]<=2500))w.song=raw.song.map(n=>[...n]);
   if(Number.isInteger(raw.record)&&raw.record>0&&raw.record<10000)w.record=raw.record;
   if(raw.large===true)w.large=true;
+  if(raw.stamps?.length)w.stamps=validStamps(raw.stamps);
   w.found = validFinds.filter(k=>Array.isArray(raw.found) && raw.found.includes(k));
   const has = (id) => free.has(id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
   w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette", hat: mine(raw.wear?.hat, "chapeau") ? raw.wear.hat : "" };
@@ -197,6 +199,7 @@ export function mergeWorld(out, newer, older, base) {
   };
   const w = { ...n, large:n.large||o.large, found: [...(n.found ?? []), ...(o.found ?? [])], owned: [...n.owned, ...o.owned], wall: pick(n.wall, o.wall, b?.wall), told: n.told || o.told, walked: n.walked || o.walked };
   for(const key of ["drawing","song"])w[key]=pick(n[key],o[key],b?.[key]);
+  w.stamps=validStamps([...(n.stamps??[]),...(o.stamps??[])]);
   w.record=Math.max(n.record||0,o.record||0);
   // Les attentions du même jour s'additionnent ; sinon, le jour le plus récent.
   w.care = n.care && o.care ? (n.care.day === o.care.day ? { day: n.care.day, done: [...n.care.done, ...o.care.done] } : n.care.day > o.care.day ? n.care : o.care) : n.care ?? o.care;
