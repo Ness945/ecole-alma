@@ -92,3 +92,6 @@
     width: 38vh;
   }
 }
+.rest-screen ~ .toast {
+  z-index: 901;
+}

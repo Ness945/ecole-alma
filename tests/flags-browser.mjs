@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { currentQuestion, launch } from "./browser-launch.mjs";
 import { fresh } from "../frontend/js/core.js";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
-const browser = await launch(chromium), page = await (await browser.newContext({ viewport: { width: 820, height: 1180 }, reducedMotion: "reduce" })).newPage(), errors = [];
+const browser = await launch(chromium), page = await (await browser.newContext({ viewport: { width: 820, height: 1180 }, reducedMotion: "reduce", deviceScaleFactor: Number(process.env.DSF) || 1 })).newPage(), errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.setDefaultTimeout(8000);
 const act = (a, more = "") => page.locator(`[data-action="${a}"]${more}`).first().click();

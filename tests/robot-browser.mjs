@@ -5,7 +5,7 @@ import { launch } from "./browser-launch.mjs";
 import { levels, read } from "../frontend/js/robot.js";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const browser = await launch(chromium), [w, h] = process.env.SIZE === "portrait" ? [390, 844] : [1024, 768];
-const page = await (await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" })).newPage(), errors = [];
+const page = await (await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", deviceScaleFactor: Number(process.env.DSF) || 1 })).newPage(), errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.setDefaultTimeout(9000);
 const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));

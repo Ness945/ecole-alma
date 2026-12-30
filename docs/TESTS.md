@@ -1,5 +1,13 @@
 # Vérification de la version initiale
 
+## Version 0.35
+
+453 tests unitaires et 42 parcours navigateur. Nouveaux : `flags.test.js`, `pause.test.js`, `robot.test.js` et les parcours `flags-browser`, `pause-browser`, `robot-browser` (douze parcours joués, en paysage et en portrait). `outings-browser` est ajouté aux essais automatiques.
+
+Deux tests de la version précédente échouaient sur GitHub sans défaut du jeu : `revisions-browser` calculait l'ordre des réponses hors du navigateur, et `problem-stories-browser` comptait des dessins déjà masqués.
+
+Non vérifiés : vraie tablette, voix réelles, fichiers .bat sous Windows, vrai NAS.
+
 ## Version 0.34
 
 406 tests unitaires et 37 parcours navigateur. Nouveaux : `islands.test.js`, `furniture.test.js`, `living.test.js` (achats, trésors toujours accessibles, objets sur les meubles, fusion de deux appareils, créations abîmées), `living-browser` (banc, trampoline, lit, dessin, piano, aquarium, étoiles, radio) et `islands-browser` (décor lent, trois trésors, double toucher, chambre agrandie, départ en pleine activité). Compagnon : `care.test.js` et `care-browser` (nourrir, frotter au doigt, rincer, câliner, acheter un cerceau et un panier, jouer, dormir, partir en plein repas, réouverture).
