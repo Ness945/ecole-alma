@@ -207,9 +207,11 @@ function money(ctx, id, v) {
       bill - value, "Complète la partie en centimes jusqu’à un euro.", `Il manque ${bill - value} centimes, car ${cents} + ${bill - value} = 100.`);
     if (v === "coins") {
       const twenties = Math.floor(cents / 20), fives = (cents % 20) / 5;
+      // Une sorte de pièces absente n'est pas nommée : « 0 pièce de 20 centimes » embrouillait.
+      const pile = [twenties && `${plural(twenties, "pièce")} de 20 centimes`, fives && `${plural(fives, "pièce")} de 5 centimes`].filter(Boolean).join(" et ");
       q.visual = [euros && price(euros, 0), ...Array(twenties).fill("20 c"), ...Array(fives).fill("5 c")].filter(Boolean).join(" + ");
-      return ask(`Je réunis ${euros ? euros + " € avec " : ""}${plural(twenties, "pièce")} de 20 centimes et ${plural(fives, "pièce")} de 5 centimes. Combien de centimes en tout ?`,
-        value, "Un euro vaut cent centimes. Compte chaque groupe de pièces.", `${euros * 100} + ${twenties * 20} + ${fives * 5} = ${value} centimes.`);
+      return ask(`Je réunis ${euros ? euros + " € avec " : ""}${pile}. Combien de centimes en tout ?`,
+        value, "Un euro vaut cent centimes. Compte chaque groupe de pièces.", `${[euros * 100, twenties * 20, fives * 5].filter(Boolean).join(" + ")} = ${value} centimes.`);
     }
     if (!euros) return ask(`Un ruban coûte ${cents} centimes. Le plus long coûte 5 centimes de plus. Combien de centimes coûte le plus long ?`,
       cents + 5, "Ajoute une pièce de 5 centimes.", `${cents} + 5 = ${cents + 5} centimes.`);

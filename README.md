@@ -28,6 +28,8 @@ Une mission terminée apporte des étoiles de participation, deux graines et dix
 
 ## Fonctionnalités présentes
 
+**Pause, signalement et robot (0.35)** : le parent peut régler une [pause](docs/PAUSE.md) après un temps de jeu ; l'enfant peut [signaler une question bizarre](docs/FLAGS.md), relue ensuite dans l'espace parent ; sur l'Île des songes, un [petit robot](docs/ROBOT.md) se programme avec des flèches.
+
 **Mes îles et la maison vivante (0.34)** : quatre îles à explorer, trois trésors dans chacune, une chambre qu'on agrandit, et des meubles qui servent : piano, chevalet, cuisine, lit, télescope, trampoline. Alma s'occupe de son compagnon : le nourrir, le laver, jouer avec lui, lui offrir un panier et des jouets. Voir [les règles](docs/WORLD.md).
 
 **Chez Alma (0.33)** : un petit monde 2D remplace l'ancien château, la chambre, le potager et la carte à embellir. On marche au doigt ou aux flèches, on entre dans la maison, on décore à l'endroit même, on plante, on compose un bouquet, on lance la balle au compagnon. La valeur de tous les anciens objets revient dans le porte-monnaie. [Fonctionnement et images](docs/WORLD.md).
