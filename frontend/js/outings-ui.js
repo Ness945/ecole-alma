@@ -1,4 +1,4 @@
-import { shops, trips, boards, trails, trailStep, produce, stampIds } from "./outings.js";
+import { shops, trips, boards, trails, trailStep, produce, stampIds, souvenirs, earned } from "./outings.js";
 import { islands } from "./islands.js";
 import { itemOf, owns, wallet, world, buy, wear } from "./world-data.js";
 import { thumb, drawThumb, portrait, lookOf } from "./world-view.js";
@@ -43,16 +43,21 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     const button=e.target.closest("[data-ot]");
     if(button&&root.contains(button))actions[+button.dataset.ot]?.(button);
   };
+  function prize(zone){
+    const it=souvenirs.find(s=>s.zone===zone);
+    return earned(w,it.id)?btn(icon(it.id)+"Installer · "+it.name,()=>install(it.id),"ot-gift"):"<small>À gagner · "+it.name+"</small>";
+  }
   function album(){
     frame("Mon passeport",()=>`<p>${count()} tampons sur ${stampIds.length} · Choisis ta prochaine sortie.</p>`+
       [["rue","Rue des boutiques",shops.map(s=>[s.name,s.art])],...Object.keys(trips).map(k=>[k,islands[k].name,trips[k]])].map(([key,name,list])=>
-        `<h3>${name}</h3><div class="ot-row">${list.map(([n,art],i)=>btn(icon(art)+(has(key==="rue"?"shop"+i:key+"-"+i)?"✓":""),()=>travel(key,i),"ot-seal",`aria-label="${n}" title="${n}"`)).join("")}</div>`).join(""));
+        `<h3>${name}</h3>${prize(key)}<div class="ot-row">${list.map(([n,art],i)=>btn(icon(art)+(has(key==="rue"?"shop"+i:key+"-"+i)?"✓":""),()=>travel(key,i),"ot-seal",`aria-label="${n}" title="${n}"`)).join("")}</div>`).join(""));
   }
   function win(){
     const first=!has(stamp);
     if(first){(w.stamps??=[]).push(stamp);save()}
+    const reward=souvenirs.find(s=>s.need.includes(stamp));
     ring();
-    frame(first?"Un nouveau tampon !":"Bravo !",()=>`<div class="ot-medal">${icon(medal)}</div><h3>${titleOfGame}</h3><p>Mon passeport · ${count()} / ${stampIds.length}</p>
+    frame(first?"Un nouveau tampon !":"Bravo !",()=>`<div class="ot-medal">${icon(medal)}</div><h3>${titleOfGame}</h3>${prize(reward.zone)}<p>Mon passeport · ${count()} / ${stampIds.length}</p>
       <div class="ot-row">${btn("Rejouer",challenge)}${btn("Passeport",album)}${btn("Continuer",home,"primary")}</div>`);
   }
   let titleOfGame;
@@ -63,7 +68,7 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     const s=shops[index];
     home=()=>shop(index);stamp="shop"+index;medal=s.art;titleOfGame=s.task;
     challenge=()=>order(s);
-    frame(s.name,()=>`<div class="ot-shop" style="background-position:${(s.x-1.8)/22.4*100}% 43%"></div>
+    frame(s.name,()=>`<div class="ot-shop" style="background-position:${s.index/6*100}% center"></div>
       <div class="ot-row">${btn(s.task+(has(stamp)?" ✓":"")+" · Gratuit",challenge,"primary")}<strong>${wallet(state)} pièces</strong></div>
       <div class="ot-grid">${s.shelf.map(id=>btn(icon(id)+`<b>${label(id)}</b><small>${owns(state,id)?"À moi":itemOf(id).price+" pièces"}</small>`,()=>offer(id))).join("")}</div>`,directory);
   }
@@ -160,20 +165,7 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     let step=0,color=0;
     const options=mixed(parts);
     function draw(){
-      const accent=["#db5259","#307fa8","#9658b9"][color];
-      const shapes=snow?[
-        '<circle cx="160" cy="158" r="44"/>','<circle cx="160" cy="104" r="34"/>','<circle cx="160" cy="57" r="28"/>',
-        '<g fill="#403246"><circle cx="150" cy="53" r="3"/><circle cx="170" cy="53" r="3"/><path fill="#ed8736" d="M159 58l22 4-22 4Z"/><circle cx="160" cy="118" r="4"/><circle cx="160" cy="140" r="4"/></g>',
-        `<g fill="${accent}"><path d="M130 42q25-57 60 0Z"/><rect x="126" y="36" width="68" height="12" rx="6"/><rect x="131" y="77" width="58" height="13" rx="6"/><rect x="165" y="79" width="12" height="35" rx="6"/></g>`
-      ]:[
-        '<rect x="80" y="105" width="160" height="78" rx="8"/>',
-        '<rect x="55" y="66" width="55" height="125" rx="9"/><rect x="210" y="66" width="55" height="125" rx="9"/>',
-        [55,76,97,210,231,252].map(x=>`<rect x="${x}" y="52" width="14" height="24" rx="3"/>`).join(""),
-        '<path fill="#995d3a" d="M137 182v-35a23 23 0 0 1 46 0v35Z"/>',
-        [82,237].map(x=>`<path stroke="#885738" stroke-width="4" d="M${x} 60V11"/><path fill="${accent}" d="M${x} 11l38 10-38 10Z"/>`).join("")
-      ];
-      frame(name,()=>`<div class="ot-build ${scene}"><svg viewBox="0 0 320 210"><defs><linearGradient id="sand"><stop stop-color="${snow?"white":"#ffe9ae"}"/><stop offset="1" stop-color="${snow?"#aed6eb":"#e7a652"}"/></linearGradient></defs>
-        <ellipse cx="160" cy="184" rx="126" ry="17" fill="#60453235"/><g fill="url(#sand)" stroke="${snow?"#95bcdb":"#c88a50"}" stroke-width="1.5">${shapes.slice(0,step).join("")}</g></svg></div>
+      frame(name,()=>`<div class="ot-build ${scene}" style="background-position:${(step+color)*100/7}% center"></div>
         <p>${step===5?"Choisis ta couleur préférée.":"Ajoute cette partie · "+parts[step]}</p><div class="ot-row">${step===5?
           ["Rouge","Bleu","Violet"].map((n,i)=>btn(n,()=>{color=i;draw()},i===color?"ot-ok":"")).join("")+btn("Terminer",win,"primary"):
           options.filter(p=>parts.indexOf(p)>=step).map(p=>btn(p,()=>{if(parts[step]!==p)return msg("Regarde le mot au-dessus.");step++;draw()})).join("")}</div>`,home);

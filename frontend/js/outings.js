@@ -5,9 +5,9 @@ export const shops = [
   ["Jardinerie","arche","plante cactus arche fontaine champignons lanterne pot palm oak fir","soleil pivoine lilas","Compose le bouquet"],
   ["Boulangerie","pain","cake cuisine table terrasse","pain muffin miel","Rends la monnaie"],
   ["Jouets","panda","panda maisonnette swing jump radio piano scope","panda maisonnette radio","Range les jouets"],
-  ["Mobilier","fauteuil","fauteuil etagere desk easel veilleuse lampadaire tapis_etoile lit banc","tabouret fauteuil lampe","Calcule la commande"],
+  ["Mobilier","fauteuil","fauteuil etagere desk easel veilleuse lampadaire tapis_etoile lit banc","tabouret fauteuil veilleuse","Calcule la commande"],
   ["Le goûter","muffin","cuisine cake terrasse table tapis","pomme muffin berry","Sers le goûter"]
-].map(([name,art,shelf,goods,task],index)=>({name,art,shelf:shelf.split(" "),goods:goods.replace("lampe","veilleuse").split(" "),task,index,x:2.65+3.45*index}));
+].map(([name,art,shelf,goods,task],index)=>({name,art,shelf:shelf.split(" "),goods:goods.split(" "),task,index,x:2.65+3.45*index}));
 export const produce = ["orangeFish","blueFish","pinkFish","pomme","verte","pain","muffin","miel","soleil","pivoine","lilas"];
 export const trips = {
   lagoon:[["Pêche en couleurs","orangeFish","fish"],["Le grand large","boat","route"],["Mon château de sable","castle","build"]],
@@ -26,7 +26,7 @@ export const trails = {
 };
 // Les quatre chemins sont accessibles dans les deux sens, sans chronomètre.
 export const boards = [
-  ["..#.*",".*#..","#...#","..#*.","....."],
+  [".*#..",".*#..","#...#","..#*.","....."],
   ["..*..",".##..","*..#.","#.*..","...#."],
   [".*...","..##.",".#.*.","*..#.","....."],
   ["..#..","*...#",".##*.","...#.","..*.."]
@@ -36,3 +36,9 @@ export function trailStep(board,from,to){
     Math.abs(from%5-to%5)+Math.abs(Math.floor(from/5)-Math.floor(to/5))===1;
 }
 
+
+export const souvenirs=["rue","lagoon","grove","frost","sky"].map((zone,i)=>({
+  zone,id:"prix_"+zone,name:["Panda des marchands","Voilier miniature","Hibou du bois","Petit bonhomme de neige","Fusée miniature"][i],
+  need:stampIds.filter(k=>k.startsWith(zone==="rue"?"shop":zone+"-"))
+}));
+export const earned=(w,id)=>souvenirs.find(s=>s.id===id)?.need.every(k=>w?.stamps?.includes(k))??false;

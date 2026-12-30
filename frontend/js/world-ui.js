@@ -1,6 +1,6 @@
 // « Chez Alma » côté gestes : toucher pour marcher, agir sur le décor, décorer, planter, composer, jouer.
 // La scène (world-view.js) dessine ; les règles et les prix sont dans world-data.js. Principes : docs/WORLD.md.
-import { shops, trips, objectTrips } from "./outings.js";
+import { shops, trips, objectTrips, souvenirs } from "./outings.js";
 import { outing } from "./outings-ui.js";
 import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS, fits, available, onTable } from "./world-data.js";
 import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
@@ -94,6 +94,7 @@ function build() {
 }
 const playing = () => stage && !stage.hidden && stage.dataset.mode === "play";
 function closeAll() {
+  afterTravel=null;
   if($(".w-card").classList.contains("outing"))closeOuting();
   if(view.activity)endUse();
   $(".w-card").classList.remove("archipelago","expand");
@@ -313,7 +314,9 @@ for(const [id,key] of Object.entries(objectTrips)){
   const [place,n]=key.split("-");
   if(itemOf(id))toys.set(id,[trips[place][n][0],"etoile",.14]);
 }
+for(const {id} of souvenirs)toys.set(id,["Mon passeport","etoile",.14]);
 function playToy(id,o){
+  if(itemOf(id)?.prize)return openOuting("album");
   if(objectTrips[id])return openOuting("game",Number(objectTrips[id].split("-")[1]));
   const [,kind,height]=toys.get(id);
   tone([kind==="coeur"?660:420],0,.055,"sine");
@@ -357,7 +360,10 @@ function near() {
   for (const [, f] of list) { const a = f().filter((o) => !o.quiet); if (a.length) return a; }
   return [];
 }
+let afterTravel=null;
 function onFrame(dt) {
+  if(afterTravel&&!view.busy()){const next=afterTravel;afterTravel=null;next()}
+  $(".w-tour").disabled=busy||view.busy();
   tasks = tasks.filter((k) => { k.t += dt * 1000; const q = Math.min(1, k.t / k.ms); k.step(q); if (q >= 1) k.ok(); return q < 1; });
   if (!playing()) return;
   view.activity?.step(dt);
@@ -531,7 +537,7 @@ const tile = (art, name, small, attrs, cls = "") => `<button class="w-tile ${cls
 const status = (it) => (owns(st(), it.id) ? (isPlaced(st(), it.id) || worn(it.id) ? "✓" : "À toi") : `${coin} ${it.price}`);
 const worn = (id) => { const w = world(st()); return w.wear.outfit === id || w.wear.hat === id || w.wall === id; };
 function drawDecor() {
-  const { tab, pick } = decor, room = view.scene, s = st(), list = (t) => catalog.filter((i) => (t === "pal" ? i.pal && i.tab === room : i.tab === t && !i.pal)), sec = (t, html) => `<section><h3>${t === "pal" ? `Pour ${growth(village(s)) ? friendName(village(s)) : "mon œuf"}` : TABS[t]}</h3><div>${html}</div></section>`;
+  const { tab, pick } = decor, room = view.scene, s = st(), list = (t) => catalog.filter((i) => (t === "pal" ? i.pal && i.tab === room : i.tab === t && !i.pal && (!i.prize||owns(s,i.id)))), sec = (t, html) => `<section><h3>${t === "pal" ? `Pour ${growth(village(s)) ? friendName(village(s)) : "mon œuf"}` : TABS[t]}</h3><div>${html}</div></section>`;
   const it = pick && itemOf(pick), row = document.querySelector(".w-tray .w-row"), at = row?.dataset.tab === tab ? row.scrollLeft : 0;
   const cards = (t) => list(t).map((i) => tile(`${t}:${i.id}`, i.name, status(i), `data-w="pick" data-id="${i.id}" aria-pressed="${pick === i.id}"`, owns(s, i.id) ? "mine" : "")).join("");
   const look = s.rpg.look ?? {};
@@ -776,7 +782,7 @@ function sail(id,then){
     view.unstick();purse();
   },()=>{
     busy=false;
-    if(then)return then();
+    if(then){afterTravel=then;return}
     if(id==="in")view.go(4.5,4.62,()=>view.face(0),false);
     helpHere();
   });
@@ -807,7 +813,7 @@ function playMenu(shop=false){
   if(view.busy()||busy||mode!=="walk"||decor)return;
   view.keys.clear();view.stop();asked=null;$(".w-bubble").hidden=true;
   tray={kind:"playMenu"};
-  const items=catalog.filter(i=>i.tab===view.scene&&(uses[i.id]||toys.has(i.id)||i.light));
+  const items=catalog.filter(i=>i.tab===view.scene&&(!i.prize||owns(st(),i.id))&&(uses[i.id]||toys.has(i.id)||i.light));
   const ready=items.filter(i=>isPlaced(st(),i.id)), others=items.filter(i=>!isPlaced(st(),i.id));
   const later=shop||!ready.length,shown=later?others:ready;
   const cards=shown.map(i=>{

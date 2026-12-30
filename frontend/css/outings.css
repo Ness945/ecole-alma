@@ -16,7 +16,7 @@
 .outing small{font-size:15px;color:#705039}
 .w-card.outing canvas,.ot-sprite{width:var(--art,76px);height:var(--art,76px);display:block;margin:auto;max-width:100%;object-fit:contain}
 .ot-sprite{background:url(../assets/world/etal.webp) no-repeat;background-size:1100% 100%}
-.ot-shop{height:clamp(115px,21dvh,185px);border-radius:18px;background:url(../assets/world/rue.webp) no-repeat;background-size:722.22% auto}
+.ot-shop{aspect-ratio:6/2.52;border-radius:18px;background:url(../assets/world/comptoirs.webp) no-repeat;background-size:700% 100%}
 .ot-big,.ot-medal{--art:min(195px,38vw);padding:16px;background:#fbe2aa;border:5px solid white;margin:auto;width:fit-content;border-radius:50%;box-shadow:0 4px 0 #63371f27}
 .ot-medal{border:6px dashed #e2a235;--art:118px}
 .ot-feedback{color:#993d3b;font-size:17px;font-weight:800}
@@ -33,10 +33,10 @@
 .ot-pool{grid-template-columns:repeat(3,1fr);align-items:center;background:linear-gradient(#a0e7eb,#479fc0);font-size:24px;color:white}
 .ot-pool button{background:transparent}
 .ot-pool.orchard,.ot-board.grove{background:#a5cf74}
-.ot-board.frost,.ot-build.frost{background:linear-gradient(#92d4fb 70%,#e4f9ff 70%)}
+.ot-board.frost{background:linear-gradient(#92d4fb 70%,#e4f9ff 70%)}
 .ot-board.sky{background:#7066b5;color:white}
-.ot-build{display:block;width:min(100%,420px);background:linear-gradient(#a6e2fc 55%,#52c9cc 55% 69%,#fada99 69%)}
-.ot-build svg{height:min(32dvh,250px);max-width:100%;display:block;margin:auto}
+.ot-build{display:block;width:min(100%,36dvh,310px);aspect-ratio:2.7/2.52;background:url(../assets/world/sable.webp) no-repeat;background-size:800% 100%}
+.ot-build.frost{background-image:url(../assets/world/neige.webp)}
 .swim button{animation:swimming 3s ease-in-out infinite alternate}
 .swim button:nth-child(even){animation-delay:-2s}
 @keyframes swimming{from{transform:translate(-9%,-4%)}to{transform:translate(9%,5%)}}
@@ -52,5 +52,15 @@
 .ot-line{gap:2px}
 .ot-grid{gap:6px}
 .ot-board button,.ot-pool button{padding:0}
-.ot-shop{background-position-y:46%!important}
+
 }
+
+.outing .ot-gift{--art:56px;display:inline-flex;align-items:center;gap:6px;background:#ffe49e}
+
+@media(min-width:601px){
+ .ot-shop{max-height:24dvh;background-size:700% auto}
+ .outing:has(.ot-shop) .ot-grid{--art:62px}
+}
+.outing .ot-pool button:hover:not(:disabled){background:#ffffff33;border-color:transparent}
+.outing .ot-board button:hover:not(.ot-near){background:#ffffff55;border-color:transparent}
+.outing .ot-board .ot-near:hover{background:#ffde78}

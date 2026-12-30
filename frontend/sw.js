@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}village-iles-v1`;
+const CACHE = `${CACHE_PREFIX}village-iles-v4`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -23,6 +23,10 @@ const FILES = [
   "/js/outings.js",
   "/js/outings-ui.js",
   "/assets/world/etal.webp",
+  "/assets/world/comptoirs.webp",
+  "/assets/world/neige.webp",
+  "/assets/world/sable.webp",
+  "/assets/world/souvenirs.webp",
   "/assets/world/rue.webp",
   "/js/legacy-shop.js",
   "/js/world-atlas.js",

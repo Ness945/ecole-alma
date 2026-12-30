@@ -1,5 +1,7 @@
 # L’Académie des Aventuriers
 
+**[Rue des boutiques et aventures des îles](docs/SORTIES.md)** · Depuis Chez moi, choisis Village ou Mes îles → Aventures.
+
 Un petit monde éducatif jouable pour le CE1. Projet créé de zéro le 18 octobre 2026 : il n’existait ni application ni sauvegarde à migrer.
 
 ## Lancer sous Windows

@@ -1,4 +1,6 @@
 // La scène de « Chez Alma » : images, caméra, marche, compagnon, lumière. Elle montre l'état, elle ne le change jamais.
+import { souvenirs } from "./outings.js";
+const PRIZES=Object.fromEntries(souvenirs.map(({id},i)=>[id,[i*320,0,320,320,160,250,2.1]]));
 import { islands, countFound } from "./islands.js";
 import { ATLAS as EXTRA } from "./extra-atlas.js";
 import { LIVING } from "./living-atlas.js";
@@ -122,7 +124,7 @@ export async function palThumb(canvas, { kind, color }) {
 }
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic(CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const s = pic(PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
   const k = scale / PPU / (a[6] ?? 1);
   if (alpha < 1) g.globalAlpha *= alpha;
@@ -143,14 +145,14 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await Promise.all([image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
+  await Promise.all([image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const a = PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
   drawItem(g, art, px, py, k * PPU * (a[6] ?? 1));

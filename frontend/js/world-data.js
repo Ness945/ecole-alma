@@ -1,5 +1,5 @@
 // « Chez Alma » : la collection, le porte-monnaie et les règles de sauvegarde. Aucun dessin ici. Règles : docs/WORLD.md.
-import { validStamps } from "./outings.js";
+import { validStamps, souvenirs, earned } from "./outings.js";
 import { extras, islands, validFinds } from "./islands.js";
 import { oldCoins, oldSeeds } from "./legacy-shop.js";
 // w, d : place occupée au sol (en unités du monde) ; flat : on marche dessus ; light : éclaire ; top : on peut y poser un bouquet.
@@ -25,12 +25,13 @@ export const catalog = [
   I("panier_osier","in","Panier en osier",10,{w:1,d:.78,pal:"bed"}), I("panier_nuage","in","Panier nuage",18,{w:1.05,d:.8,pal:"bed"}), I("panier_royal","in","Panier royal",26,{w:1,d:.78,pal:"bed"}),
   I("pelote","in","Pelote de laine",6,{w:.5,d:.36,pal:"toy"}), I("cerceau","out","Cerceau",12,{w:1.1,d:.44,pal:"toy"}), I("tunnel","out","Tunnel",20,{w:1.72,d:1.1,pal:"toy"}),
   ...extras,
+  ...souvenirs.map(({id,name})=>I(id,"in",name,0,{w:.56,d:.48,prize:true})),
 ];
 export const itemOf = (id) => catalog.find((i) => i.id === id);
 // Les quatre cadeaux de saison du village (Noël, Pâques, Été, Halloween).
 export const GIFTS = ["lanterne", "fleurs", "champignons", "veilleuse"];
 export const giftsOf = (state) => (state.village?.gifts ?? []).map((k) => GIFTS[k]).filter(Boolean);
-const free = new Set(catalog.filter((i) => !i.price).map((i) => i.id));
+const free = new Set(catalog.filter((i) => !i.price&&!i.prize).map((i) => i.id));
 export const placeable = (id) => ["in", "out", ...Object.keys(islands)].includes(itemOf(id)?.tab);
 // Ce qui attend Alma à sa première visite : elle peut tout déplacer.
 export const START = { table: ["in", 4.6, 2.9], tapis: ["in", 4.6, 3.2], lit: ["in", 0.75, 3], tabouret: ["in", 5.6, 3.2], banc: ["out", 11.4, 6.05], pot: ["out", 6.35, 4.85] };
@@ -51,7 +52,7 @@ const num = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 export const SLOTS = ["table","desk","rebord"];
 const supports = {table:["cake","radio","veilleuse","panda","plante"],desk:["cake","radio","veilleuse","panda","plante","fish"],terrasse:["pot","cactus","duck","bee","pumpkin","champignons"]};
-export function fits(id,on){return Object.hasOwn(supports,on)&&supports[on].includes(id)}
+export function fits(id,on){return (itemOf(id)?.prize&&["table","desk"].includes(on))||Object.hasOwn(supports,on)&&supports[on].includes(id)}
 export function available(w,id,on){
   return (w.bouquets[id]?SLOTS.includes(on):fits(id,on)) && (on==="rebord"||!!w.placed[on]?.r) &&
     !Object.entries(w.placed).some(([k,p])=>k!==id&&p.on===on);
@@ -74,7 +75,7 @@ export function cleanWorld(raw, gifts = []) {
   if(raw.large===true)w.large=true;
   if(raw.stamps?.length)w.stamps=validStamps(raw.stamps);
   w.found = validFinds.filter(k=>Array.isArray(raw.found) && raw.found.includes(k));
-  const has = (id) => free.has(id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
+  const has = (id) => free.has(id) || earned(w,id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
   w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette", hat: mine(raw.wear?.hat, "chapeau") ? raw.wear.hat : "" };
   w.wall = mine(raw.wall, "mur") ? raw.wall : "creme";
   w.bouquets = {};
@@ -103,7 +104,7 @@ export function cleanWorld(raw, gifts = []) {
   return w;
 }
 export const world = (state) => (state.world ??= newWorld());
-export const owns = (state, id) => free.has(id) || Boolean(state.world?.owned.includes(id)) || giftsOf(state).includes(id);
+export const owns = (state, id) => free.has(id) || earned(state.world,id) || Boolean(state.world?.owned.includes(id)) || giftsOf(state).includes(id);
 
 /* Porte-monnaie. On ne « migre » jamais les pièces : le solde se calcule. Ce qu'elle a gagné, plus la valeur de tout l'ancien
    décor, moins ce qu'elle a acheté ici. Recharger, rejouer une copie ou ouvrir un second appareil ne peut donc rien compter deux fois. */
