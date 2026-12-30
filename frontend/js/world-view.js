@@ -14,6 +14,9 @@ import { besideItem, roomSize, scenes, grid, route, slide, nearest, open, flood,
 import { village, growth, colors } from "./village.js";
 const TILT = (40 * Math.PI) / 180;
 export const SIN = Math.sin(TILT), COS = Math.cos(TILT);
+// Le petit robot (robot-ui.js) : une ligne de l'image par couleur.
+const ROBOT={robot:[0,0,200,220,100,180,1.25]};
+export const setRobotColor=(k)=>{ROBOT.robot[1]=k*220};
 const PPU = 160, GIRL = { w: 208, h: 284, x: 104, y: 244, p: 200 }, PAL = { w: 224, h: 196, x: 112, y: 160, p: 200 };
 const SPEED = 2.3, STRIDE = 0.86, INK = "#4a3440";
 export const RIM = [6.35, 0.19, 1.1]; // rebord de la fenêtre : x, y, hauteur
@@ -124,7 +127,7 @@ export async function palThumb(canvas, { kind, color }) {
 }
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic(PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const s = pic(ROBOT[art]?"robot":PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
   const k = scale / PPU / (a[6] ?? 1);
   if (alpha < 1) g.globalAlpha *= alpha;
@@ -145,14 +148,14 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await Promise.all([image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
+  await Promise.all([image("robot").ready,image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const a = ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
   drawItem(g, art, px, py, k * PPU * (a[6] ?? 1));

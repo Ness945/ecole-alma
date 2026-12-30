@@ -1,0 +1,256 @@
+/* Le petit robot : parcours à gauche, programme à droite ; l'un sous l'autre en portrait. */
+.w-card.outing.robot-card {
+  width: min(960px, 96vw);
+}
+.rb-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.w-card.outing .rb-top canvas {
+  width: 132px;
+  height: 145px;
+  margin: 0;
+}
+.w-card.outing .rb-won canvas {
+  width: 200px;
+  height: 220px;
+}
+.rb-top > div {
+  max-width: 420px;
+  text-align: left;
+}
+.rb-colors {
+  display: flex;
+  gap: 10px;
+}
+.outing .rb-dot {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: var(--c);
+  border: 4px solid #fff;
+  border-radius: 50%;
+}
+.outing .rb-dot.on {
+  outline: 4px solid #7044b7;
+}
+.rb-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.rb-levels button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 78px;
+  line-height: 1.15;
+}
+.rb-levels b {
+  font-size: 23px;
+}
+.rb-levels i {
+  position: absolute;
+  top: 4px;
+  right: 7px;
+  font-style: normal;
+}
+.rb-levels .done {
+  background: #e3f6e6;
+}
+.rb-levels .shut {
+  opacity: 0.6;
+}
+.rb-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.rb-stage {
+  position: relative;
+  min-height: min(420px, 62dvh);
+  overflow: hidden;
+  background: radial-gradient(circle at 18% 14%, #ffffffcc 0 2px, transparent 3px), radial-gradient(circle at 82% 22%, #ffffffcc 0 2px, transparent 3px), radial-gradient(circle at 60% 90%, #ffffffaa 0 2px, transparent 3px), linear-gradient(#6d63b6, #a593dc);
+  border-radius: 22px;
+}
+.w-card.outing .rb-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.rb-desk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.outing .rb-desk p {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+.rb-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.outing .rb-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 84px;
+  padding: 8px 4px;
+  line-height: 1.1;
+}
+.rb-key svg {
+  width: 40px;
+  height: 40px;
+}
+.outing .rb-key small {
+  color: inherit;
+  font-size: 14px;
+}
+.outing .a,
+.rb-chip.a {
+  background: #d8f0ff;
+}
+.outing .g,
+.rb-chip.g {
+  background: #ffe3ec;
+}
+.outing .d,
+.rb-chip.d {
+  background: #fff0c6;
+}
+.outing .rb-loop {
+  margin-top: 8px;
+  background: #ece2ff;
+}
+.outing .rb-loop.on {
+  color: #fff;
+  background: #7044b7;
+}
+.rb-program {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 124px;
+  margin-top: 10px;
+  padding: 10px;
+  background: #fff;
+  border: 2px dashed #cbb8e8;
+  border-radius: 18px;
+}
+.outing .rb-empty {
+  margin: auto;
+  color: #6a5a8c;
+  font-weight: 400;
+}
+.outing .rb-chip {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 8px;
+  border-radius: 14px;
+}
+.rb-chip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.outing .rb-chip.now {
+  color: #fff;
+  background: #7044b7;
+}
+.outing .rb-chip.bad {
+  background: #ffd2cc;
+  outline: 4px solid #d6493a;
+}
+.rb-box {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: #ece2ff;
+  border: 2px solid #b89be0;
+  border-radius: 18px;
+}
+.rb-box.open {
+  border-color: #7044b7;
+  box-shadow: 0 0 0 3px #7044b733;
+}
+.outing .rb-times {
+  min-width: 56px;
+  min-height: 48px;
+  color: #fff;
+  background: #7044b7;
+}
+.outing .rb-drop {
+  min-width: 40px;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.outing .rb-desk .rb-room {
+  margin: 4px 0 0;
+  color: #6a5a8c;
+  font-size: 15px;
+  text-align: right;
+}
+.rb-program.shown {
+  flex: none;
+  justify-content: center;
+  min-height: 0;
+}
+.rb-program.shown button {
+  opacity: 1;
+}
+.rb-program.shown .rb-drop {
+  display: none;
+}
+.robot-card .ot-feedback:not(:empty) {
+  padding: 6px 10px 0;
+}
+@media (max-width: 700px) {
+  .rb-play {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .rb-stage {
+    min-height: min(290px, 34dvh);
+  }
+  .rb-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rb-levels button {
+    min-height: 66px;
+  }
+  .outing .rb-key {
+    min-height: 74px;
+  }
+  .rb-program {
+    min-height: 74px;
+  }
+  .rb-desk .ot-row {
+    position: sticky;
+    bottom: -12px;
+    margin: 6px 0 0;
+    padding: 6px 0 10px;
+    background: #fff7e8;
+  }
+  .w-card.outing .rb-top canvas {
+    width: 92px;
+    height: 101px;
+  }
+}

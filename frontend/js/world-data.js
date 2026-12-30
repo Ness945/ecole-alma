@@ -26,6 +26,8 @@ export const catalog = [
   I("panier_osier","in","Panier en osier",10,{w:1,d:.78,pal:"bed"}), I("panier_nuage","in","Panier nuage",18,{w:1.05,d:.8,pal:"bed"}), I("panier_royal","in","Panier royal",26,{w:1,d:.78,pal:"bed"}),
   I("pelote","in","Pelote de laine",6,{w:.5,d:.36,pal:"toy"}), I("cerceau","out","Cerceau",12,{w:1.1,d:.44,pal:"toy"}), I("tunnel","out","Tunnel",20,{w:1.72,d:1.1,pal:"toy"}),
   ...extras,
+  // Offert sur l'Île des songes : on le programme (robot.js).
+  I("robot","sky","Petit robot",0,{w:.6,d:.5}),
   ...souvenirs.map(({id,name})=>I(id,"in",name,0,{w:.56,d:.48,prize:true})),
 ];
 export const itemOf = (id) => catalog.find((i) => i.id === id);

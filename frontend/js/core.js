@@ -20,6 +20,7 @@ import { cleanPal } from "./luna-memory.js";
 import { adoptTasks } from "./tasks.js";
 import { cleanFlags } from "./flags.js";
 import { cleanPause } from "./pause.js";
+import { cleanRobot } from "./robot.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -332,6 +333,8 @@ export function validate(raw) {
   // Signalements : une ligne illisible est laissée de côté, jamais toute la sauvegarde.
   raw.flags = cleanFlags(raw.flags);
   if (!raw.flags) delete raw.flags;
+  raw.robot = cleanRobot(raw.robot);
+  if (!raw.robot) delete raw.robot;
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   // Devoirs : l'ancienne poésie, les anciens mots et les anciennes leçons rejoignent la liste.
   adoptTasks(raw);

@@ -1,10 +1,11 @@
 // « Chez Alma » côté gestes : toucher pour marcher, agir sur le décor, décorer, planter, composer, jouer.
 // La scène (world-view.js) dessine ; les règles et les prix sont dans world-data.js. Principes : docs/WORLD.md.
+import { openRobot } from "./robot-ui.js";
 import { shops, trips, objectTrips, souvenirs } from "./outings.js";
 import { outing } from "./outings-ui.js";
 import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS, fits, available, onTable } from "./world-data.js";
 import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
-import { createView, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, SIN, COS, RIM } from "./world-view.js";
+import { createView, setRobotColor, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, SIN, COS, RIM } from "./world-view.js";
 import { village, friendName, growth } from "./village.js";
 import { dayKey } from "./core.js";
 const svg = (d, more = "") => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${more}</svg>`;
@@ -248,7 +249,7 @@ function visitItem(id,play=false) {
   if(spot?.r!==view.scene)return;
   const grid=view.grid(),from=[view.me.x,view.me.y];
   let at=besideItem(grid,parent,spot,from),dir=4;
-  if(id==="fish"&&!p.on){
+  if((id==="fish"||id==="robot")&&!p.on){
     const reach=flood(grid,...from);
     for(const side of (view.me.x<spot.x?[-1,1]:[1,-1])){
       const c=nearest(grid,spot.x+.85*side,spot.y+.38,reach);
@@ -314,8 +315,10 @@ for(const [id,key] of Object.entries(objectTrips)){
   const [place,n]=key.split("-");
   if(itemOf(id))toys.set(id,[trips[place][n][0],"etoile",.14]);
 }
+toys.set("robot",["Programmer","etoile",.14]);
 for(const {id} of souvenirs)toys.set(id,["Mon passeport","etoile",.14]);
 function playToy(id,o){
+  if(id==="robot")return openRobotCard();
   if(itemOf(id)?.prize)return openOuting("album");
   if(objectTrips[id])return openOuting("game",Number(objectTrips[id].split("-")[1]));
   const [,kind,height]=toys.get(id);
@@ -738,7 +741,7 @@ function showTray(html, cls = "") {
 }
 function closeOuting(){
   const c=$(".w-card");
-  c.onclick=null;c.hidden=true;c.classList.remove("outing");c.removeAttribute("aria-label");c.replaceChildren();
+  c.onclick=null;c.hidden=true;c.classList.remove("outing","robot-card");c.removeAttribute("aria-label");c.replaceChildren();
   view.canvas.focus({preventScroll:true});
 }
 function openOuting(page,arg){
@@ -749,9 +752,25 @@ function openOuting(page,arg){
   outing({root:$(".w-card"),state:st(),scene:view.scene,motion:view.motion,close:closeOuting,walk,
     investigate:id=>{closeOuting();ctx.investigate(id)},listen:text=>ctx.speak(text),
     save:()=>{save();purse()},ring:()=>{tone([660],0,.04);view.burst("etoile",view.me.x,view.me.y,1,7)},
+    robot:()=>{closeOuting();openRobotCard()},
     travel:(id,i)=>{closeOuting();sail(id,()=>id==="rue"?walk(i):openOuting("game",i))},
     install:id=>{closeOuting();sail(itemOf(id).tab,()=>{openDecor();pick(id)})}
   },page,arg);
+}
+// Le robot attend sur l'Île des songes dès la première visite ; rangé par Alma, il reste rangé.
+function welcomeRobot(){
+  setRobotColor(st().robot?.color??0);
+  const w=world(st());
+  if(view.scene!=="sky"||w.placed.robot)return;
+  const at=freePlace("robot",7.6,5.4,w.placed);
+  w.placed.robot=at?{r:"sky",x:at[0],y:at[1]}:{r:""};save();
+}
+function openRobotCard(){
+  if(view.busy()||busy||mode!=="walk"||decor)return;
+  if(tray)closeTray();
+  view.stop();view.keys.clear();asked=null;$(".w-bubble").hidden=true;
+  openRobot({root:$(".w-card"),state:st(),motion:view.motion,close:closeOuting,save:()=>save(),listen:text=>ctx.speak(text),
+    tone:notes=>tone(notes,.08,.05),ring:()=>{tone([523,659,784,1046]);view.burst("etoile",view.me.x,view.me.y,1,9)}});
 }
 function openMap(){
   if(busy || view.busy() || tray || !$(".w-card").hidden) return;
@@ -780,7 +799,7 @@ function sail(id,then){
   walked();closeAll();first=0;busy=true;
   view.travel(()=>{
     view.setScene(id,...scenes[id].start,0);
-    view.unstick();purse();
+    view.unstick();purse();welcomeRobot();
   },()=>{
     busy=false;
     if(then){afterTravel=then;return}

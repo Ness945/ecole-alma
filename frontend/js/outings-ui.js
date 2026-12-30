@@ -18,7 +18,7 @@ function mixed(list){
   return copy;
 }
 
-export function outing({root,state,scene,close,walk,travel,install,save,ring,motion,investigate,listen},page,arg){
+export function outing({root,state,scene,close,walk,travel,install,save,ring,motion,investigate,listen,robot},page,arg){
   const w=world(state),has=id=>w.stamps?.includes(id),count=()=>w.stamps?.length||0;
   let actions=[],home,challenge,stamp,medal;
   function btn(html,fn,cls="",attrs=""){
@@ -145,7 +145,7 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     draw();
   }
   function islandMenu(){
-    frame(islands[scene].name,()=>`<p>Trois aventures gratuites à découvrir.</p><div class="ot-grid">${trips[scene].map(([n,art],i)=>btn(icon(art)+n+(has(scene+"-"+i)?" ✓":""),()=>game(i))).join("")}</div>${btn("Mon passeport · "+count()+"/19",album,"primary")}${invitations(scene,islandMenu)}`);
+    frame(islands[scene].name,()=>`<p>Des aventures gratuites à découvrir.</p><div class="ot-grid">${trips[scene].map(([n,art],i)=>btn(icon(art)+n+(has(scene+"-"+i)?" ✓":""),()=>game(i))).join("")}${scene==="sky"&&robot?btn(icon("robot")+"Programmer le robot",robot):""}</div>${btn("Mon passeport · "+count()+"/19",album,"primary")}${invitations(scene,islandMenu)}`);
   }
   function game(index){
     const [name,art,type]=trips[scene][index];
