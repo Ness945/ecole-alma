@@ -1,5 +1,13 @@
 # Vérification de la version initiale
 
+## Version 0.37
+
+481 tests unitaires et 44 parcours navigateur. Nouveaux : `trouvailles.test.js` (chaque image existe, chaque meuble a une fonction et une place, accessoires cumulés, couleurs, ancienne sauvegarde, deux appareils dont un en 0.36, tenue surprise, heure et jour) et `penderie-browser` (miroir, malle, marelle, essayage, couleur, achat, cumul, compagnon, mur, réouverture et boutique, en paysage et en portrait). La fluidité de l'accueil est celle de la 0.36 sur la même machine.
+
+`pause-browser` dépend de minuteries et échoue parfois sur une machine chargée, avec la 0.36 comme avec la 0.37. `care-browser` et `pal-browser` ont échoué une fois, quand trois navigateurs tournaient ensemble ; rejoués seuls, ils réussissent.
+
+Non vérifiés : vraie tablette (fluidité, mémoire), voix réelles, fichiers .bat sous Windows, vrai NAS.
+
 ## Version 0.36
 
 470 tests unitaires et 43 parcours navigateur. Nouveaux : `bourg.test.js` et `bourg-browser` (deux jours joués en entier, en paysage et en portrait). Le passage au lendemain est simulé par le test, qui avance la date de la page ; rien de tel n'existe dans le jeu. `revisions-browser` passe maintenant par la carte pour rejoindre les boutiques.

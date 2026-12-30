@@ -2,6 +2,7 @@
 # Couches séparées (peau, visage, cheveux, tenue, chapeau) : une nouvelle tenue garde la même marche.
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import trousseau
 P = 200; W, H = 1.04, 1.42       # pixels par unité ; cellule de 208 × 284 pixels, pieds à 1.22 du haut
 FOOT = 1.22
 STYLES = ["longs", "couettes", "carre", "chignon"]
@@ -38,7 +39,7 @@ def build():
         tube([on(s * .070, .322, .004), on(s * .108, .330, .004), on(s * .145, .306, .004)], .0065, mat("#6b4238", .8, 0), parent=head, **t("face"))
         q = on(s * .168, .145); ball((q[0], q[1] + .012, q[2]), (.042, .016, .028), mat("#f59a92", .9, 0, alpha=.75), rot=(0, 0, s * .68), parent=head, **t("face"))
     tube([on(-.056, .136, .002), on(-.030, .108, .004), on(0, .097, .005), on(.030, .108, .004), on(.056, .136, .002)], .0085, mat("#a8424a", .6, 0), parent=head, **t("face"))
-    hair(G, head); outfits(G, body); hats(head)
+    hair(G, head); outfits(G, body); hats(head); trousseau.dress(G, body, head)
     return G
 def hair(G, head):
     c = mat("#e9e6e2", .55, .10, 14)
@@ -163,7 +164,7 @@ def pose(G, f, d):
         for i in (0, 1): G["arm%d" % i].rotation_euler = (-1.05, 0, 0); G["fore%d" % i].rotation_euler = (-.35, 0, 0)
     for k in ("wing0", "wing1"): s = 1 if k == "wing1" else -1; G[k].rotation_euler = (0, 0, s * (-.42 + (.16 * math.sin(p * 2) if walk else 0)))
 def layer(name):
-    hold = {"skin": [], "face": ["skin"], "eyes": ["skin"], "blink": ["skin"], "tie": ["skin", "hair:" + name.split(":")[-1]], "outfit": ["skin"], "hair": ["skin", "outfit:salopette"], "hat": ["skin"]}[name.split(":")[0]]
+    hold = {"skin": [], "face": ["skin"], "eyes": ["skin"], "blink": ["skin"], "tie": ["skin", "hair:" + name.split(":")[-1]], "outfit": ["skin"], "hair": ["skin", "outfit:salopette"], "hat": ["skin"], "acc": ["skin"] + ([] if name.split(":")[-1] in ("lunettes", "coeurs", "etoilees") else ["outfit:salopette"])}[name.split(":")[0]]
     for o in bpy.data.objects:
         t = o.get("tag")
         if t is None: continue
@@ -172,10 +173,23 @@ def views(name, dirs, frames, out, G):
     layer(name)
     for d in dirs:
         for f in frames:
-            pose(G, f, d); shot(f"{out}/{name.replace(':', '-')}_{d}_{f}.png", -W / 2, -FOOT, W, H, P, 24)
+            p = f"{out}/{name.replace(':', '-')}_{d}_{f}.png"
+            if not os.path.exists(p): pose(G, f, d); shot(p, -W / 2, -FOOT, W, H, P, 16)
 if __name__ == "__main__":
     a = sys.argv[1:]; out = a[0]; os.makedirs(out, exist_ok=True); reset(); G = build()
-    if a[1] == "test":
+    if a[1] == "essayage":
+        # Planche d'essai des nouveautés : une par image, de face puis de dos.
+        T = trousseau; L = [("outfit", x) for x in T.OUTFITS] + [("hat", x) for x in T.HATS] + [("hair", x) for x in T.STYLES] + [("acc", x) for x in T.FRONT + T.BACK]
+        only = a[2].split(",") if len(a) > 2 else None
+        for k, x in L:
+            if only and x not in only: continue
+            w = dict(outfit="salopette", hat=None, hair="longs", acc=None); w[k] = x; tags = ["skin", "face", "eyes"] + [q + ":" + str(v) for q, v in w.items()] + ["tie:" + w["hair"]]
+            for o in bpy.data.objects:
+                t = o.get("tag")
+                if t: o.hide_render = t not in tags
+            for d, f in ((0, 0), (1, 2), (4, 0)):
+                pose(G, f, d); shot(f"{out}/{k}-{x}-{d}.png", -W / 2, -FOOT, W, H, P, 8)
+    elif a[1] == "test":
         # Planche d'essai : tout visible ensemble, sans couches.
         for n, (st, ou, ha, d, f) in enumerate([("couettes", "salopette", None, 0, 0), ("longs", "robe", "paille", 1, 2), ("carre", "cire", None, 2, 4), ("chignon", "fee", None, 4, 1), ("longs", "astronaute", "bonnet", 0, 3), ("carre", "robe", "fleurs", 7, 6), ("couettes", "fee", "couronne", 0, 0), ("couettes", "salopette", None, 5, 7)]):
             for o in bpy.data.objects:

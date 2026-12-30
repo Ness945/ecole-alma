@@ -3,11 +3,12 @@
 import { openRobot } from "./robot-ui.js";
 import { shops, trips, objectTrips, souvenirs } from "./outings.js";
 import { outing } from "./outings-ui.js";
-import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, SLOTS, fits, available, onTable } from "./world-data.js";
+import { catalog, itemOf, world, wallet, seeds, refund, owns, buy, wear, place, store, isPlaced, sow, water, thirsty, digUp, seedKinds, flowerOf, bouquetKinds, compose, putBouquet, looks, tint, tintable, surprise, SLOTS, fits, available, onTable } from "./world-data.js";
 import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plotAt, CELL, PAL_HOME } from "./world-map.js";
-import { createView, setRobotColor, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, SIN, COS, RIM } from "./world-view.js";
+import { createView, setRobotColor, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, wearThumb, canTint, SIN, COS, RIM } from "./world-view.js";
 import { village, friendName, growth } from "./village.js";
 import { dayKey } from "./core.js";
+import { roles, slotOf, TINTS } from "./trouvailles.js";
 import { createLife } from "./bourg-ui.js";
 const svg = (d, more = "") => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${more}</svg>`;
 const ICONS = {
@@ -19,7 +20,7 @@ import { actions as uses, living } from "./living.js";
 import { islands,countFound } from "./islands.js";
 import { startCare, palName, care as giveCare } from "./care.js";
 
-const TABS = { ...Object.fromEntries(Object.entries(islands).map(([k,v])=>[k,v.name])), tenue: "Mes tenues", chapeau: "Mes chapeaux", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin", pal: "" };
+const TABS = { ...Object.fromEntries(Object.entries(islands).map(([k,v])=>[k,v.name])), tenue: "Mes tenues", chapeau: "Mes chapeaux", accessoire: "Mes accessoires", parure: "", lumiere: "Lumières", tapis: "Tapis", jouet: "Jouets et surprises", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin", pal: "" };
 let life, stage, view, hud, ctx, mode = "walk", busy = false, pills = [], pillKey = "", asked = null, tray = null, decor = null, tasks = [], tick = 0, first = 0, bubbleTimer, audio, picked = [];
 const st = () => ctx.state(), $ = (s) => hud.querySelector(s), today = () => dayKey();
 
@@ -65,6 +66,7 @@ export function mountWorld(context, to) {
   }
   purse();
   view.start();
+  if (to !== "home") warm();
 }
 export const worldView = () => view;
 export async function paintPortraits(root, state) {
@@ -94,7 +96,27 @@ function build() {
   addEventListener("keyup", (e) => view.keys.delete(e.key));
   addEventListener("blur", () => view.keys.clear());
   document.addEventListener("visibilitychange", () => { if (!stage.hidden) document.hidden ? view.pause() : view.start(); });
-  for (const n of ["objets","poses","living","soins","soins-body","soins-detail","grand-jardin", "porte-1", "porte-2", "maison-creme"]) image(n);
+  for (const n of ["objets","trouvailles","vignettes","poses","living","soins","soins-body","soins-detail","grand-jardin", "porte-1", "porte-2", "maison-creme"]) image(n);
+}
+// Hors ligne, elle doit retrouver tout ce qu'elle possède : ses images se rangent dans le cache, une par une, sans presser.
+let warming = false;
+async function warm() {
+  if (warming || !navigator.serviceWorker?.controller || !window.caches) return;
+  warming = true;
+  const s = st(), pal = palOf(s).kind, names = catalog.filter((i) => slotOf(i) && owns(s, i.id)).flatMap((i) => (i.tab === "parure" ? [`par-${pal}-${i.id.slice(4)}`] : i.tab === "tenue" ? ["alma-outfit-" + i.id, "pose-outfit-" + i.id] : i.tab === "chapeau" ? ["alma-hat-" + i.id, "pose-hat-" + i.id] : ["alma-acc-" + i.id, "pose-acc-" + i.id]));
+  for (const [id] of looks.styles) names.push("alma-hair-" + id, ...(["tresses", "queue", "boucles", "macarons", "court"].includes(id) ? ["pose-hair-" + id] : []));
+  // Les premières tenues ont leurs poses dans poses.webp.
+  const old = /^pose-(outfit-(salopette|robe|cire|fee|astronaute)|hat-(paille|bonnet|fleurs|couronne))$/;
+  const calm = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  await calm(8000);
+  for (const n of names) {
+    if (!playing() || !navigator.onLine) break;
+    const url = `./assets/world/${n}.webp`;
+    if (old.test(n) || (await caches.match(url))) continue;
+    try { await fetch(url); } catch { break; }
+    await calm(500);
+  }
+  warming = false;
 }
 const playing = () => stage && !stage.hidden && stage.dataset.mode === "play";
 function closeAll() {
@@ -103,9 +125,9 @@ function closeAll() {
   if(view.activity)endUse();
   $(".w-card").classList.remove("archipelago","expand");
   mode = "walk"; busy = false; tray = decor = asked = null; tasks = []; picked = [];
-  Object.assign(view, { ghost: null, wear: null, wall: null, closer: false, spin: undefined, pad: 0, hole: null, ball: null, drop: null, wet: null });
+  Object.assign(view, { ghost: null, wear: null, wall: null, tints: null, closer: false, spin: undefined, pad: 0, hole: null, ball: null, drop: null, wet: null });
   if (view.carry === "ball" || view.carry === "arrosoir") view.carry = null;
-  view.pal.ball = false; view.pal.errand = null; view.stop(); view.me.pose = 0;
+  view.pal.ball = false; view.pal.errand = null; view.stop(); view.me.pose = 0; view.me.up = 0;
   showTray(""); $(".w-card").hidden = true; $(".w-bubble").hidden = true; $(".w-hand").hidden = true;
   stage.classList.remove("decorating");
 }
@@ -224,7 +246,7 @@ function tap(p) {
   for(const [id,o] of Object.entries(w.placed).sort((a,b)=>b[1].y-a[1].y)){
     const it=itemOf(id);
     if(o.r!==view.scene||it.flat)continue;
-    const heights={lit:1.75,tabouret:.55,table:.97,terrasse:.96,banc:1.1,fauteuil:1.12,desk:1.04,easel:1.75,feeder:1.99,cuisine:1.92,jump:.96,swing:2.16,piano:1.32,fish:.99,scope:1.74,etagere:1.52,plante:.96,pot:.82,panier_osier:.45,panier_nuage:.45,panier_royal:.45,pelote:.4,cerceau:1.25,tunnel:.95};
+    const heights={lit:1.75,tabouret:.55,table:.97,terrasse:.96,banc:1.1,fauteuil:1.12,desk:1.04,easel:1.75,feeder:1.99,cuisine:1.92,jump:.96,swing:2.16,piano:1.32,fish:.99,scope:1.74,etagere:1.52,plante:.96,pot:.82,panier_osier:.45,panier_nuage:.45,panier_royal:.45,pelote:.4,cerceau:1.25,tunnel:.95,pouf:.5,miroir:1.8,malle:1.1,tipi:2.1,boite_musique:.85,coucou:1.75,globe:1.05,peluche_dino:.8,peluche_lapin:.95,cheval:1.3,bulles:1.15,boule_neige:.6,popcorn:1.5,puits:1.9,epouvantail:1.7,nain:.95,buis:1.45,bain_oiseaux:1.15,brouette:.85,glaces:2.1,petit_train:.8,girouette:2,lampions:1.7,lampe_arc:.8,lune:1.35};
     if((uses[id]||toys.has(id)||it.light)&&near(o.x,o.y,it.w/2+.033,heights[id]??Math.max(it.w,it.light?.[0]??0)+.16,Math.max(.15,it.d*SIN/2)))return visitItem(id);
   }
   if (view.scene === "out") {
@@ -244,7 +266,7 @@ function tap(p) {
       if (near(o.x, o.y, it.w / 2 + 0.1, it.light ? it.light[0] + 0.25 : it.top + 0.2, 0.25)) return visitItem(id);
     }
   }
-  for(const [id,o] of Object.entries(w.placed))if(o.r===view.scene&&itemOf(id)?.flat&&uses[id]&&Math.hypot(p.x-o.x,p.y-o.y)<.79)return visitItem(id);
+  for(const [id,o] of Object.entries(w.placed))if(o.r===view.scene&&itemOf(id)?.flat&&(uses[id]||toys.has(id))&&Math.hypot(p.x-o.x,p.y-o.y)<.79)return visitItem(id);
   view.held = [p.x, p.y];
   view.go(p.x, p.y);
 }
@@ -332,10 +354,12 @@ for(const [id,key] of Object.entries(objectTrips)){
   const [place,n]=key.split("-");
   if(itemOf(id))toys.set(id,[trips[place][n][0],"etoile",.14]);
 }
+for(const [id,role] of Object.entries(roles))toys.set(id,[role.label,role.opens??"role",0]);
 toys.set("robot",["Programmer","etoile",.14]);
 for(const {id} of souvenirs)toys.set(id,["Mon passeport","etoile",.14]);
 function playToy(id,o){
   if(id==="robot")return openRobotCard();
+  if(roles[id])return playRole(id,o);
   if(itemOf(id)?.prize)return openOuting("album");
   if(objectTrips[id])return openOuting("game",Number(objectTrips[id].split("-")[1]));
   const [,kind,height]=toys.get(id);
@@ -345,6 +369,35 @@ function playToy(id,o){
   if(id==="rocket")say("3, 2, 1… Décollage !",1500);
 }
 
+
+const turns=new Map();
+// Les trouvailles : trouvailles.js dit ce qui se passe, ici on le montre. Rien ne touche aux pièces.
+function playRole(id,o){
+  const role=roles[id];
+  if(role.opens==="me")return openDecor("me");
+  if(role.opens==="surprise"){
+    surprise(st());save();tone([523,659,784,1046]);view.burst("etoile",view.me.x,view.me.y,.8,18);
+    return say("Surprise ! Voici ta nouvelle tenue.",3000);
+  }
+  const n=turns.get(id)??0,out=role.play(n,new Date());
+  turns.set(id,n+1);
+  tone(out.notes??[],out.gap??.09,.05);
+  if(out.fx)view.burst(out.fx,o.x,o.y,(o.h??0)+(itemOf(id).flat?.15:itemOf(id).w*.7),out.n??12);
+  if(out.height&&view.motion)view.toy={id,start:view.now,height:out.height};
+  if(out.hop&&view.motion)hop(id,o,out.hop);
+  if(out.say)say([out.say,out.next].filter(Boolean).join(" "),5600,!!out.aloud);
+}
+// Elle saute sur place, une fois par nombre. Marcher ailleurs arrête les sauts.
+function hop(id,o,times){
+  view.go(o.x,o.y+(id==="marelle"?1.05:.3),()=>{
+    view.face(4);const {y}=view.me;let stopped=false;
+    wait(150).then(()=>anim(times*300,q=>{
+      stopped||=view.me.walking||view.me.path.length>0||mode!=="walk"||busy;
+      view.me.up=stopped?0:Math.abs(Math.sin(q*times*Math.PI))*.26;
+      if(!stopped&&id==="marelle")view.me.y=y-q*2;
+    })).then(()=>{view.me.up=0;view.unstick()});
+  });
+}
 
 function itemActions(id) {
   const w=world(st()),o=w.placed[id],it=itemOf(id);
@@ -360,7 +413,7 @@ function itemActions(id) {
       if(child)results.push({...at,label:uses[child],h:1.68,run:()=>visitItem(child)});
     }
     const use={...at,label:uses[id],h:it.flat ? .7 :Math.max(1.13,Math.min(1.95,it.w+.28)),run:()=>startUse(id)};
-    if(id==="tower"||id==="fish")results.push(use,{...at,label:w.off[id]?"Allumer":"Éteindre",h:1,run:()=>{w.off[id]?delete w.off[id]:w.off[id]=true;save()}});
+    if(id==="tower"||id==="fish"||id==="tipi")results.push(use,{...at,label:w.off[id]?"Allumer":"Éteindre",h:1,run:()=>{w.off[id]?delete w.off[id]:w.off[id]=true;save()}});
     else results.push(use);
     return results;
   }
@@ -558,23 +611,34 @@ function openDecor(tab) {
 }
 const tile = (art, name, small, attrs, cls = "") => `<button class="w-tile ${cls}" ${attrs}><canvas width="150" height="150" data-art="${art}"></canvas><b>${name}</b>${small ? `<small>${small}</small>` : ""}</button>`;
 const status = (it) => (owns(st(), it.id) ? (isPlaced(st(), it.id) || worn(it.id) ? "✓" : "À toi") : `${coin} ${it.price}`);
-const worn = (id) => { const w = world(st()); return w.wear.outfit === id || w.wear.hat === id || w.wall === id; };
+const worn = (id) => { const w = world(st()); return w.wall === id || Object.values(w.wear).includes(id); };
+// Les rayons de la maison et du jardin : retrouver un objet parmi beaucoup.
+const shelfOf = (i) => (i.flat ? "tapis" : i.light ? "lumiere" : toys.has(i.id) ? "jouet" : i.tab);
+const SHORT = { tenue: "Tenues", chapeau: "Chapeaux", accessoire: "Accessoires", cheveux: "Cheveux", parure: "Compagnon", pal: "Compagnon", mur: "Murs", bouquet: "Bouquets", in: "Meubles", out: "Jardin", lumiere: "Lumières", tapis: "Tapis", jouet: "Surprises" };
 function drawDecor() {
-  const { tab, pick } = decor, room = view.scene, s = st(), list = (t) => catalog.filter((i) => (t === "pal" ? i.pal && i.tab === room : i.tab === t && !i.pal && (!i.prize||owns(s,i.id)))), sec = (t, html) => `<section><h3>${t === "pal" ? `Pour ${growth(village(s)) ? friendName(village(s)) : "mon œuf"}` : TABS[t]}</h3><div>${html}</div></section>`;
+  const { tab, pick } = decor, room = view.scene, s = st(), split = ["in", "out"].includes(room), friend = growth(village(s)) ? friendName(village(s)) : "mon œuf";
+  const list = (t) => catalog.filter((i) => (t === "pal" ? i.pal && i.tab === room : ["lumiere", "tapis", "jouet"].includes(t) ? i.tab === room && !i.pal && shelfOf(i) === t : i.tab === t && !i.pal && (!split || t !== room || shelfOf(i) === t)) && (!i.prize || owns(s, i.id)));
+  const shelves = [], sec = (t, html) => (html ? (shelves.push(t), `<section data-shelf="${t}"><h3>${t === "pal" || t === "parure" ? `Pour ${friend}` : TABS[t]}</h3><div>${html}</div></section>`) : "");
   const it = pick && itemOf(pick), row = document.querySelector(".w-tray .w-row"), at = row?.dataset.tab === tab ? row.scrollLeft : 0;
   const cards = (t) => list(t).map((i) => tile(`${t}:${i.id}`, i.name, status(i), `data-w="pick" data-id="${i.id}" aria-pressed="${pick === i.id}"`, owns(s, i.id) ? "mine" : "")).join("");
   const look = s.rpg.look ?? {};
   const body = tab === "me"
-    ? sec("tenue", cards("tenue")) + sec("chapeau", cards("chapeau")) + sec("cheveux", looks.styles.map(([id, name, n]) => tile(`cheveux:${id}`, name, "", `data-w="look" data-k="style" data-n="${n}" aria-pressed="${lookOf(s).style === id}"`, "mine")).join("") + `<div class="w-dots">${looks.hairs.map((c, n) => `<button data-w="look" data-k="hair" data-n="${n}" style="background:${c}" aria-label="Couleur de cheveux ${n + 1}" aria-pressed="${look.hair === n}"></button>`).join("")}</div><div class="w-dots skin">${looks.skins.map((c, n) => `<button data-w="look" data-k="skin" data-n="${n}" style="background:${c}" aria-label="Couleur de peau ${n + 1}" aria-pressed="${look.skin === n}"></button>`).join("")}</div>`)
+    ? sec("tenue", cards("tenue")) + sec("chapeau", cards("chapeau")) + sec("accessoire", cards("accessoire")) + sec("cheveux", looks.styles.map(([id, name, n]) => tile(`cheveux:${id}`, name, "", `data-w="look" data-k="style" data-n="${n}" aria-pressed="${lookOf(s).style === id}"`, "mine")).join("") + `<div class="w-dots">${looks.hairs.map((c, n) => `<button data-w="look" data-k="hair" data-n="${n}" style="background:${c}" aria-label="Couleur de cheveux ${n + 1}" aria-pressed="${look.hair === n}"></button>`).join("")}</div><div class="w-dots skin">${looks.skins.map((c, n) => `<button data-w="look" data-k="skin" data-n="${n}" style="background:${c}" aria-label="Couleur de peau ${n + 1}" aria-pressed="${look.skin === n}"></button>`).join("")}</div>`) + sec("parure", cards("parure"))
     : room === "in"
-      ? (Object.keys(world(s).bouquets).length ? sec("bouquet", Object.entries(world(s).bouquets).reverse().map(([id]) => tile("b:" + id, "Bouquet", isPlaced(s, id) ? "✓" : "À toi", `data-w="pick" data-id="${id}" aria-pressed="${pick === id}"`, "mine")).join("")) : "") + sec("in", cards("in")) + sec("pal", cards("pal")) + sec("mur", cards("mur"))
-      : sec(room,cards(room)) + (room === "out" ? sec("pal", cards("pal")) : "");
+      ? (Object.keys(world(s).bouquets).length ? sec("bouquet", Object.entries(world(s).bouquets).reverse().map(([id]) => tile("b:" + id, "Bouquet", isPlaced(s, id) ? "✓" : "À toi", `data-w="pick" data-id="${id}" aria-pressed="${pick === id}"`, "mine")).join("")) : "") + sec("in", cards("in")) + sec("lumiere", cards("lumiere")) + sec("tapis", cards("tapis")) + sec("jouet", cards("jouet")) + sec("pal", cards("pal")) + sec("mur", cards("mur"))
+      : sec(room, cards(room)) + (room === "out" ? sec("lumiere", cards("lumiere")) + sec("jouet", cards("jouet")) + sec("tapis", cards("tapis")) + sec("pal", cards("pal")) : "");
   const tabs = [["me", ICONS.me, "Moi"], room === "in" ? ["in", ICONS.house, "Ma maison"] : [room, ICONS.tree, islands[room]?.short ?? "Mon jardin"]];
-  showTray(`<div class="w-head w-split"><nav>${tabs.map(([id, icon, name]) => `<button data-w="tab" data-id="${id}" aria-pressed="${tab === id}">${icon}<span>${name}</span></button>`).join("")}</nav><button class="w-done" data-w="done">${ICONS.check} Fini</button></div><div class="w-row" data-tab="${tab}">${body}</div><div class="w-buy">${pick ? choices(it) : ""}</div>`);
+  // Rien en main : à la place du prix, les rayons, pour aller droit au bon.
+  const jump = shelves.length > 2 ? `<div class="w-shelves">${shelves.map((t) => `<button data-w="shelf" data-id="${t}">${SHORT[t]}</button>`).join("")}</div>` : "";
+  showTray(`<div class="w-head w-split"><nav>${tabs.map(([id, icon, name]) => `<button data-w="tab" data-id="${id}" aria-pressed="${tab === id}">${icon}<span>${name}</span></button>`).join("")}</nav><button class="w-done" data-w="done">${ICONS.check} Fini</button></div><div class="w-row" data-tab="${tab}">${body}</div><div class="w-buy">${pick ? choices(it) : jump}</div>`);
   const now = $(".w-row");
   now.scrollLeft = at;
   view.closer = tab === "me";
   view.spin = tab === "me" ? (view.spin ?? 0) : undefined;
+}
+function goShelf(t) {
+  const row = $(".w-row"), to = row?.querySelector(`[data-shelf="${t}"]`);
+  if (to) row.scrollTo({ left: to.offsetLeft - row.offsetLeft - 4, behavior: view.motion ? "smooth" : "auto" });
 }
 // Ce que le bouton propose : un prix, un solde après achat, et toujours une façon de renoncer.
 function surfaceControls(id) {
@@ -639,22 +703,36 @@ function purchaseButtons(it) {
   if (b) return `<strong>Bouquet</strong><button class="primary" data-w="put" ${g.ok?"":"disabled"}>Le poser ici</button>${isPlaced(s, id) ? '<button data-w="store">Le ranger</button>' : ""}${no}`;
   if (!owns(s, it.id)) {
     const left = wallet(s) - it.price;
-    return `<strong>${it.name}</strong><span class="w-price">${coin} ${it.price}</span>${left < 0 ? `<span class="w-short">Encore ${-left} pièce${left < -1 ? "s" : ""} à gagner dans tes missions.</span>` : `<span class="w-left">Il te restera ${left}.</span><button class="primary" data-w="buy" ${g && !g.ok ? "disabled" : ""}>${g ? (g.ok ? "Acheter et poser" : "Pas ici") : "Acheter"}</button>`}${no}`;
+    return `<strong>${it.name}</strong><span class="w-price">${coin} ${it.price}</span>${left < 0 ? `<span class="w-short">Encore ${-left} pièce${left < -1 ? "s" : ""} à gagner dans tes missions.</span>` : `<span class="w-left">Il te restera ${left}.</span>${dye(it)}<button class="primary" data-w="buy" ${g && !g.ok ? "disabled" : ""}>${g ? (g.ok ? "Acheter et poser" : "Pas ici") : "Acheter"}</button>`}${no}`;
   }
   if (g) return `<strong>${it.name}</strong><button class="primary" data-w="put" ${g.ok ? ">Poser ici" : "disabled>Pas ici"}</button>${isPlaced(s, it.id) ? '<button data-w="store">Ranger</button>' : ""}${no}`;
-  return `<strong>${it.name}</strong>${worn(it.id) && it.tab !== "chapeau" ? "" : `<button class="primary" data-w="put">${it.tab === "mur" ? "Choisir ce mur" : worn(it.id) ? "Enlever" : "Porter"}</button>`}${no}`;
+  return `<strong>${it.name}</strong>${dye(it)}${worn(it.id) && ["tenue", "mur"].includes(it.tab) ? "" : `<button class="primary" data-w="put">${it.tab === "mur" ? "Choisir ce mur" : worn(it.id) ? "Enlever" : it.tab === "parure" ? "Lui mettre" : "Porter"}</button>`}${no}`;
+}
+// Huit couleurs, gratuites : le même bouton les fait défiler, avant comme après l'achat.
+const dye = (it) => (tintable(it) && canTint() ? `<button class="w-dye" data-w="dye" aria-label="Changer la couleur"><i aria-hidden="true"></i><span>Couleur</span></button>` : "");
+function changeColor() {
+  const id = decor.pick, s = st(), now = (view.tints ?? world(s).tints ?? {})[id] ?? 0, n = (now + 1) % TINTS.length;
+  if (!tintable(itemOf(id))) return;
+  if (tint(s, id, n)) save();
+  view.tints = { ...(world(s).tints ?? {}), [id]: n };
+  tone([523 + n * 40]);
 }
 function pick(id) {
   const it = itemOf(id), w = world(st()), b = w.bouquets[id];
-  Object.assign(view, { ghost: null, wear: null, wall: null });
+  Object.assign(view, { ghost: null, wear: null, wall: null, tints: null });
   decor.pick = id;
   $(".w-bubble").hidden = true;
   tone([587]);
   if (b) {
     const on=w.placed[id]?.on??SLOTS.find(o=>available(w,id,o));
     view.ghost={id,bouquet:b.f,on,ok:!!on};
-  } else if (it.tab === "tenue") view.wear = { ...w.wear, outfit: id };
-  else if (it.tab === "chapeau") view.wear = { ...w.wear, hat: id };
+  } else if (slotOf(it)) {
+    view.wear = { ...w.wear, [slotOf(it)]: id };
+    // Il vient se montrer à côté d'elle.
+    if (it.tab === "parure") { view.spin = 0; const at = freeSpotNear(); if (at) view.palGo(...at); }
+    // Ce qui se porte dans le dos se choisit de trois quarts dos.
+    if (slotOf(it) === "dos") view.spin = 3; else if (it.tab !== "parure") view.spin = 0;
+  }
   else if (it.tab === "mur") { image((w.large?"grande-":"maison-") + it.art); view.wall = id; }
   else {
     if(w.placed[id]?.on){view.ghost={id};return chooseSurface(w.placed[id].on);}
@@ -663,6 +741,10 @@ function pick(id) {
   }
   drawDecor();
   if(uses[id])say(uses[id]+" · Touche l’objet une fois posé.",2900);
+}
+function freeSpotNear() {
+  const g = view.grid(), { x, y } = view.me, c = nearest(g, x + 0.62, y + 0.12, flood(g, x, y));
+  return c && [c[0] * CELL, c[1] * CELL];
 }
 const rest = (id) => Object.fromEntries(Object.entries(world(st()).placed).filter(([k, p]) => k !== id && p.r));
 const middle = () => (view.scene === "in" ? [view.me.x + (view.me.x < 5 ? 1.7 : -1.7), view.me.y - 0.4] : [view.me.x + 1, view.me.y + 0.8]);
@@ -717,10 +799,10 @@ function settleChoice() {
   if(g?.on&&!g.bouquet){if(!onTable(s,id,g.on))return;}
   else if (g?.bouquet) putBouquet(s, id, g.on), view.carry?.id === id && (view.carry = null);
   else if (g) { if (!g.ok) return; place(s, id, g.x, g.y); }
-  else wear(s, id);
+  else { if (view.tints) tint(s, id, view.tints[id] ?? 0); wear(s, id); }
   const [x, y, h] = g ? (g.on ? view.slot(g.on) : [g.x, g.y, 0.4]) : [view.me.x, view.me.y, 0.6];
   save();
-  Object.assign(view, { ghost: null, wear: null, wall: null });
+  Object.assign(view, { ghost: null, wear: null, wall: null, tints: null });
   view.unstick();
   view.burst("etoile", x, y, h, 12); tone([523, 659, 784]);
   decor.pick = null;
@@ -738,7 +820,7 @@ function purchase() {
   say(uses[it.id]||toys.has(it.id)?"Touche « Fini », puis ton objet pour jouer !":`${it.name} : c’est à toi !`);
 }
 function cancel() {
-  Object.assign(view, { ghost: null, wear: null, wall: null });
+  Object.assign(view, { ghost: null, wear: null, wall: null, tints: null });
   if (decor) { decor.pick = decor.plot = null; drawDecor(); }
 }
 function closeTray() { tray = null; picked = []; view.hole = null; showTray(""); }
@@ -751,8 +833,7 @@ function showTray(html, cls = "") {
   const s = st();
   for (const c of t.querySelectorAll("canvas[data-art]")) {
     const [kind, id] = c.dataset.art.split(":"), base = lookOf(s);
-    if (kind === "tenue") portrait(c, { ...base, hat: "", outfit: id }, true);
-    else if (kind === "chapeau") portrait(c, { ...base, hat: id });
+    if (slotOf(itemOf(id))) wearThumb(c, s, id);
     else if (kind === "cheveux") portrait(c, { ...base, hat: "", style: id });
     else if (kind === "mur") image("maison-" + itemOf(id).art).ready.then((ok) => ok && c.getContext("2d").drawImage(image("maison-" + itemOf(id).art).img, 520, 70, 240, 240, 0, 0, 150, 150));
     else if (kind === "b") thumb(c, (g, W, H) => drawBouquet(g, world(s).bouquets[id]?.f ?? [], W / 2, H * 0.95, 195));
@@ -911,6 +992,8 @@ function act(what, data = {}) {
   if (what === "tab") { cancel(); decor.tab = data.id; if (data.id === "me") view.spin = 0; return drawDecor(); }
   if (what === "pick") return pick(data.id);
   if (what === "look") { const s = st(); (s.rpg.look ??= {})[data.k] = Number(data.n); save(); tone([587]); return drawDecor(); }
+  if (what === "dye") return changeColor();
+  if (what === "shelf") return goShelf(data.id);
   if (what === "buy") return purchase();
   if (what === "put") return settleChoice();
   if (what === "cancel") return cancel();

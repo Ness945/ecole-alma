@@ -6,6 +6,9 @@ import { ATLAS as EXTRA } from "./extra-atlas.js";
 import { LIVING } from "./living-atlas.js";
 import { CARE } from "./care-atlas.js";
 import { BOURG } from "./bourg-atlas.js";
+import { FINDS } from "./trouvailles-atlas.js";
+import { slotOf, TINTS } from "./trouvailles.js";
+import { ALMA, PARURES } from "./vignettes-atlas.js";
 import { bedOf, cared } from "./care.js";
 import { dayKey } from "./core.js";
 import { resident,details,seatHeights } from "./living-view.js";
@@ -50,48 +53,63 @@ function tinted(name, color) {
   return c;
 }
 const light = (hex, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, "0")).join("");
-export function lookOf(state, wear = world(state).wear) {
-  const l = state.rpg.look ?? {};
-  return { skin: looks.skins[l.skin] ?? looks.skins[0], hair: looks.hairs[l.hair] ?? looks.hairs[0], style: styleOf(l.style), ...wear };
+export function lookOf(state, wear = world(state).wear, tints = world(state).tints) {
+  const l = state.rpg.look ?? {}, { ami, ...worn } = wear;
+  return { skin: looks.skins[l.skin] ?? looks.skins[0], hair: looks.hairs[l.hair] ?? looks.hairs[0], style: styleOf(l.style), ...worn, tints: tints ?? {} };
 }
-const dressed = new Map();
-const lookLayers = (k) => ["alma-skin", "alma-face", "alma-eyes", "alma-outfit-" + k.outfit, "alma-hair-" + k.style, ...(["couettes", "chignon"].includes(k.style) ? ["alma-tie-" + k.style] : []), ...(k.hat ? ["alma-hat-" + k.hat] : []), "alma-blink"];
+// Le navigateur sait-il tourner une couleur ? Sinon les vêtements gardent celle d'origine, et le bouton n'apparaît pas.
+export const canTint = (() => { let ok; return () => (ok ??= (() => { const g = paper(1, 1).getContext("2d"); return typeof g.filter === "string"; })()); })();
+const TIED = ["couettes", "chignon", "tresses", "queue"], BASE = ["skin", "face", "eyes", "blink"];
+// Ce qu'elle porte, du dessous vers le dessus : [couche, vêtement]. Vu de face, ce qui est dans le dos passe sous la tenue.
+export function clothesOf(k, front) {
+  const dos = k.dos ? [["acc-" + k.dos, k.dos]] : [], face = [k.face, k.cou].filter(Boolean).map((id) => ["acc-" + id, id]);
+  return [...(front ? dos : []), ["outfit-" + k.outfit, k.outfit], ...(front ? [] : dos), ...face, ["hair-" + k.style, null], ...(TIED.includes(k.style) ? [["tie-" + k.style, null]] : []), ...(k.hat ? [["hat-" + k.hat, k.hat]] : [])];
+}
+const turned = (g, k, id, draw) => { const n = id && k.tints?.[id]; if (n && canTint()) { g.filter = `hue-rotate(${TINTS[n]}deg)`; draw(); g.filter = "none"; } else draw(); };
+const lookLayers = (k) => [...BASE, ...clothesOf(k, true).map(([n]) => n)].map((n) => "alma-" + n);
 export const loadLook = (k) => Promise.all(lookLayers(k).map((n) => image(n).ready));
+const dressed = new Map();
 // La planche complète d'Alma habillée : assemblée une fois par tenue, puis simplement recopiée à chaque image.
 export function girlSheet(k) {
   const key = JSON.stringify(k);
   if (dressed.has(key)) return dressed.get(key);
-  const layers = lookLayers(k);
-  if (!layers.every((n) => pic(n))) return void loadLook(k);
+  if (!lookLayers(k).every((n) => pic(n))) return void loadLook(k);
   const open = paper(GIRL.w * 11, GIRL.h * 8), g = open.getContext("2d");
-  const put = (l) => g.drawImage(l, 0, 0);
   const skin = tinted("alma-skin", k.skin), hair = tinted("alma-hair-" + k.style, light(k.hair, 0.06));
-  put(skin);
-  put(pic("alma-face"));
+  g.drawImage(skin, 0, 0);
+  g.drawImage(pic("alma-face"), 0, 0);
   // Onzième colonne : le même repos, yeux fermés.
   g.drawImage(skin, 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
   g.drawImage(pic("alma-face"), 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
   g.drawImage(pic("alma-blink"), GIRL.w * 10, 0);
-  put(pic("alma-eyes"));
-  for (const l of [pic("alma-outfit-" + k.outfit), hair, ...layers.filter((n) => /-(tie|hat)-/.test(n)).map(pic)]) {
-    put(l);
-    g.drawImage(l, 0, 0, GIRL.w, open.height, GIRL.w * 10, 0, GIRL.w, open.height);
-  }
+  g.drawImage(pic("alma-eyes"), 0, 0);
+  // Une bande par groupe de directions : de face (7, 0, 1), puis de profil et de dos (2 à 6).
+  for (const [front, y, h] of [[true, 0, 2], [false, 2, 5], [true, 7, 1]])
+    for (const [n, id] of clothesOf(k, front)) {
+      const l = n.startsWith("hair-") ? hair : pic("alma-" + n), Y = y * GIRL.h, H = h * GIRL.h;
+      turned(g, k, id, () => { g.drawImage(l, 0, Y, l.width, H, 0, Y, l.width, H); g.drawImage(l, 0, Y, GIRL.w, H, GIRL.w * 10, Y, GIRL.w, H); });
+    }
   if (dressed.size > 3) dressed.delete(dressed.keys().next().value);
   dressed.set(key, open);
+  // Les vêtements sont maintenant dans la planche : on rend la mémoire de leurs grandes images.
+  for (const [n] of clothesOf(k, true)) images.delete("alma-" + n);
   return open;
 }
-// Portrait (tête) ou silhouette entière, pour l'en-tête et le tiroir : une seule vignette, sans monter toute la planche.
-export async function portrait(canvas, k, whole = false, dir = 0) {
-  await loadLook(k);
-  if (!lookLayers(k).every((n) => pic(n))) return;
+// Portrait (tête) ou silhouette entière, pour l'en-tête, le tiroir et les boutiques : des vignettes, jamais les grandes planches.
+export async function portrait(canvas, k, whole = false) {
+  await image("vignettes").ready;
+  const src = pic("vignettes");
+  if (!src) return;
+  // Toujours habillée, même si une tenue venait à manquer dans la planche.
+  if (!ALMA["outfit-" + k.outfit]) k = { ...k, outfit: "salopette" };
   const cell = paper(GIRL.w, GIRL.h), c = cell.getContext("2d");
-  for (const n of lookLayers(k)) {
-    if (n === "alma-blink") continue;
-    const one = paper(GIRL.w, GIRL.h), o = one.getContext("2d"), color = n === "alma-skin" ? k.skin : n.startsWith("alma-hair") ? light(k.hair, 0.06) : null, put = () => o.drawImage(pic(n), 0, dir * GIRL.h, GIRL.w, GIRL.h, 0, 0, GIRL.w, GIRL.h);
+  for (const [n, id] of [["skin"], ["face"], ["eyes"], ...clothesOf(k, true)]) {
+    const at = ALMA[n];
+    if (!at) continue;
+    const one = paper(GIRL.w, GIRL.h), o = one.getContext("2d"), color = n === "skin" ? k.skin : n.startsWith("hair") ? light(k.hair, 0.06) : null, put = () => o.drawImage(src, at[0], at[1], GIRL.w, GIRL.h, 0, 0, GIRL.w, GIRL.h);
     put();
     if (color) { o.globalCompositeOperation = "multiply"; o.fillStyle = color; o.fillRect(0, 0, GIRL.w, GIRL.h); o.globalCompositeOperation = "destination-in"; put(); }
-    c.drawImage(one, 0, 0);
+    turned(c, k, id, () => c.drawImage(one, 0, 0));
   }
   const g = canvas.getContext("2d"), [x, y, w, h] = whole ? [0, 0, GIRL.w, GIRL.h] : [14, 6, 180, 180], f = Math.min(canvas.width / w, canvas.height / h);
   g.clearRect(0, 0, canvas.width, canvas.height);
@@ -99,36 +117,60 @@ export async function portrait(canvas, k, whole = false, dir = 0) {
   g.drawImage(cell, x, y, w, h, (canvas.width - w * f) / 2, (canvas.height - h * f) / 2, w * f, h * f);
 }
 const palSheets = new Map();
-export const palOf = (state) => { const v = village(state); return { kind: growth(v) ? ["dragon", "licorne", "renard"][v.friend] : "oeuf", color: colors[v.color] }; };
-function palSheet({ kind, color }) {
-  const key = kind + color;
+export const palOf = (state, wear = state.world?.wear) => { const v = village(state); return { kind: growth(v) ? ["dragon", "licorne", "renard"][v.friend] : "oeuf", color: colors[v.color], deco: wear?.ami || "" }; };
+// Sa parure : une image par compagnon, huit directions puis ses quatre poses de face.
+export const decoName = ({ kind, deco }) => `par-${kind}-${deco.replace("pal_", "")}`;
+const keep = (key, c) => { if (palSheets.size > 9) palSheets.delete(palSheets.keys().next().value); palSheets.set(key, c); return c; };
+function palSheet(who) {
+  const { kind, color, deco } = who, key = kind + color + (deco ?? "");
   if (palSheets.has(key)) return palSheets.get(key);
   if (![`ami-${kind}-body`, `ami-${kind}-detail`].every((n) => pic(n))) return;
+  // Sa parure se charge encore : il reste visible sans elle.
+  const extra = deco && pic(decoName(who));
+  if (deco && !extra) return palSheet({ kind, color });
   const c = paper(PAL.w * 5, PAL.h * 8), g = c.getContext("2d");
   g.drawImage(tinted(`ami-${kind}-body`, light(color, 0.22)), 0, 0);
   g.drawImage(pic(`ami-${kind}-detail`), 0, 0);
-  palSheets.set(key, c);
-  return c;
+  if (extra) g.drawImage(extra, 0, 0);
+  return keep(key, c);
 }
 // Ses poses de face : il mange, il croque, il dort, il est content. Une ligne par compagnon.
-export function palPose(kind, color) {
-  const key = "pose" + kind + color;
+export function palPose(kind, color, deco = "") {
+  const key = "pose" + kind + color + deco;
   if (palSheets.has(key)) return palSheets.get(key);
   if (!pic("soins-body") || !pic("soins-detail")) return;
+  const extra = deco && pic(decoName({ kind, deco }));
+  if (deco && !extra) return palPose(kind, color);
   const c = paper(PAL.w * 4, PAL.h), y = -["oeuf", "dragon", "licorne", "renard"].indexOf(kind) * PAL.h, g = c.getContext("2d");
   g.drawImage(tinted("soins-body", light(color, 0.22)), 0, y);
   g.drawImage(pic("soins-detail"), 0, y);
-  palSheets.set(key, c);
-  return c;
+  if (extra) g.drawImage(extra, 0, PAL.h * 8, PAL.w * 4, PAL.h, 0, 0, PAL.w * 4, PAL.h);
+  return keep(key, c);
 }
-export async function palThumb(canvas, { kind, color }) {
-  await Promise.all([image("soins-body").ready, image("soins-detail").ready]);
-  const s = palPose(kind, color), g = canvas.getContext("2d");
-  if (s) g.drawImage(s, PAL.w * 3 + 34, 20, 156, 156, 0, 0, canvas.width, canvas.height);
+export async function palThumb(canvas, { kind, color, deco }) {
+  await Promise.all([image("soins-body").ready, image("soins-detail").ready, image("parures").ready]);
+  const s = palPose(kind, color), g = canvas.getContext("2d"), at = deco && PARURES[kind + "-" + deco.replace("pal_", "")];
+  if (!s) return;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(s, PAL.w * 3 + 34, 20, 156, 156, 0, 0, canvas.width, canvas.height);
+  if (at && pic("parures")) g.drawImage(pic("parures"), at[0] + 34, at[1] + 20, 156, 156, 0, 0, canvas.width, canvas.height);
+}
+// La vignette de ce qui se porte, sur elle ou sur son compagnon. Ce qui va dans le dos se montre seul, vu de derrière.
+export async function wearThumb(canvas, state, id) {
+  const it = itemOf(id), slot = slotOf(it), base = { ...lookOf(state), dos: "" };
+  if (slot === "ami") return palThumb(canvas, { ...palOf(state), deco: id });
+  if (slot === "outfit") return portrait(canvas, { ...base, hat: "", cou: "", [slot]: id }, true);
+  if (slot !== "dos") return portrait(canvas, { ...base, ...(slot === "hat" ? {} : { hat: "" }), [slot]: id });
+  await image("vignettes").ready;
+  const src = pic("vignettes"), at = ALMA["dos-" + id], g = canvas.getContext("2d"), f = canvas.height / GIRL.h;
+  if (!src || !at) return;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.imageSmoothingQuality = "high";
+  turned(g, base, id, () => g.drawImage(src, at[0], at[1], GIRL.w, GIRL.h, (canvas.width - GIRL.w * f) / 2, 0, GIRL.w * f, canvas.height));
 }
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic(BOURG[art]?"bourg":ROBOT[art]?"robot":PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const s = pic(FINDS[art]?"trouvailles":BOURG[art]?"bourg":ROBOT[art]?"robot":PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = FINDS[art]??BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
   const k = scale / PPU / (a[6] ?? 1);
   if (alpha < 1) g.globalAlpha *= alpha;
@@ -149,14 +191,14 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await Promise.all([image("robot").ready,image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready,image("bourg").ready]);
+  await Promise.all([image("robot").ready,image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready,image("bourg").ready,image("trouvailles").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const a = FINDS[art]??BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
   drawItem(g, art, px, py, k * PPU * (a[6] ?? 1));
@@ -341,7 +383,10 @@ export function createView(getState) {
   function oval(x, y, rx, color, h = 0) { g.fillStyle = color; g.beginPath(); g.ellipse(X(x), Y(y, h), rx * S(), rx * S() * SIN, 0, 0, 7); g.fill(); }
   function drawGirl() {
     if (me.hidden) return;
-    const k = lookOf(st(), view.wear ?? undefined), sheet = girlSheet(k) ?? view.lastSheet;
+    const k = lookOf(st(), view.wear ?? undefined, view.tints ?? undefined);
+    let sheet = girlSheet(k) ?? view.lastSheet;
+    // Vêtement introuvable hors ligne : au bout de quatre secondes, elle apparaît dans sa salopette.
+    if (!sheet && last - (view.waiting ??= last) > 4000) sheet = girlSheet({ ...k, outfit: "salopette", hat: "", face: "", cou: "", dos: "", tints: {} });
     if (!sheet) return;
     view.lastSheet = sheet;
     const f = me.pose > 0 || me.arm ? 9 : me.walking ? 1 + (Math.floor((me.gone / STRIDE) * 8) % 8) : blink < 0.13 ? 10 : 0, q = S() / GIRL.p, breath = me.walking || !view.motion ? 0 : Math.sin(last / 620) * 0.006;
@@ -355,7 +400,7 @@ export function createView(getState) {
     };
     const behind = [3, 4, 5].includes(d);
     if (behind) carry();
-    g.drawImage(sheet, f * GIRL.w, d * GIRL.h, GIRL.w, GIRL.h, X(me.x) - GIRL.x * q, Y(me.y) - (GIRL.y / GIRL.h) * h, GIRL.w * q, h);
+    g.drawImage(sheet, f * GIRL.w, d * GIRL.h, GIRL.w, GIRL.h, X(me.x) - GIRL.x * q, Y(me.y, me.up || 0) - (GIRL.y / GIRL.h) * h, GIRL.w * q, h);
     if (!behind) carry();
   }
   function drawResident(){
@@ -365,10 +410,10 @@ export function createView(getState) {
       const sheet=girlSheet(k)??view.lastSheet,q=S()/GIRL.p;
       if(sheet)g.drawImage(sheet,f*GIRL.w,0,GIRL.w,GIRL.h,X(x)-GIRL.x*q,Y(y,h)-GIRL.y*q,GIRL.w*q,GIRL.h*q);
     };
-    resident({g,s:S(),X,Y,v:view,k,src,item:drawItem,drawStanding,blink});
+    resident({g,s:S(),X,Y,v:view,k,src,item:drawItem,drawStanding,blink,clothes:(front)=>clothesOf(k,front),strip:(n)=>pic("pose-"+n),turned});
   }
   function drawPal() {
-    const who = palOf(st()), sheet = palSheet(who), asleep = pal.inBed != null && pal.resting, poses = asleep || pal.pose != null ? palPose(who.kind, who.color) : null;
+    const who = palOf(st(), view.wear ?? undefined), sheet = palSheet(who), asleep = pal.inBed != null && pal.resting, poses = asleep || pal.pose != null ? palPose(who.kind, who.color, who.deco) : null;
     if (!sheet || pal.hidden) return;
     const p = pal.hop % 1, f = pal.frame ?? (p < 0.04 ? 0 : 1 + Math.min(3, Math.floor(p * 4))), q = S() / PAL.p, up = Math.sin(p * Math.PI) * 0.13, h = up + (pal.h || (asleep ? 0.08 : 0)), pose = asleep ? 2 : pal.pose;
     if (pal.inBed == null && !view.activity?.tub) oval(pal.x + 0.04, pal.y, 0.2, "#26313a50");

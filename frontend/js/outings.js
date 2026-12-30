@@ -1,12 +1,12 @@
 // Les rayons référencent le catalogue commun. Les commandes sont des jeux gratuits.
 export const shops = [
-  ["La penderie","robe","robe cire fee astronaute bonnet fleurs couronne paille","robe bonnet cire","Habille les mannequins"],
-  ["Animalerie","panier_osier","panier_osier panier_nuage panier_royal pelote cerceau tunnel fish feeder","pelote panier_osier cerceau","Prépare les paniers"],
-  ["Jardinerie","arche","plante cactus arche fontaine champignons lanterne pot palm oak fir","soleil pivoine lilas","Compose le bouquet"],
+  ["La penderie","robe","robe cire fee astronaute pyjama arcenciel patissiere detective manteau pirate kimono abeille dino princesse magicienne heroine chevaliere licorne bonnet fleurs couronne paille noeud beret casquette chat lapin antennes toque loupe tricorne capuche casque magie corne diademe lunettes coeurs etoilees echarpe collier medaille sac cape guitare papillon","robe bonnet cire","Habille les mannequins"],
+  ["Animalerie","panier_osier","panier_osier panier_nuage panier_royal pelote cerceau tunnel fish feeder pal_noeud pal_bandana pal_grelot pal_fleurs pal_fete pal_lunettes pal_tricot pal_couronne","pelote panier_osier cerceau","Prépare les paniers"],
+  ["Jardinerie","arche","plante cactus arche fontaine champignons lanterne pot nain epouvantail brouette buis girouette bain_oiseaux lampions puits palm oak fir","soleil pivoine lilas","Compose le bouquet"],
   ["Boulangerie","pain","cake cuisine table terrasse","pain muffin miel","Rends la monnaie"],
-  ["Jouets","panda","panda maisonnette swing jump radio piano scope","panda maisonnette radio","Range les jouets"],
-  ["Mobilier","fauteuil","fauteuil etagere desk easel veilleuse lampadaire tapis_etoile lit banc","tabouret fauteuil veilleuse","Calcule la commande"],
-  ["Le goûter","muffin","cuisine cake terrasse table tapis","pomme muffin berry","Sers le goûter"]
+  ["Jouets","panda","panda maisonnette swing jump radio piano scope peluche_lapin peluche_dino boule_neige bulles boite_musique cheval marelle petit_train malle","panda maisonnette radio","Range les jouets"],
+  ["Mobilier","fauteuil","fauteuil etagere desk easel veilleuse lampadaire tapis_etoile lit banc pouf miroir tipi lampe_arc lune globe coucou tapis_coeur tapis_arc tapis_mer","tabouret fauteuil veilleuse","Calcule la commande"],
+  ["Le goûter","muffin","cuisine cake terrasse table tapis popcorn glaces","pomme muffin berry","Sers le goûter"]
 ].map(([name,art,shelf,goods,task],index)=>({name,art,shelf:shelf.split(" "),goods:goods.split(" "),task,index,x:2.65+3.45*index}));
 export const produce = ["orangeFish","blueFish","pinkFish","pomme","verte","pain","muffin","miel","soleil","pivoine","lilas"];
 export const trips = {

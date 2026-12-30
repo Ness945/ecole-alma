@@ -16,6 +16,7 @@ Une maison, un jardin, une seule scène où l'on marche. C'est le seul endroit o
 - **Jouer** : la liste de ce qui s'utilise là où elle est. S'asseoir, dormir et choisir un rêve, piano et radio, aquarium, dessin sur chevalet, cuisine, étoiles à relier, paires, histoires à deux fins, balançoire, trampoline, mangeoire. Aucune ne rapporte ni ne coûte de pièces.
 - **Poser sur un meuble** : table ronde, bureau, table de jardin. Un objet par plateau ; il suit le meuble, et retourne dans la collection si on range le meuble.
 - **Agrandir** : gratuit, une fois, cinq unités de plus à droite.
+- **Penderie et trouvailles** (0.37) : tenues, accessoires cumulables, couleurs, parures du compagnon, objets à fonction. Voir [PENDERIE.md](PENDERIE.md).
 - Les consignes de promenade sont muettes ; « ? » les lit à voix haute.
 - Lavande, rose et fleur-étoile s'ouvrent à la 3e, à la 6e et à la 10e mission.
 
@@ -42,6 +43,7 @@ Les anciennes adresses internes (`kingdom`, `castle`, `room`, `garden`, `avatar`
 | `world-atlas.js` | découpes des objets, écrit par `pack.py` |
 | `islands.js` | îles, trésors et leurs objets |
 | `living.js`, `living-view.js` | activités des meubles, poses assises et couchées |
+| `trouvailles.js` | penderie, parures, objets : noms, prix, fonctions |
 | `care.js` | soins et jeux du compagnon |
 | `extra-atlas.js`, `living-atlas.js`, `care-atlas.js` | découpes des îles, des meubles et des soins, écrites par `pack-extra.py`, `living.py` et `care.py` |
 | `legacy-shop.js` | prix de l'ancien décor |

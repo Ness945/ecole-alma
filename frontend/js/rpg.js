@@ -1,7 +1,7 @@
 // Ce qui reste de l'ancien personnage dans la sauvegarde : les pièces, l'apparence, et la liste de ce qu'Alma possédait.
 // Les cases vides gardent la partie lisible par un appareil encore sur la version 0.32.
 import { OLD_SHOP } from "./legacy-shop.js";
-import { looks } from "./world-data.js";
+import { looks, STYLE_COUNT } from "./world-data.js";
 export function defaultRpg(coins = 0) {
   return {
     coins,
@@ -21,7 +21,7 @@ export function cleanRpg(r) {
   const only = (g, def) => Object.fromEntries(Object.entries({ ...def, ...group(g) }).map(([k, v]) => [k, owned.includes(v) ? v : null]));
   const out = { ...r, ...base, owned, equipped: only(r.equipped, base.equipped), castle: only(r.castle, base.castle), room: only(r.room, {}) };
   const l = group(r.look);
-  out.look = { ...l, skin: known(l.skin, looks.skins.length), hair: known(l.hair, looks.hairs.length), style: known(l.style, 10) };
+  out.look = { ...l, skin: known(l.skin, looks.skins.length), hair: known(l.hair, looks.hairs.length), style: known(l.style, STYLE_COUNT) };
   if (out.wish !== undefined && !Object.hasOwn(OLD_SHOP, out.wish)) delete out.wish;
   return out;
 }

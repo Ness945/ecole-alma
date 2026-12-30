@@ -1,11 +1,12 @@
 // L'écran de pause : posé au-dessus de l'application, qui reste exactement où elle était.
 import { endRest, ideaOf, leftWords, over, pauseOn, progress, readClock, resting, restView, settingOf, startRest, tick, writeClock } from "./pause.js";
-import { drawItem, image, palOf, palPose } from "./world-view.js";
+import { decoName, drawItem, image, palOf, palPose } from "./world-view.js";
 
 // Le compagnon dort dans un panier pendant la pause, puis se réveille.
 async function paint(canvas, state, awake) {
-  await Promise.all(["soins", "soins-body", "soins-detail"].map((n) => image(n).ready));
-  const { kind, color } = palOf(state), sheet = palPose(kind, color), g = canvas.getContext("2d");
+  const { kind, color, deco } = palOf(state);
+  await Promise.all(["soins", "soins-body", "soins-detail", ...(deco ? [decoName({ kind, deco })] : [])].map((n) => image(n).ready));
+  const sheet = palPose(kind, color, deco), g = canvas.getContext("2d");
   if (!sheet) return;
   const x = 260, y = 270, s = 330, q = s / 200;
   drawItem(g, "panier_osier", x, y, s);

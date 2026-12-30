@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}village-vivant-v1`;
+const CACHE = `${CACHE_PREFIX}grande-penderie-v1`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -84,6 +84,20 @@ const FILES = [
   "/js/extra-atlas.js",
   "/assets/world/collection.webp",
   "/assets/world/grand-jardin.webp",
+  "/js/trouvailles.js",
+  "/js/trouvailles-atlas.js",
+  "/js/vignettes-atlas.js",
+  "/assets/world/trouvailles.webp",
+  "/assets/world/vignettes.webp",
+  "/assets/world/parures.webp",
+  "/assets/world/maison-nuages.webp",
+  "/assets/world/grande-nuages.webp",
+  "/assets/world/maison-jungle.webp",
+  "/assets/world/grande-jungle.webp",
+  "/assets/world/maison-ocean.webp",
+  "/assets/world/grande-ocean.webp",
+  "/assets/world/maison-arcs.webp",
+  "/assets/world/grande-arcs.webp",
   "/assets/world/grande-creme.webp",
   "/assets/world/grande-etoiles.webp",
   "/assets/world/grande-fleurs.webp",

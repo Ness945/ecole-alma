@@ -1,24 +1,35 @@
 // Les poses sont rendues par rest.py avec le même squelette et les mêmes habits que la marche.
 const layers=["skin","face","eyes","blink","salopette","robe","cire","fee","astronaute","longs","couettes","carre","chignon","tie-chignon","tie-couettes","paille","fleurs","couronne","bonnet"];
 const cache=new Map();
-function frame(src,k,row,closed){
+// clothes : ce qu'elle porte (world-view.js) ; strip(nom) : la bande des quatre poses d'un vêtement récent, une image par vêtement.
+function frame(src,k,row,closed,{clothes,strip,turned}){
   const key=JSON.stringify([k,row,closed]);
   if(cache.has(key))return cache.get(key);
   const c=document.createElement('canvas'),tmp=document.createElement('canvas');
   c.width=tmp.width=230;c.height=tmp.height=307;
   const g=c.getContext('2d'),t=tmp.getContext('2d');
-  for(const name of ["skin","face",closed?"blink":"eyes",k.outfit,k.style,"tie-"+k.style,k.hat]){
-    const i=layers.indexOf(name);if(i<0)continue;
-    const draw=ctx=>ctx.drawImage(src,i*230,row*307,230,307,0,0,230,307);
-    const color=name==="skin"?k.skin:name===k.style?k.hair:null;
+  let ready=true;
+  // Allongée, elle pose son chapeau et ses accessoires.
+  const worn=clothes(row<2).filter(([n])=>row!==1||!/^(hat|acc)-/.test(n));
+  for(const [n,id] of [["skin"],["face"],[closed?"blink":"eyes"],...worn]){
+    let i=layers.indexOf(n.replace(/^(outfit|hair|hat)-/,"")),img=i<0?strip(n):src;
+    if(!img){
+      // L'image arrive : en attendant, la salopette ou les cheveux longs ; le reste patiente.
+      ready=false;
+      if(!/^(outfit|hair)-/.test(n))continue;
+      i=layers.indexOf(n.startsWith("outfit")?"salopette":"longs");img=src;
+    }
+    const draw=ctx=>ctx.drawImage(img,i<0?0:i*230,row*307,230,307,0,0,230,307);
+    const color=n==="skin"?k.skin:n.startsWith("hair-")?k.hair:null;
     if(color){
       t.clearRect(0,0,230,307);draw(t);t.globalCompositeOperation="multiply";t.fillStyle=color;t.fillRect(0,0,230,307);
       t.globalCompositeOperation="destination-in";draw(t);t.globalCompositeOperation="source-over";g.drawImage(tmp,0,0);
-    }else draw(g);
+    }else turned(g,k,id,()=>draw(g));
   }
+  if(!ready)return c;
   if(cache.size>24)cache.clear();cache.set(key,c);return c;
 }
-export const seatHeights={banc:.39,fauteuil:.44,tabouret:.406,swing:.46,piano:.39,lit:0,jump:.38};
+export const seatHeights={banc:.39,fauteuil:.44,tabouret:.406,pouf:.40,swing:.46,piano:.39,lit:0,jump:.38};
 export const paints=["#fff6de","#473443","#ef6d62","#f88cb0","#f8b334","#fbe763","#60b789","#217a69","#6dbbea","#4372ac","#9673d6","#b46d47"];
 export const emptyArt="0".repeat(144);
 export function canvasArt(g,art,x,y,w,h){
@@ -35,7 +46,7 @@ function rope(g,x,y,h,s,item){
   }
   item(g,"seat",x,h,s);g.restore();
 }
-export function resident({g,s,X,Y,v,k,src,item,drawStanding,blink}){
+export function resident({g,s,X,Y,v,k,src,item,drawStanding,blink,...dress}){
   const a=v.activity, {id,x,y}=a, t=(v.now-a.start)/1000, moving=v.motion;
   let row=0,h=seatHeights[id],dy=.13, dx=0;
   if(id==="lit"){row=1;dy=0;}
@@ -54,7 +65,7 @@ export function resident({g,s,X,Y,v,k,src,item,drawStanding,blink}){
     drawStanding(x,y,h+rise*.96,q<1?9:0);return;
   }
   const asleep=row===1;
-  const pose=frame(src,k,row,asleep||blink<.13);
+  const pose=frame(src,k,row,asleep||blink<.13,dress);
   if(!asleep){
     g.fillStyle="#44273535";g.beginPath();g.ellipse(X(x),Y(y+dy,h),s*.21,s*.085,0,0,7);g.fill();
   }

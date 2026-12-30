@@ -2,11 +2,11 @@ import { paints,emptyArt,canvasArt } from "./living-view.js";
 import { itemOf,world } from "./world-data.js";
 
 export const actions={
-  banc:"S’asseoir",fauteuil:"S’asseoir",tabouret:"S’asseoir",lit:"Dormir",piano:"Jouer du piano",
+  banc:"S’asseoir",fauteuil:"S’asseoir",tabouret:"S’asseoir",pouf:"S’asseoir",lit:"Dormir",piano:"Jouer du piano",
   fish:"Nourrir les poissons",easel:"Peindre",desk:"Dessiner",cuisine:"Cuisiner",scope:"Observer les étoiles",
   swing:"Se balancer",jump:"Sauter",feeder:"Inviter les oiseaux",etagere:"Lire",radio:"Écouter ma musique",
   table:"Jouer aux paires",terrasse:"Jouer aux paires",maisonnette:"Inventer une histoire",
-  tent:"Camper",igloo:"Lire sous la neige",plante:"Arroser",pot:"Arroser",cactus:"Arroser",fontaine:"Faire un vœu",
+  tent:"Camper",tipi:"Camper",igloo:"Lire sous la neige",plante:"Arroser",pot:"Arroser",cactus:"Arroser",fontaine:"Faire un vœu",
   tapis_etoile:"Relier les étoiles",tapis:"Jouer aux paires",panier_osier:"Au dodo",panier_nuage:"Au dodo",panier_royal:"Au dodo",pelote:"Jouer à la pelote",cerceau:"Sauter dans le cerceau",tunnel:"Passer dans le tunnel",
   chest:"Retrouver les paires",tower:"Observer les étoiles"
 };
@@ -40,7 +40,7 @@ export function living({id,x,y,base,view,state,root,save,tone,finish,paintThumb}
   function later(fn,ms){const timer=setTimeout(()=>{timers.delete(timer);if(view.activity===a)fn()},ms);timers.add(timer)}
   function clear(){for(const timer of timers)clearTimeout(timer);timers.clear()}
   function spark(kind="etoile",height=1){view.burst(kind,x,y,base+height,12)}
-  const chair=["banc","fauteuil","tabouret"].includes(id);
+  const chair=["banc","fauteuil","tabouret","pouf"].includes(id);
   const exit=chair?"Me lever":id==="lit"?"Me réveiller":id==="swing"||id==="jump"?"Descendre":"Fini";
   let handlers={},playing=false,recording=false,track=[],lastTime=0;
   a.close=()=>{clear();abort.abort();if(recording&&track.length)keep();root.classList.remove("wide-game")};
@@ -75,7 +75,7 @@ export function living({id,x,y,base,view,state,root,save,tone,finish,paintThumb}
   }
   function seat(){
     a.book=false;
-    panel(id==="banc"?"Sur le banc":id==="fauteuil"?"Bien installée":"Sur mon tabouret",
+    panel(id==="banc"?"Sur le banc":id==="fauteuil"?"Bien installée":id==="pouf"?"Sur mon pouf":"Sur mon tabouret",
       btn("read","Lire une histoire")+(id==="banc"?btn("friend",a.friend?"Le laisser jouer":"Inviter mon compagnon"):btn("play","Jouer aux paires")),
       {read:()=>story(),friend:()=>{a.friend=!a.friend;spark("coeur");seat()},play:()=>pairs()});
   }
@@ -209,7 +209,7 @@ export function living({id,x,y,base,view,state,root,save,tone,finish,paintThumb}
     if(jump||swing)go();
   }
   if(chair)seat();
-  else if(id==="lit"||id==="tent"){
+  else if(id==="lit"||id==="tent"||id==="tipi"){
     a.night=true;panel("Bonne nuit, Alma !",btn("dream","Choisir un rêve"),{dream:()=>story(1)})
   }else if(id==="piano"||id==="radio")instrument();
   else if(id==="fish")aquarium();

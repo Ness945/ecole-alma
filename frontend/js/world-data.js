@@ -3,6 +3,7 @@ import { letters } from "./field-lessons.js";
 import { validStamps, souvenirs, earned } from "./outings.js";
 import { extras, islands, validFinds } from "./islands.js";
 import { oldCoins, oldSeeds } from "./legacy-shop.js";
+import { novelties, slotOf, TINTS } from "./trouvailles.js";
 // w, d : place occupée au sol (en unités du monde) ; flat : on marche dessus ; light : éclaire ; top : on peut y poser un bouquet.
 const I = (id, tab, name, price, more = {}) => ({ id, tab, name, price, art: id, ...more });
 export const catalog = [
@@ -26,6 +27,8 @@ export const catalog = [
   I("panier_osier","in","Panier en osier",10,{w:1,d:.78,pal:"bed"}), I("panier_nuage","in","Panier nuage",18,{w:1.05,d:.8,pal:"bed"}), I("panier_royal","in","Panier royal",26,{w:1,d:.78,pal:"bed"}),
   I("pelote","in","Pelote de laine",6,{w:.5,d:.36,pal:"toy"}), I("cerceau","out","Cerceau",12,{w:1.1,d:.44,pal:"toy"}), I("tunnel","out","Tunnel",20,{w:1.72,d:1.1,pal:"toy"}),
   ...extras,
+  // La grande penderie et les trouvailles : trouvailles.js.
+  ...novelties,
   // Offert sur l'Île des songes : on le programme (robot.js).
   I("robot","sky","Petit robot",0,{w:.6,d:.5}),
   ...souvenirs.map(({id,name})=>I(id,"in",name,0,{w:.56,d:.48,prize:true})),
@@ -46,15 +49,16 @@ export const PLOTS = 8, BOUQUETS = 4, FIRST_SEEDS = 4;
 // Les graines rares s'ouvrent avec les missions : apprendre fait pousser de nouvelles fleurs.
 export const seedKinds = (state) => flowers.filter((f) => f.after !== null && state.completed.length >= f.after);
 export const newSeed = (state) => flowers.find((f) => f.after && f.after === state.completed.length) ?? null;
-export const looks = { skins: ["#f4c7a3", "#dca578", "#b97a51", "#875039"], hairs: ["#59382e", "#a56539", "#e4bc68", "#302c39", "#c4562d", "#efe1b8", "#8a6a4a", "#7a2f2a", "#e58fb0", "#a68fd6", "#5f93d0", "#6bbf9d"], styles: [["longs", "Longs", 0], ["couettes", "Couettes", 5], ["carre", "Au carré", 4], ["chignon", "Chignon", 3]] };
-// Dix anciennes coiffures, quatre dessins : la plus proche.
-export const styleOf = (n = 0) => ["longs", "couettes", "couettes", "chignon", "carre", "couettes", "chignon", "carre", "carre", "longs"][n] ?? "longs";
+export const looks = { skins: ["#f4c7a3", "#dca578", "#b97a51", "#875039"], hairs: ["#59382e", "#a56539", "#e4bc68", "#302c39", "#c4562d", "#efe1b8", "#8a6a4a", "#7a2f2a", "#e58fb0", "#a68fd6", "#5f93d0", "#6bbf9d"], styles: [["longs", "Longs", 0], ["couettes", "Couettes", 5], ["carre", "Au carré", 4], ["chignon", "Chignon", 3], ["tresses", "Tresses", 10], ["queue", "Queue de cheval", 11], ["boucles", "Boucles", 12], ["macarons", "Macarons", 13], ["court", "Courts", 14]] };
+export const STYLE_COUNT = 15;
+// Dix anciennes coiffures, quatre dessins : la plus proche. Les suivantes ont chacune le leur.
+export const styleOf = (n = 0) => ["longs", "couettes", "couettes", "chignon", "carre", "couettes", "chignon", "carre", "carre", "longs", "tresses", "queue", "boucles", "macarons", "court"][n] ?? "longs";
 
 /* État */
 const num = (x, lo, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 100) / 100)) : null);
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 export const SLOTS = ["table","desk","rebord"];
-const supports = {table:["cake","radio","veilleuse","panda","plante"],desk:["cake","radio","veilleuse","panda","plante","fish"],terrasse:["pot","cactus","duck","bee","pumpkin","champignons"]};
+const supports = {table:["cake","radio","veilleuse","panda","plante","boule_neige","boite_musique","globe","peluche_lapin","peluche_dino"],desk:["cake","radio","veilleuse","panda","plante","fish","boule_neige","boite_musique","globe","peluche_lapin","peluche_dino"],terrasse:["pot","cactus","duck","bee","pumpkin","champignons"]};
 export function fits(id,on){return (itemOf(id)?.prize&&["table","desk"].includes(on))||Object.hasOwn(supports,on)&&supports[on].includes(id)}
 export function available(w,id,on){
   return (w.bouquets[id]?SLOTS.includes(on):fits(id,on)) && (on==="rebord"||!!w.placed[on]?.r) &&
@@ -65,8 +69,10 @@ export function onTable(state,id,on){
   if(!owns(state,id)||!available(w,id,on))return false;
   w.placed[id]={on};return true;
 }
+// Ce qui se porte en plus de la tenue : une seule chose par place. « ami » habille le compagnon.
+export const EXTRAS = ["hat", "face", "cou", "dos", "ami"];
 export function newWorld() {
-  return { found: [], owned: [], wear: { outfit: "salopette", hat: "" }, wall: "creme", placed: Object.fromEntries(Object.entries(START).map(([id, [r, x, y]]) => [id, { r, x, y }])), plants: {}, bouquets: {}, sown: 0, off: {} };
+  return { found: [], owned: [], wear: { outfit: "salopette", ...Object.fromEntries(EXTRAS.map((k) => [k, ""])) }, wall: "creme", placed: Object.fromEntries(Object.entries(START).map(([id, [r, x, y]]) => [id, { r, x, y }])), plants: {}, bouquets: {}, sown: 0, off: {}, tints: {} };
 }
 // Une donnée abîmée est retirée, jamais bloquante : le décor ne doit pas empêcher d'ouvrir les leçons.
 export function cleanWorld(raw, gifts = []) {
@@ -80,7 +86,11 @@ export function cleanWorld(raw, gifts = []) {
   if(raw.stamps?.length)w.stamps=validStamps(raw.stamps);
   w.found = validFinds.filter(k=>Array.isArray(raw.found) && raw.found.includes(k));
   const has = (id) => free.has(id) || earned(w,id) || w.owned.includes(id) || gifts.includes(id), mine = (id, tab) => itemOf(id)?.tab === tab && has(id);
-  w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette", hat: mine(raw.wear?.hat, "chapeau") ? raw.wear.hat : "" };
+  w.wear = { outfit: mine(raw.wear?.outfit, "tenue") ? raw.wear.outfit : "salopette" };
+  for (const k of EXTRAS) { const id = raw.wear?.[k]; w.wear[k] = slotOf(itemOf(id)) === k && has(id) ? id : ""; }
+  // La couleur choisie pour chaque vêtement ; 0, la couleur d'origine, ne se garde pas.
+  const tints = Object.entries(obj(raw.tints)).filter(([id, n]) => ["tenue", "chapeau", "accessoire"].includes(itemOf(id)?.tab) && has(id) && Number.isInteger(n) && n > 0 && n < TINTS.length);
+  w.tints = Object.fromEntries(tints);
   w.wall = mine(raw.wall, "mur") ? raw.wall : "creme";
   w.bouquets = {};
   for (const [id, b] of Object.entries(obj(raw.bouquets)).sort((a, b) => (a[1]?.at ?? 0) - (b[1]?.at ?? 0)).slice(-BOUQUETS)) if (/^b[\w-]{1,40}$/.test(id) && Array.isArray(b?.f) && b.f.length === 3 && b.f.every(flowerOf)) w.bouquets[id] = { f: [...b.f], at: num(b.at, 0, 1e14) ?? 0 };
@@ -127,11 +137,29 @@ export function buy(state, id) {
 }
 export function wear(state, id) {
   const it = itemOf(id), w = world(state);
-  if (!it || !owns(state, id) || !["tenue", "chapeau", "mur"].includes(it.tab)) return false;
-  if (it.tab === "tenue") w.wear.outfit = id;
-  if (it.tab === "chapeau") w.wear.hat = w.wear.hat === id ? "" : id;
-  if (it.tab === "mur") w.wall = id;
+  if (!it || !owns(state, id)) return false;
+  if (it.tab === "mur") return (w.wall = id), true;
+  const slot = slotOf(it);
+  if (!slot) return false;
+  w.wear[slot] = slot !== "outfit" && w.wear[slot] === id ? "" : id;
   return true;
+}
+export const tintable = (it) => ["tenue", "chapeau", "accessoire"].includes(it?.tab);
+export function tint(state, id, n) {
+  if (!tintable(itemOf(id)) || !owns(state, id) || !Number.isInteger(n) || n < 0 || n >= TINTS.length) return false;
+  const w = world(state);
+  w.tints ??= {};
+  if (n) w.tints[id] = n; else delete w.tints[id];
+  return true;
+}
+// Une tenue surprise, seulement avec ce qu'elle possède déjà. Le compagnon garde la sienne.
+export function surprise(state, random = Math.random) {
+  const w = world(state), mine = catalog.filter((i) => slotOf(i) && i.tab !== "parure" && owns(state, i.id)), of = (slot) => mine.filter((i) => slotOf(i) === slot).map((i) => i.id), any = (list) => list[Math.floor(random() * list.length)];
+  const other = of("outfit").filter((id) => id !== w.wear.outfit);
+  w.wear.outfit = any(other.length ? other : of("outfit"));
+  w.wear.hat = any(of("hat"));
+  for (const k of ["face", "cou", "dos"]) w.wear[k] = any(["", ...of(k)]);
+  return w.wear;
 }
 export function place(state, id, x, y) {
   if (!placeable(id) || !owns(state, id)) return false;
@@ -209,8 +237,11 @@ export function mergeWorld(out, newer, older, base) {
   w.record=Math.max(n.record||0,o.record||0);
   // Les attentions du même jour s'additionnent ; sinon, le jour le plus récent.
   w.care = n.care && o.care ? (n.care.day === o.care.day ? { day: n.care.day, done: [...n.care.done, ...o.care.done] } : n.care.day > o.care.day ? n.care : o.care) : n.care ?? o.care;
-  w.wear = { outfit: pick(n.wear.outfit, o.wear.outfit, b?.wear.outfit), hat: pick(n.wear.hat, o.wear.hat, b?.wear.hat) };
+  // Un appareil resté sur l'ancienne version ne connaît ni les accessoires ni les couleurs : son silence n'efface rien.
+  w.wear = Object.fromEntries(["outfit", ...EXTRAS].map((k) => [k, n.wear[k] === undefined || o.wear[k] === undefined ? n.wear[k] ?? o.wear[k] ?? "" : pick(n.wear[k], o.wear[k], b?.wear[k])]));
+  const tints = !n.tints || !o.tints ? { ...(n.tints ?? o.tints) } : null;
   for (const k of ["placed", "bouquets", "off", "plants"]) w[k] = each(k);
+  w.tints = tints ?? each("tints");
   for (const i of Object.keys(w.plants)) { const p = n.plants[i], q = o.plants[i]; if (p && q && p.k === q.k && q.s !== p.s) w.plants[i] = p.s > q.s ? p : q; }
   w.sown = b ? Math.max(0, n.sown + o.sown - b.sown) : Math.max(n.sown, o.sown);
   out.world = cleanWorld(structuredClone(w), giftsOf(out));

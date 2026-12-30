@@ -200,7 +200,7 @@ async function play([name, width, height]) {
   await page.reload();
   await door(page, "world");
   await page.waitForTimeout(1500);
-  assert.deepEqual(await page.evaluate(async (names) => { const m = await import("./js/world-view.js"); return names.filter((n) => !m.image(n).ok); }, ["grand-jardin", "objets", "alma-outfit-robe", "maison-creme"]), [], "images du lieu hors ligne");
+  assert.deepEqual(await page.evaluate(async (names) => { const m = await import("./js/world-view.js"); const ok = await Promise.all(names.map((n) => m.image(n).ready)); return names.filter((_, i) => !ok[i]); }, ["grand-jardin", "objets", "alma-outfit-robe", "maison-creme"]), [], "images du lieu hors ligne");
   await ctx.setOffline(false);
 
   // 12. Toutes les anciennes entrées ont disparu des autres écrans.

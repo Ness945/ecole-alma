@@ -144,3 +144,10 @@ body.in-world{overflow:hidden;background:#5d9a45}
 .w-card.expand h2{color:#246550}
 @media(max-width:580px){.w-top{gap:6px;left:8px;right:8px}.w-hud .w-grow{font-size:15px;padding:6px 10px}.w-purse{padding:9px 10px;font-size:18px}.w-hud .w-help{width:42px;min-height:44px}.w-where button{font-size:14px;padding:5px 8px;min-height:36px}.w-where{gap:4px}}
 @media(max-height:650px){.w-tray.decor .w-tile canvas{width:55px;height:55px}.w-hud .w-tile{font-size:14px}.w-tray.decor .w-buy{gap:4px;min-height:0}.w-tray.decor button:not(.w-tile){min-height:40px;font-size:15px;padding:5px 10px}.w-hud .w-bubble{top:73px;font-size:15px}}
+/* La grande penderie : les rayons, et le bouton qui fait défiler les couleurs. */
+.w-shelves{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;max-width:100%}
+.w-hud .w-shelves button{flex:none;min-height:48px;padding:8px 14px;font-size:17px}
+.w-buy:has(.w-shelves){min-width:0;justify-content:flex-start!important}
+.w-hud .w-dye{display:inline-flex;align-items:center;gap:8px}
+.w-dye i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0002;background:conic-gradient(#f28fae,#ffc93c,#7cc97f,#64b6e6,#a98ae0,#f28fae)}
+@media(max-width:960px){.w-dye span{display:none}.w-tray.decor .w-buy:has(.w-dye){flex-wrap:nowrap;gap:10px}.w-buy .w-left{font-size:15px;max-width:96px;line-height:1.15}}

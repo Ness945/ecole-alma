@@ -2,7 +2,8 @@ import { letters, postcard } from "./field-lessons.js";
 import { shops, trips, boards, trails, trailStep, produce, stampIds, souvenirs, earned } from "./outings.js";
 import { islands } from "./islands.js";
 import { itemOf, owns, wallet, world, buy, wear } from "./world-data.js";
-import { thumb, drawThumb, portrait, lookOf } from "./world-view.js";
+import { slotOf } from "./trouvailles.js";
+import { thumb, drawThumb, wearThumb } from "./world-view.js";
 
 const labels={orangeFish:"Poisson doré",blueFish:"Poisson bleu",pinkFish:"Poisson rose",pomme:"Pomme rouge",verte:"Pomme verte",pain:"Pain",muffin:"Gâteau",miel:"Miel",soleil:"Fleur jaune",pivoine:"Fleur rose",lilas:"Fleur violette",etoile:"Étoile"};
 const label=id=>labels[id]||itemOf(id)?.name||id;
@@ -33,10 +34,8 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     root.scrollTop=0;
     for(const c of root.querySelectorAll("[data-thumb]")){
       const id=c.dataset.thumb,it=itemOf(id);
-      if(["tenue","chapeau"].includes(it?.tab)){
-        const outfit=it.tab==="tenue";
-        portrait(c,{...lookOf(state),...(outfit?{outfit:id,hat:""}:{hat:id})},outfit);
-      }else thumb(c,(g,W,H)=>drawThumb(g,it?.art||id,W,H));
+      if(slotOf(it))wearThumb(c,state,id);
+      else thumb(c,(g,W,H)=>drawThumb(g,it?.art||id,W,H));
     }
   }
   const msg=s=>{root.querySelector(".ot-feedback").textContent=s};
@@ -97,17 +96,23 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     const id={shop3:"gateau",lagoon:"lettre",grove:"miel",frost:"neige",sky:"etoile"}[place];
     return `<div class="ot-row rv-invite">${btn("✉ Courrier de Luna",()=>letter(place,back))}${id?btn("Mener l’enquête",()=>investigate(id)):""}</div>`;
   }
+  // Un grand rayon se range par familles ; un petit reste d'un seul tenant.
+  const families={tenue:"Tenues",chapeau:"Chapeaux",accessoire:"Accessoires",parure:"Pour habiller ton compagnon"};
+  function rayons(shelf){
+    const of=id=>families[itemOf(id).tab]??"",names=[...new Set(shelf.map(of))];
+    return names.length<2?[["",shelf]]:names.map(n=>[n||"Pour lui",shelf.filter(id=>of(id)===n)]);
+  }
   function shop(index){
     const s=shops[index];
     home=()=>shop(index);stamp="shop"+index;medal=s.art;titleOfGame=s.task;
     challenge=()=>order(s);
     frame(s.name,()=>`<div class="ot-shop" style="background-position:${s.index/6*100}% center"></div>
       <div class="ot-row">${btn(s.task+(has(stamp)?" ✓":"")+" · Gratuit",challenge,"primary")}<strong>${wallet(state)} pièces</strong></div>
-      ${invitations("shop"+index,home)}<div class="ot-grid">${s.shelf.map(id=>btn(icon(id)+`<b>${label(id)}</b><small>${owns(state,id)?"À moi":itemOf(id).price+" pièces"}</small>`,()=>offer(id))).join("")}</div>`,directory);
+      ${invitations("shop"+index,home)}${rayons(s.shelf).map(([name,ids])=>`${name?`<h3>${name}</h3>`:""}<div class="ot-grid">${ids.map(id=>btn(icon(id)+`<b>${label(id)}</b><small>${owns(state,id)?"À moi":itemOf(id).price+" pièces"}</small>`,()=>offer(id))).join("")}</div>`).join("")}`,directory);
   }
   function offer(id){
     const it=itemOf(id),mine=owns(state,id),left=wallet(state)-it.price;
-    const clothes=["tenue","chapeau"].includes(it.tab),worn=[w.wear.hat,w.wear.outfit].includes(id);
+    const clothes=!!slotOf(it),worn=Object.values(w.wear).includes(id);
     const where=islands[it.tab]?.name??(it.tab==="in"?"Ma maison":"Mon jardin");
     frame(it.name,()=>`<div class="ot-big">${icon(id)}</div><p>${mine?"Cet objet est à toi.":left<0?"Il te manque "+(-left)+" pièce(s).":"Tu as "+wallet(state)+" pièces. Après cet achat, il t’en restera "+left+"."}</p>
       <div class="ot-row">${btn("Retour",home)}${mine?(clothes?btn(worn?"Déjà porté":"Porter",()=>{if(!worn&&wear(state,id)){save();close()}},"primary",worn?"disabled":""):btn("Installer · "+where,()=>install(id),"primary")):
