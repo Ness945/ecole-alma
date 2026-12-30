@@ -19,6 +19,7 @@ import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progres
 import { cleanPal } from "./luna-memory.js";
 import { adoptTasks } from "./tasks.js";
 import { cleanFlags } from "./flags.js";
+import { cleanPause } from "./pause.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -438,6 +439,10 @@ export function validate(raw) {
     fail();
   // Réglages et suivis ajoutés après coup : tous facultatifs.
   const st = raw.settings;
+  if (st.pause !== undefined) {
+    st.pause = cleanPause(st.pause);
+    if (!st.pause) delete st.pause;
+  }
   if (st.pin !== undefined && !(typeof st.pin === "string" && /^\d{4}$/.test(st.pin))) fail();
   if (
     (st.length !== undefined && !SESSION_LENGTHS.includes(st.length)) ||

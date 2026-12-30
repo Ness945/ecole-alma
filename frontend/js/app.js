@@ -66,6 +66,8 @@ import { palBook, palTouch, resetPal } from "./pal-ui.js";
 import { postpone, settlePal } from "./luna-memory.js";
 import { learnHome, nextStep, subjectView } from "./learn.js";
 import { digest, digestPanel } from "./digest.js";
+import { pauseBanner, pausePanel, settingOf } from "./pause.js";
+import { createPause } from "./pause-ui.js";
 import { addFlag, answerFlag, flagButton, flagId, flagsAlert, flagsPanel, flagsText, settleFlag } from "./flags.js";
 import { storyTeaser } from "./story-ui.js";
 import { gardenHome, places } from "./home.js";
@@ -134,7 +136,9 @@ let state,
   dictation = null,
   asking = null,
   activityId = "posed",
-  activityGame = null;
+  activityGame = null,
+  rest = null,
+  movedAt = 0;
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -696,7 +700,7 @@ function mission() {
   const fatigue =
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
-    Date.now() - s.started > 20 * 60000;
+    (!rest?.on() && Date.now() - s.started > 20 * 60000);
   return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
       ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}${!askingNow(s)&&canChange(s,q.skill)?button("↻ Essayer autrement","another-format","quiet small rv-switch"):""}</div>`
@@ -874,6 +878,7 @@ function next() {
   render();
   if (done) celebrate(true);
   scrollTo({ top: 0, behavior: "instant" });
+  moment();
 }
 function imposedFinish() {
   const left = pending(state), open = left.length && !locked();
@@ -991,10 +996,10 @@ function parent() {
     today: () => todayPanel(state, { alerts: parentAlerts() }),
     school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
     progress: () => `${flagsPanel(state)}${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,caseSummary(state))}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
-    settings: () => settings + syncPanel() + rescuePanel(),
+    settings: () => settings + pausePanel(state) + syncPanel() + rescuePanel(),
   };
   const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";
-  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["today", "Aujourd’hui"], ["school", "École et devoirs"], ["progress", "Ses progrès"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><div class="parent-space">${badge}${tabs[parentTab]()}</div>`);
+  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["today", "Aujourd’hui"], ["school", "École et devoirs"], ["progress", "Ses progrès"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><div class="parent-space">${rest ? pauseBanner(rest.clock, Date.now()) : ""}${badge}${tabs[parentTab]()}</div>`);
 }
 // Le bouton qui vient de servir garde le focus quand la page se redessine.
 function heldButton() {
@@ -1209,6 +1214,7 @@ function go(to) {
   render();
   scrollTo({ top: 0, behavior: "instant" });
   guardBack();
+  moment();
   // Au clavier et au lecteur d'écran, la nouvelle page commence par son titre.
   if (moved) {
     const title = app.querySelector("h1, [aria-level='1']");
@@ -1396,6 +1402,10 @@ app.addEventListener("click", (e) => {
     if (!parentUnlocked) return;
     if (navigator.clipboard) navigator.clipboard.writeText(flagsText(state)).then(() => toast("Liste copiée."), () => toast("La copie a été refusée par le navigateur."));
     else toast("La copie est indisponible sur cet appareil.");
+    return;
+  }
+  if (a === "pause-end") {
+    if (parentUnlocked) rest.finish();
     return;
   }
   if (a === "digest-homework") {
@@ -2342,6 +2352,14 @@ app.addEventListener("change", async (e) => {
     state.settings.length = Number(e.target.value);
     persist();
   }
+  if (e.target.id === "pause-play" || e.target.id === "pause-rest") {
+    if (!parentUnlocked) return;
+    state.settings.pause = { ...settingOf(state), [e.target.id === "pause-play" ? "play" : "rest"]: Number(e.target.value) };
+    persist();
+    rest.changed();
+    render();
+    return app.querySelector("#" + e.target.id)?.focus({ preventScroll: true });
+  }
   if (e.target.id === "import-file") {
     const file = e.target.files[0];
     if (!file) return;
@@ -2362,8 +2380,36 @@ app.addEventListener("change", async (e) => {
     }
   }
 });
+// La pause (pause.js). Entre deux questions ou deux pages, elle peut venir tout de suite ; sinon elle attend un peu.
+function moment() {
+  movedAt = Date.now();
+  rest?.beat();
+}
+const PARENT_PAGES = ["parent", "worksheet", "discovery-parent", "link"];
+function busy() {
+  const s = state.session;
+  if (route === "mission") return Boolean(s && s.index < s.queue.length);
+  if (route === "activity") return Boolean(activityGame && !activityGame.finished);
+  if (route === "play-game") return Boolean(play && !play.finished);
+  return ["world", "lesson", "teacher-game", "dictation", "poem-game", "word-game", "cases", "chapter", "discovery"].includes(route);
+}
 dailyCopy();
 render();
+rest = createPause({
+  getState: () => state,
+  active: () => document.visibilityState === "visible" && !fatal && !PARENT_PAGES.includes(route),
+  calm: () => !busy() || Date.now() - movedAt < 1500,
+  adult: () => Boolean(fatal) || route === "link" || (parentUnlocked && PARENT_PAGES.includes(route)),
+  warn: toast,
+  listen: (text) => speak(text),
+  check: (code) => code === (state.settings.pin ?? "56"),
+  openParent() {
+    parentUnlocked = true;
+    parentTab = "today";
+    go("parent");
+  },
+  refresh: () => route === "parent" && render(),
+}, app);
 if (readConfig(localStorage)) runSync();
 // Récupère aussi ce qu'un autre appareil a envoyé (toutes les 60 s, page visible seulement).
 setInterval(() => document.visibilityState === "visible" && syncSoon(100), 60000);

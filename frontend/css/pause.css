@@ -1,0 +1,94 @@
+/* La pause : un ciel de nuit, une lune qui avance, le compagnon endormi. */
+.rest-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+  color: #fff;
+  background: radial-gradient(circle at 20% 18%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 72% 12%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 88% 38%, #ffe9a8 0 2px, transparent 2.5px), radial-gradient(circle at 9% 52%, #ffe9a8 0 2px, transparent 2.5px), radial-gradient(circle at 45% 7%, #fff 0 1.5px, transparent 2px), linear-gradient(#2c2560, #57479a 62%, #8a6fc0);
+}
+.rest-screen.awake {
+  color: var(--ink);
+  background: linear-gradient(#bfe6ff, #fff3d6 70%, #ffe3ec);
+}
+.rest-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rest-moon {
+  position: absolute;
+  left: calc(6% + var(--p, 0) * 78%);
+  top: calc(26vh - (1 - (2 * var(--p, 0) - 1) * (2 * var(--p, 0) - 1)) * 21vh);
+  width: clamp(54px, 9vmin, 88px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 36% 34%, #fffdf0, #ffe9a8 62%, #f7d27c);
+  border-radius: 50%;
+  box-shadow: 0 0 44px #ffe9a880;
+}
+.awake .rest-moon {
+  background: radial-gradient(circle, #fff6c9, #ffce4f);
+}
+.rest-card {
+  position: relative;
+  width: min(620px, 100%);
+  text-align: center;
+}
+.rest-card canvas {
+  display: block;
+  width: min(420px, 82%, 58vh);
+  margin: 0 auto;
+}
+.rest-card h1 {
+  margin: 0 0 8px;
+  color: inherit;
+  font-size: clamp(28px, 5vw, 40px);
+  outline: none;
+}
+.rest-card p {
+  margin: 8px 0;
+  font-size: 20px;
+}
+.rest-card .rest-idea {
+  font-size: 23px;
+  font-weight: 700;
+}
+.rest-card .row {
+  justify-content: center;
+  margin-top: 14px;
+}
+.rest-card button {
+  min-height: 52px;
+}
+.rest-card button.quiet {
+  color: #fff;
+  background: #ffffff1f;
+  border: 1px solid #ffffff59;
+  box-shadow: none;
+}
+.rest-gate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.rest-gate input {
+  width: 120px;
+  min-height: 52px;
+  font-size: 22px;
+  text-align: center;
+}
+.rest-gate p {
+  flex-basis: 100%;
+}
+@media (max-height: 560px) {
+  .rest-card canvas {
+    width: 38vh;
+  }
+}
