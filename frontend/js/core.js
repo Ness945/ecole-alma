@@ -18,6 +18,7 @@ import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
 import { adoptTasks } from "./tasks.js";
+import { cleanProgram } from "./program.js";
 import { cleanFlags } from "./flags.js";
 import { cleanPause } from "./pause.js";
 import { cleanRobot } from "./robot.js";
@@ -341,6 +342,9 @@ export function validate(raw) {
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   // Devoirs : l'ancienne poésie, les anciens mots et les anciennes leçons rejoignent la liste.
   adoptTasks(raw);
+  // Programme du jour : une journée illisible est écartée, jamais toute la sauvegarde.
+  raw.program = cleanProgram(raw.program);
+  if (!raw.program) delete raw.program;
   // Une partie en pause devenue illisible ne doit jamais bloquer la sauvegarde.
   if (!validActivity(raw.activity)) delete raw.activity;
   const pal = cleanPal(raw.pal);

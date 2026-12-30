@@ -8,7 +8,8 @@
 | À réviser : rappel de sauvegarde | Aujourd'hui, seulement quand il faut agir |
 | À réviser : leçon à réviser, mots de dictée, poésie | École et devoirs, « Ajouter un devoir » |
 | À réviser : mots sus, jeux et récitations de poésie | Ses progrès, bilans détaillés (et sur chaque devoir) |
-| À réviser : imposer un thème, défi sans écran, fiche à imprimer, priorités de la semaine | École et devoirs, « Organiser le travail » |
+| À réviser : défi sans écran, fiche à imprimer | École et devoirs, « Organiser le travail » |
+| À réviser : imposer un thème, priorités de la semaine | Programme, « Préparer plus loin » (depuis la 0.38) |
 | Défi sans écran à valider | Aussi dans Aujourd'hui |
 | Les leçons | École et devoirs, « Notions vues en classe et leçons » |
 | Ses progrès (tous les bilans) | Ses progrès, sous le bilan de la semaine |

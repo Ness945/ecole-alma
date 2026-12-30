@@ -42,7 +42,7 @@ let php;
 try {
   const page = await device();
   await open(page);
-  for (const t of ["today", "progress", "settings", "school"]) {
+  for (const t of ["today", "progress", "settings", "school", "program"]) {
     await act(page, "parent-tab", `[data-tab="${t}"]`).click();
     await flat(page, t);
   }
@@ -102,7 +102,7 @@ try {
   await page.locator('[data-w="leave"]').click();
   // Mode court : cinq défis réussis ouvrent tout, même si le thème n'est pas fini.
   await open(page);
-  await tab(page, "school");
+  await tab(page, "program");
   await theme.selectOption("add");
   await page.locator("#imposed-form button.primary").click();
   await act(page, "home").click();
@@ -166,10 +166,34 @@ try {
     await act(other, "link-accept").click();
     await other.waitForFunction((n) => JSON.parse(localStorage.getItem("academie.save.v2"))?.history.length === n, (await state(page)).history.length);
     assert.equal((await state(other)).settings.pin, "2580");
-    // Le téléphone impose un thème : la tablette se bloque toute seule à l'accueil.
     await open(other, "2580");
+    // Le programme préparé sur le téléphone arrive sur la tablette ; ce qu'elle fait revient dans le bilan du téléphone.
+    const nudge = (p) => p.evaluate(() => window.dispatchEvent(new Event("online")));
+    await act(other, "prog-go").click();
+    await act(other, "prog-control", '[data-value="hand"]').click();
+    await act(other, "prog-empty").click();
+    await other.locator("#prog-add").selectOption("skill:tables");
+    await act(other, "prog-open").click();
+    await other.locator('[data-prog="form"][value="choice"]').uncheck();
+    for (let i = 0; i < 3; i++) await act(other, "prog-less").click();
+    await act(other, "prog-save").click();
+    await act(other, "parent-tab", '[data-tab="today"]').click();
+    await act(page, "home").click();
+    await other.waitForTimeout(5000);
+    await nudge(page);
+    await page.getByText("1 mission t’attend").waitFor({ timeout: 15000 });
+    await shot(page, "programme-recu");
+    await act(page, "day").click();
+    await act(page, "day-start").click();
+    await answer(page);
+    await act(page, "day-gift").or(act(page, "day")).first().click();
+    await page.waitForTimeout(6000);
+    await nudge(other);
+    await other.locator(".prog-report").getByText("1 / 1").first().waitFor({ timeout: 15000 });
+    await shot(other, "bilan-telephone");
+    // Le téléphone impose un thème : la tablette se bloque toute seule à l'accueil.
     await addTask(other, "poem", { title: "Venue du téléphone", text: "Un vers ici\nUn vers là" });
-    await tab(other, "school");
+    await tab(other, "program");
     await other.locator('#imposed-form [name="theme"]').selectOption("english");
     await flat(other, "thèmes sur téléphone");
     await other.locator("#imposed-form button.primary").click();

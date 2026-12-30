@@ -18,6 +18,8 @@ import { conjugationTeaser } from "./evaluation-ui.js";
 import { realmIcon } from "./realm-icons.js";
 import { conjugationQueue, personalizedQueue } from "./progression.js";
 import { imposedBanner } from "./imposed.js";
+import { dayTip } from "./day-ui.js";
+import { isMission } from "./program.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const b = (text, action, attr = "", cls = "") => `<button class="${cls}" data-action="${action}" ${attr}>${text}</button>`;
 const extra = (label, action, cls = "") => `<button data-action="${action}" class="${cls}">${label}</button>`;
@@ -55,7 +57,9 @@ const nameOf = (id) => skills.find((s) => s.id === id).name;
 
 // La prochaine action utile, et une seule. L'ordre : ce qui est commencé, ce que le parent attend, puis la mémoire.
 export function nextStep(state, now = Date.now()) {
-  if (state.session && state.session.index < state.session.queue.length)
+  const day = dayTip(state, now), going = state.session && state.session.index < state.session.queue.length;
+  if (day && (!going || isMission(state.session))) return day;
+  if (going)
     return { kind: "resume", icon: "🌸", say: "On reprend là où tu t’étais arrêtée ?", title: "Ta mission t’attend", cta: "Reprendre", action: "resume" };
   if (state.activity && activities[state.activity.id].allowed?.(state, state.activity.game) !== false) return { kind: "activity", icon: "🌸", say: "Ton jeu est resté en pause. On le finit ?", title: activities[state.activity.id].title, cta: "Continuer", action: "act-open", attr: `data-id="${state.activity.id}"` };
   // Une poésie ou une dictée déjà travaillée aujourd'hui laisse la place à la suite, jusqu'à demain.
@@ -87,7 +91,7 @@ function belongings(state) {
   return `<div class="my-things">${tile("🪶", "Ma poésie", `${hasPoem(state) ? `${esc(poemOf(state).title)}${dueText(state) ? `<br>${dueText(state)}` : ""}` : "L’apprendre en jouant"}${heardStar(state) ? "<br>⭐ Tu l’as récitée à un adulte." : ""}`, "poem-open")}${tile("📔", "Mon cahier", n ? `${n} page${n > 1 ? "s" : ""} à reprendre` : "Tout est réparé", "notebook")}${tile("🗺️", "Mes bilans", "Ce que je sais déjà", "bilan")}</div>`;
 }
 export function learnHome(state) {
-  const todo = forChild(state).length > 0, resume = state.session && state.session.index < state.session.queue.length;
+  const todo = forChild(state).length > 0 && nextStep(state).kind !== "day", resume = state.session && state.session.index < state.session.queue.length;
   return `${imposedBanner(state)}${todo && !resume ? homeworkPanel(state) : lunaCard(state)}
 <h2 class="learn-title">Mes matières</h2><div class="subject-tiles">${subjects.map((s) => b(`<span aria-hidden="true">${s.icon}</span><strong>${s.name}</strong>`, "subject", `data-subject="${s.name}"`, `subject-tile ${s.className}`)).join("")}</div>
 <h2 class="learn-title">Je joue avec Luna</h2>${playTeaser(caseCard(state) + activityCards() + teacherCard() + gameCard("dictation", "🪄", "La dictée magique", "J’écoute et j’écris", "dictation-start") + gameCard("words", "🧩", "L’atelier des mots", "Mots à trous et mots fléchés", "words-open"))}

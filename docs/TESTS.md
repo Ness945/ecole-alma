@@ -1,5 +1,11 @@
 # Vérification de la version initiale
 
+## Version 0.38
+
+493 tests unitaires et 45 parcours navigateur. Nouveaux : `program.test.js` (sauvegarde, avancement, quatre modes d'accès, réglages d'un exercice, propositions de Luna, semaine et répétitions, deux appareils, bilan) et `programme-browser` (journée préparée sur un téléphone, missions jouées en paysage et en portrait, fin d'un moment de jeu, sortie d'une mission trop dure, thème imposé qui passe devant). `imposed-browser` vérifie aussi un programme préparé sur un téléphone, reçu et joué sur la tablette, puis relu sur le téléphone, avec le service du NAS lancé en local.
+
+Non vérifiés : vraie tablette, voix réelles, fichiers .bat sous Windows, vrai NAS.
+
 ## Version 0.37
 
 481 tests unitaires et 44 parcours navigateur. Nouveaux : `trouvailles.test.js` (chaque image existe, chaque meuble a une fonction et une place, accessoires cumulés, couleurs, ancienne sauvegarde, deux appareils dont un en 0.36, tenue surprise, heure et jour) et `penderie-browser` (miroir, malle, marelle, essayage, couleur, achat, cumul, compagnon, mur, réouverture et boutique, en paysage et en portrait). La fluidité de l'accueil est celle de la 0.36 sur la même machine.

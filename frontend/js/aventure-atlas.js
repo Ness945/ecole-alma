@@ -1,0 +1,3 @@
+// Écrit par tools/world-art/aventure.py : place de chaque image dans assets/world/aventure.webp (cases de 200).
+export const SIDE = 200, COLS = 8, ROWS = 5;
+export const PLACE = {"luna":0,"mila":1,"nino":2,"gaston":3,"rose":4,"basile":5,"cake":6,"boite":7,"vitrine_grande":8,"ardoise":9,"recettes":10,"tableau":11,"cadeaux":12,"fleuriste":13,"musique":14,"panneau":15,"petit_train":16,"coucou":17,"boite_musique":18,"brouette":19,"globe":20,"tipi":21,"peluche_lapin":22,"peluche_dino":23,"glaces":24,"puits":25,"chest":26,"balloon":27,"piano":28,"boat":29,"fire":30,"panda":31,"beacon":32,"rocket":33,"cabin":34,"hive":35,"gift":36,"castle":37,"tent":38};

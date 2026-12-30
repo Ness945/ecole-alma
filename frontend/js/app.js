@@ -11,6 +11,10 @@ import { blocking, impose, imposedBanner, imposedChildView, imposedParentPanel, 
 import { addHomework, homeworkList, notebookView, repairQueue } from './notebook.js';
 import { claimTask, listTasks, markTask, openTask, openTasks, removeTask, saveTask, settleTasks, taskOf } from "./tasks.js";
 import { draftOf, schoolPanel, taskPage, todayPanel } from "./tasks-ui.js";
+import { cap, dayOf, gate, isMission, keyOf, missionId, missions, readMission, readPlayed, setAside, settleProgram, wishOf, writePlayed } from "./program.js";
+import { ensureDay, errorsQueue } from "./composer.js";
+import { art, dayView, missionEnd, openGift, ribbon as dayRibbon, storyOf, wayOut } from "./day-ui.js";
+import { editing, programAct, programInput, programPanel, programSubmit, resetProgramUi, todayProgram } from "./program-ui.js";
 import { weekBoard } from "./week-proof.js";
 import { worksheetAct, worksheetPanel, worksheetView } from "./worksheet.js";
 import { activities, activityCards, activityEnd } from "./activities.js";
@@ -141,7 +145,11 @@ let state,
   activityId = "posed",
   activityGame = null,
   rest = null,
-  movedAt = 0;
+  movedAt = 0,
+  fromDay = false,
+  justDone = "",
+  grace = 0;
+const played = readPlayed(localStorage);
 let selectedSubject = "Mathématiques",
   lessonStep = 0,
   selectedBook = null,
@@ -184,13 +192,19 @@ async function runSync(manual = false) {
     const r = await syncOnce(local, config, undefined, readMemo(), keepMemo);
     // Une mission en pause sur l'accueil peut recevoir la suite jouée ailleurs ; jamais pendant qu'on y répond.
     // Un simple changement de page garde le même état : seule une nouvelle réponse reporte l'échange.
-    const apply = r.changed && state === local && (state.modified || 0) === started && ["home", "parent", "imposed", "link"].includes(route);
+    const apply = r.changed && state === local && (state.modified || 0) === started && ["home", "parent", "imposed", "link", "day"].includes(route);
+    const before = dayOf(state)?.at;
     if (apply) state = r.state;
     r.settle(apply || !r.changed);
     if (apply) {
       upgradeDiscovery(state);
       save(localStorage, state);
-      if (["home", "imposed"].includes(route)) render();
+      prepareDay();
+      const d = dayOf(state);
+      if (["home", "imposed", "day"].includes(route)) {
+        render();
+        if (d && d.at !== before && d.by === "parent") toast(d.open ? "Les jeux sont ouverts pour aujourd’hui !" : "Ton programme du jour est arrivé !");
+      } else if (route === "parent" && parentUnlocked && ["today", "program"].includes(parentTab) && !editing() && !app.querySelector("details[open]") && !document.activeElement?.closest?.("input, select, textarea")) render();
       // Garder les résultats dépliés et les champs en cours : le prochain
       // changement de page affichera les données reçues.
     }
@@ -276,6 +290,7 @@ function persist() {
     settleImposed(state);
     settleTasks(state);
     settlePal(state);
+    missionsDone(settleProgram(state));
     dailyCopy();
     state.modified = Date.now();
     save(localStorage, state);
@@ -286,6 +301,16 @@ function persist() {
     storageError =
       "La sauvegarde est indisponible. Gardez cette page ouverte et exportez votre progression dans l’espace parent.";
     return false;
+  }
+}
+// Une mission du programme finie : sa récompense, une seule fois, où qu'elle ait été terminée.
+function missionsDone(ids) {
+  const day = keyOf();
+  for (const id of ids) {
+    const i = dayOf(state, day).items.find((x) => x.id === id), n = ["skill", "errors"].includes(i.kind) ? i.n : 3;
+    const won = reward(state, { id: `prog:${day}:${id}`, index: n, queue: Array(n).fill("noun") });
+    justDone = id;
+    if (won && route !== "mission") setTimeout(() => toast(`Mission accomplie : ${storyOf(state, day, id)?.title ?? "bravo"} ! Tu gagnes ${n} étoiles, 2 graines et 10 pièces.`));
   }
 }
 const atHome = () => route === "home" && !fatal;
@@ -368,15 +393,34 @@ function footer() {
   return `<footer class="footer"><span>À petits pas, de grandes découvertes. <br>${readConfig(localStorage) ? "☁️ " + (syncStatus.startsWith("Synchronisé") ? syncStatus : "Reprise active sur les autres appareils.") : "Progression enregistrée sur cet appareil."}</span>${atHome() ? "" : `<div>${button(state.settings.sound ? "🔊 Son" : "🔇 Son", "sound", "quiet small")}${button("⚙ Espace parent", "parent-gate", "quiet small")}</div>`}</footer>`;
 }
 function page(title, body) {
-  return `<main class="page"><div class="page-head">${button("←", route === "activity" && activityGame ? "act-menu" : route === "lesson" && !locked() ? "subject" : DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"${route === "lesson" ? ` data-subject="${skills.find((x) => x.id === lessonId)?.subject}"` : ""}`)}<h1>${title}</h1></div>${body}</main>`;
+  return `<main class="page"><div class="page-head">${button("←", route === "activity" && activityGame ? "act-menu" : fromDay && FROM_DAY.includes(route) ? "day" : route === "lesson" && !themed() ? "subject" : DOOR[route] || "home", "quiet", `aria-label="${DOOR[route] ? "Revenir" : "Retour à l’accueil"}"${route === "lesson" ? ` data-subject="${skills.find((x) => x.id === lessonId)?.subject}"` : ""}`)}<h1>${title}</h1></div>${fromDay && FROM_DAY.includes(route) ? `<div class="adventure-ribbon adv-ribbon">${art("luna")}<span>Une mission de mon aventure du jour</span>${button("Mes missions", "day", "small")}</div>` : ""}${body}</main>`;
 }
+const FROM_DAY = ["dictation", "poem", "poem-game", "task"];
 import { milestone, townAction, townView, petView, resetTown, namePet, parentPlanner, setDay } from "./village-ui.js";
 import { coach, mountCoach } from "./manipulation.js";
 
-const locked = () => !fatal && blocking(state).length > 0;
+// Deux portes possibles : un thème imposé, qui passe devant tout, et le programme du jour, qui ne ferme que les jeux.
+const themed = () => !fatal && blocking(state).length > 0;
+const gated = () => !fatal && gate(state, Date.now(), played.used).locked;
+const locked = () => themed() || gated();
+const toWall = () => (themed() ? go("imposed") : (toast(gate(state, Date.now(), played.used).access === "alterne" ? "Finis d’abord une mission, et un moment de jeu s’ouvre." : "Finis d’abord tes missions, et les jeux s’ouvrent."), go("day")));
+// Travailler reste toujours permis : leçons, devoirs, poésie, dictée. Seuls les jeux et les promenades attendent.
+const WORK = ["home", "day", "imposed", "parent", "worksheet", "discovery-parent", "link", "missions", "discover", "subject", "lesson", "mission", "notebook", "bilan", "dictation", "poem", "poem-game", "task"];
+// Une fin de moment de jeu laisse finir ce qui est commencé.
+const lingering = () => grace > Date.now() && !WORK.includes(route) && route === graceRoute;
+let graceRoute = "";
+// Pendant un thème imposé, les missions préparées par le parent restent ouvertes.
+function inProgram() {
+  const list = missions(state).filter((i) => !i.done);
+  if (route === "day") return missions(state).length > 0;
+  if (route === "mission") return isMission(state.session);
+  if (route === "lesson") return list.some((i) => i.skill === lessonId);
+  if (route === "dictation") return Boolean(dictation?.program);
+  return fromDay && ["poem", "poem-game", "task"].includes(route);
+}
 // Ce qui reste ouvert pendant une révision imposée : l'accueil, la révision, ses leçons et l'espace parent.
 function allowedWhileLocked() {
-  if (["home", "imposed", "parent", "worksheet", "discovery-parent", "link"].includes(route)) return true;
+  if (["home", "imposed", "parent", "worksheet", "discovery-parent", "link"].includes(route) || inProgram()) return true;
   if (route === "lesson") return pending(state).some((i) => i.skills.includes(lessonId));
   return route === "mission" && Boolean(state.session?.imposed);
 }
@@ -418,23 +462,84 @@ function replaceState(imported) {
 function park() {
   const s = state.session;
   if (!s || s.imposed) return;
-  if (s.index < s.queue.length) state.parked = s;
+  // Une mission du programme se retrouve d'elle-même : ses réponses sont comptées une à une.
+  if (s.index < s.queue.length && !isMission(s)) state.parked = s;
   state.session = null;
 }
 function unpark() {
-  if (!state.parked || state.session || locked() || fatal) return;
+  if (!state.parked || state.session || themed() || fatal) return;
   state.session = state.parked;
   delete state.parked;
   persist();
 }
 function startImposed() {
-  if (locked()) park();
+  if (themed()) park();
   if (state.session) return go("mission");
   const queue = imposedQueue(state, state.settings.length ?? 12);
   if (!queue.length) return go("home");
   start("normal", null, 5, queue, true);
 }
-const home = () => gardenHome(state, locked(), nextStep(state));
+// Le jour venu, une journée répétée se prépare toute seule. Une mission terminée ou retirée du programme ne traîne pas.
+function prepareDay() {
+  if (fatal) return;
+  let changed = false;
+  if (route !== "parent" || !editing()) changed = ensureDay(state);
+  const s = state.session, m = s && readMission(s.id);
+  if (m && route !== "mission" && (s.index >= s.queue.length || m.day !== keyOf() || !missions(state).some((i) => i.id === m.item && !i.done))) {
+    state.session = null;
+    changed = true;
+  }
+  if (changed) persist();
+}
+function startDay(id) {
+  const day = keyOf(), i = missions(state, day).find((x) => x.id === id);
+  if (!i || i.done) return go("day");
+  if (i.kind === "words" || i.kind === "task") {
+    const t = i.task ? openTask(state, i.task) : null;
+    fromDay = true;
+    if (t?.kind === "poem") {
+      poemGame = null;
+      persist();
+      return go("poem");
+    }
+    if (i.kind === "task") {
+      taskId = i.task;
+      persist();
+      return go("task");
+    }
+    if (dictation?.program !== id || dictation.finished) {
+      newDictationGame(Math.max(1, i.total - i.tries));
+      dictation.program = id;
+    }
+    persist();
+    go("dictation");
+    return sayWord();
+  }
+  const m = readMission(state.session?.id);
+  if (m?.day === day && m.item === id && state.session.index < state.session.queue.length) return go("mission");
+  const left = Math.max(1, Math.min(i.goal === "good" ? i.n - i.good : i.n - i.tries, cap(i) - i.tries)), queue = i.kind === "errors" ? errorsQueue(state, left) : Array(left).fill(i.skill);
+  if (!queue.length) {
+    setAside(state, day, id);
+    persist();
+    toast("Il n’y a rien à retrouver aujourd’hui. Bravo !");
+    return go("day");
+  }
+  park();
+  state.session = {
+    contentRevision: 2, progressive: true, id: missionId(day, id, crypto.randomUUID().slice(0, 8)), queue, index: 0, seed: crypto.getRandomValues(new Uint32Array(1))[0], started: Date.now(), mode: "normal",
+    draft: "", assisted: false, feedback: "", confidence: "", answered: false, order: [],
+  };
+  persist();
+  go("mission");
+}
+// But « bonnes réponses » : une erreur ajoute une question, sans jamais dépasser une limite raisonnable.
+function topUp(s) {
+  const m = readMission(s.id), i = m && missions(state, m.day).find((x) => x.id === m.item);
+  if (!i || i.goal !== "good" || i.done) return;
+  const need = Math.min(i.n - i.good, cap(i) - i.tries), ahead = s.queue.length - s.index - 1;
+  for (let k = ahead; k < need; k++) s.queue.push(s.queue[s.index]);
+}
+const home = () => gardenHome(state, themed() ? "imposed" : gated() ? "day" : "", nextStep(state));
 const adventures = () => page("Mon aventure", places(state) + storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
 // Les anciens écrans de décoration (château, chambre, potager, carte, boutique, souhaits) mènent tous au nouveau lieu.
 const MOVED = new Set(["kingdom", "castle", "room", "rooms", "garden", "avatar", "collection", "wish-shop", "legacy-outfits", "map"]);
@@ -451,6 +556,12 @@ function current() {
     s.progressive = true;
     s.questionEase = s.mode !== "general" && s.mode !== "bilan" && easeFor(state, id);
     s.questionTier = s.mode === "general" ? probeTier(state, id, s.id) : s.mode === "bilan" ? 1 : tierFor(state, id);
+    // Le programme du parent peut fixer la difficulté de cet exercice.
+    const wish = wishOf(state, s);
+    if (wish) {
+      s.questionEase = wish.ease ?? s.questionEase;
+      s.questionTier = wish.tier ?? Math.max(wish.minTier ?? 0, s.questionTier);
+    }
     s.questionPerson = personFor(state, s, id);
     // Une question déjà posée avant la mise à jour garde son énoncé ; les suivantes viennent des nouvelles listes.
     s.questionBank = 28;
@@ -478,7 +589,7 @@ function clearing() {
   );
 }
 function start(mode = "normal", id = null, count = 5, forced = null, imposed = false) {
-  if (locked() && !forced) return startImposed();
+  if (themed() && !forced) return startImposed();
   if (state.session) {
     route = "mission";
     render();
@@ -518,7 +629,7 @@ function start(mode = "normal", id = null, count = 5, forced = null, imposed = f
     answered: false,
     order: [],
     ...(!forced && !id && ["normal","mini"].includes(mode) ? {mixedPlan:true,priority:scheduled(state,Date.now())} : {}),
-    ...(imposed || locked() ? { imposed: true } : {}),
+    ...(imposed || themed() ? { imposed: true } : {}),
   };
   persist();
   go("mission");
@@ -589,7 +700,7 @@ function activityDo(name, data, viaKey = false) {
     return go("activity");
   }
   if (name === "start" || name === "resume") {
-    if (locked()) return go("imposed");
+    if (locked()) return toWall();
     const game = name === "resume" ? pausedActivity(a.id) : a.start(state, data);
     if (!game) return go("activity");
     activityGame = game;
@@ -636,7 +747,7 @@ function lesson() {
   const seen = state.skills[lessonId].status === "seen";
   return page(
     skill.name,
-    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${locked() ? "" : button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${locked() ? button("Retour à ma révision →", "imposed-start", "primary") : button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session && !locked() ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les leçons", "subject", "quiet", `data-subject="${skill.subject}"`)}</section>`,
+    `<div class="lesson-path"><span>1 · Je découvre</span><span>2 · J’essaie</span><span>3 · Je pars en mission</span></div><section class="panel ludic-lesson"><p class="eyebrow">${skill.icon} ${skill.subject} · AVEC LUNA</p><h2>Un petit pouvoir à comprendre.</h2>${first ? `<div class="notice prep-advice">🦄 Luna te conseille de commencer par « ${first.name} », mais c’est toi qui choisis. ${themed() ? "" : button("Préparer : " + first.name, "lesson", "small", `data-id="${first.id}"`)}</div>` : ""}<p class="intro-lesson">${lessonIntro(lessonId, tier) || skill.lesson}</p>${button("🔊 Écouter", "lesson-audio")}${lessonActivity(lessonId, lessonStep, tier)}<div class="lesson-launch"><div><h3>Prête à essayer ?</h3><p>5 petits défis · des indices si tu en as besoin · 🪙 10 pièces</p></div>${themed() ? (inProgram() ? button("Retour à mes missions →", "day", "primary") : button("Retour à ma révision →", "imposed-start", "primary")) : button(state.session ? "Reprendre ma mission →" : "À moi d’essayer →", state.session ? "resume" : "lesson-start", "primary")}${seen && !state.session && !themed() ? button("S’entraîner davantage →", "practice", "secondary", `data-id="${lessonId}"`) : ""}</div>${button("← Toutes les leçons", "subject", "quiet", `data-subject="${skill.subject}"`)}</section>`,
   );
 }
 function bookPage() {
@@ -657,6 +768,7 @@ function mission() {
   const ribbon = s.mode === "general" ? "Bilan général · CE1"
     : s.mode === "conjugation" ? "Je conjugue au présent"
     : s.mode === "personal" ? "Ma mission personnalisée" : "";
+  const daily = isMission(s), exit = daily ? wayOut(state, s) : "";
   const levelLabel = s.progressive && TIERED.has(q.skill) && s.mode !== "general" && !q.eased
     ? ` · ${tierLabel(q.skill, s.questionTier)}` : "";
   let input = "";
@@ -704,11 +816,11 @@ function mission() {
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     (!rest?.on() && Date.now() - s.started > 20 * 60000);
-  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
+  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : daily ? dayRibbon(state, s) : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${daily ? button("← Mes missions", "day", "quiet") : button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
       ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}${!askingNow(s)&&canChange(s,q.skill)?button("↻ Essayer autrement","another-format","quiet small rv-switch"):""}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s)||!forCoach(q) ? "" : coach(state,forCoach(q))}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}${flagLine()}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s)||!forCoach(q) ? "" : coach(state,forCoach(q))}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${exit || (fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : "")}${flagLine()}</section></main>`;
 }
 // Le parcours guidé de la question ratée en cours, gardé en mémoire le temps de la question.
 let coaching = null;
@@ -837,7 +949,8 @@ function answer(value, skip = false) {
         : ["Tu as trouvé ! Garde cette stratégie pour le prochain défi.", "Bravo, tu as réussi toute seule !", "Bien joué ! Prête pour la suite ?"][s.index % 3]
     : wrongFeedback(q, value, skip, d);
   if (s.mode === "bilan") recordAssessment(state, q.skill, s.id, outcomeOf(correct, s.assisted || skip || Boolean(q.guided) || Boolean(q.support), skip));
-  if(!correct){
+  topUp(s);
+  if(!correct&&!isMission(s)){
     const pre=revisit(s,q.skill,recallFor(state,q.skill));
     if(pre){
       s.note = "On reprend « "+skills.find(x=>x.id===pre).name+" » pour repartir sur de bonnes bases.";
@@ -874,7 +987,8 @@ function next() {
   });
   const done = s.index === s.queue.length;
   if (done && s.mode === "general") completePlacement(state, s);
-  if (done) reward(state, s);
+  // Une mission du programme reçoit sa récompense dès sa dernière réponse (missionsDone).
+  if (done && !isMission(s)) reward(state, s);
   persist();
   // Fin d'une mission : envoi immédiat (pas d'attente) pour retrouver la progression ailleurs.
   if (done) syncSoon(300);
@@ -884,10 +998,11 @@ function next() {
   moment();
 }
 function imposedFinish() {
-  const left = pending(state), open = left.length && !locked();
-  return `<section class="panel celebration"><div class="emoji">${open ? "🌸" : left.length ? "🌱" : "🏆"}</div><h2>${open ? "Ta part du jour est faite !" : left.length ? "Tu avances bien !" : "Révision validée !"}</h2><p>${open ? "Bravo, tout est ouvert pour aujourd’hui." : left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : "Bravo, tout est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", open ? "secondary" : "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length && !open ? "secondary" : "primary")}</p></section>`;
+  const left = pending(state), open = left.length && !themed(), more = gated();
+  return `<section class="panel celebration"><div class="emoji">${open ? "🌸" : left.length ? "🌱" : "🏆"}</div><h2>${open ? "Ta part du jour est faite !" : left.length ? "Tu avances bien !" : "Révision validée !"}</h2><p>${open ? more ? "Bravo ! Tes missions du jour t’attendent." : "Bravo, tout est ouvert pour aujourd’hui." : left.length ? "Il reste encore quelques réussites à trouver. Tu peux continuer ou faire une petite pause." : more ? "Bravo ! Tes missions du jour t’attendent." : "Bravo, tout est ouvert."}</p>${left.map((i) => `<p><strong>${themeOf(i.theme).name}</strong> : ${i.good} réussite${i.good > 1 ? "s" : ""} sur ${i.total}</p>`).join("")}<p>⭐ ${state.session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p>${giftNote(state)}<p>${left.length ? button("Continuer ma révision →", "imposed-next", open ? "secondary" : "primary") + " " : ""}${button("Retour au menu principal", "finish-home", left.length && !open ? "secondary" : "primary")}</p></section>`;
 }
 function finish() {
+  if (isMission(state.session)) return page("Mon aventure du jour", missionEnd(state, state.session, { used: played.used }));
   if (state.session.mode === "general") return page("Bilan général terminé !", generalFinish(state));
   if (state.session.mode === "bilan") return page("Série terminée !", bilanFinish(state, state.session));
   if (state.session.chapter !== undefined)
@@ -919,6 +1034,11 @@ function adventureReport() {
     })
     .join("");
   return `<section class="panel adventure-report"><p class="eyebrow">L’aventure du pont</p><h2>${bridgeCount(state)} parties construites sur 3</h2>${rows || "<p>Une première histoire pour manipuler, comprendre puis essayer sans aide.</p>"}<p class="sub">La construction récompense le travail réalisé. Elle ne certifie pas la maîtrise d’une notion.</p></section>`;
+}
+function openParentSpace() {
+  parentUnlocked = true;
+  parentTab = "today";
+  if (!editing()) resetProgramUi();
 }
 function gatePanel() {
   return page(
@@ -996,13 +1116,14 @@ function parent() {
         "",
       )}</div></details>`).join("")}<p class="notice">${state.session ? "Une mission est en cours : les changements de statut attendront sa fin. " : ""}${skills.length} notions disponibles. La sélection couvre une partie du CE1. Comparez les résultats avec le travail en classe. Aucune donnée envoyée à une IA.</p></section>`;
   const tabs = {
-    today: () => todayPanel(state, { alerts: parentAlerts() }),
-    school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
+    today: () => todayProgram(state) + todayPanel(state, { alerts: parentAlerts() }),
+    program: () => programPanel(state, imposedParentPanel(state, imposedDraft) + parentPlanner(state)),
+    school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${offscreenParentPanel(state)}`,
     progress: () => `${flagsPanel(state)}${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,[caseSummary(state),robotSummary(state),lifeSummary(state)].filter(Boolean).join(" · "),Date.now(),state.life?.shop?needsReport(state,(id)=>skills.find((s)=>s.id===id)?.name??id).map((n)=>`${n.name} (${n.why.toLowerCase()})`).join(", "):"")}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
     settings: () => settings + pausePanel(state) + syncPanel() + rescuePanel(),
   };
   const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";
-  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["today", "Aujourd’hui"], ["school", "École et devoirs"], ["progress", "Ses progrès"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><div class="parent-space">${rest ? pauseBanner(rest.clock, Date.now()) : ""}${badge}${tabs[parentTab]()}</div>`);
+  return page("L’espace parent", `<nav class="parent-tabs" aria-label="Rubriques">${[["today", "Aujourd’hui"], ["program", "Programme"], ["school", "École et devoirs"], ["progress", "Ses progrès"], ["settings", "Réglages"]].map(([id, t]) => button(t, "parent-tab", "", `data-tab="${id}" aria-pressed="${parentTab === id}"`)).join("")}</nav><div class="parent-space">${rest ? pauseBanner(rest.clock, Date.now()) : ""}${badge}${tabs[parentTab]()}</div>`);
 }
 // Le bouton qui vient de servir garde le focus quand la page se redessine.
 function heldButton() {
@@ -1013,9 +1134,12 @@ function heldButton() {
 function render() {
   if (MOVED.has(route)) route = "world";
   if (["home", "missions", "discover", "world", "adventures"].includes(route)) unpark();
-  if (locked() && !allowedWhileLocked()) {
+  if (themed() && !allowedWhileLocked()) {
     route = "imposed";
     toast("Termine d’abord ta révision, et tout s’ouvrira.");
+  } else if (gated() && !WORK.includes(route) && !lingering()) {
+    toast(gate(state, Date.now(), played.used).access === "alterne" ? "Finis une mission, et un moment de jeu s’ouvre." : "Finis d’abord tes missions, et les jeux s’ouvrent.");
+    route = "day";
   }
   document.body.classList.toggle("no-motion", !state.settings.motion);
   document.body.classList.toggle("at-home", atHome());
@@ -1033,6 +1157,7 @@ function render() {
         home,
         link: linkPage,
         imposed: () => (pending(state).length ? page("Ma révision", imposedChildView(state)) : home()),
+        day: () => page("Mon aventure du jour", dayView(state, { used: played.used, just: justDone })),
         adventures,
         village: () => page("Mon village", townView(state)),
         pal: () => page("Mon compagnon", petView(state)),
@@ -1111,7 +1236,7 @@ function scratchFill() {
 }
 // Espace parent : l'essentiel d'abord, le reste replié sous son titre. Un panneau ouvert le reste.
 const openFolds = new Set();
-const FOLDS = ["lessons-parent", "imposed-parent", "digest", "pal-why", "travel-report", "week-panel", "week-report", "general-panel", "map-report", "fluency-report", "follow-report", "disc-parent-summary", "adventure-report", "attempts-report", "dictation-parent", "poem-parent", "offscreen-parent", "sheet-parent", "planner"];
+const FOLDS = ["lessons-parent", "imposed-parent", "digest", "pal-why", "travel-report", "week-panel", "week-report", "general-panel", "map-report", "fluency-report", "follow-report", "disc-parent-summary", "adventure-report", "attempts-report", "dictation-parent", "poem-parent", "offscreen-parent", "sheet-parent", "planner", "prog-models", "prog-exams"];
 function foldParent() {
   if (route !== "parent" || !parentUnlocked) return;
   for (const key of FOLDS) {
@@ -1134,11 +1259,11 @@ const FOLD_TITLES = {
   "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
 const worldCtx = { investigate:id=>{
-  if(locked())return go("imposed");
+  if(locked())return toWall();
   caseAct(state,{caseCmd:"open",caseIndex:id});persist();go("cases");
 }, state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text, "fr-FR", { fail: () => {} }) };
-function newDictationGame() {
-  dictation = newDictation(state, Math.random, canSay());
+function newDictationGame(count) {
+  dictation = newDictation(state, Math.random, canSay(), count);
   if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
 }
 // Un devoir s'ouvre sur son propre contenu ; une dictée commencée se poursuit au même mot.
@@ -1186,6 +1311,42 @@ function taskDo(what, { id, kind }) {
     panel?.querySelector("input, textarea, .task-kinds button")?.focus({ preventScroll: true });
   } else if (what === "cancel") app.querySelector(".task-add")?.focus({ preventScroll: true });
 }
+function dayDo(what, id) {
+  const day = keyOf();
+  if (what === "start") return startDay(id);
+  if (what === "listen") {
+    const t = id === "note" ? null : storyOf(state, day, id);
+    return speak(t ? `${t.title}. ${t.ask}` : dayOf(state, day)?.note ?? "");
+  }
+  if (what === "gift") {
+    if (!openGift(state, day)) return;
+    persist();
+    render();
+    celebrate(true);
+    return app.querySelector(".adv-gift")?.scrollIntoView({ block: "center" });
+  }
+  if (what === "aside") {
+    const m = readMission(state.session?.id);
+    if (!m) return;
+    setAside(state, m.day, m.item);
+    state.session = null;
+    persist();
+    toast("D’accord, on la garde pour une autre fois.");
+    return go("day");
+  }
+  if (what === "play") {
+    if (isMission(state.session)) state.session = null;
+    persist();
+    return go("world");
+  }
+}
+const programCtx = () => ({
+  state, persist, render, toast,
+  tab: (id) => { parentTab = id; render(); scrollTo({ top: 0, behavior: "instant" }); },
+  top: () => scrollTo({ top: 0, behavior: "instant" }),
+  show: (sel) => app.querySelector(sel)?.scrollIntoView({ block: "start" }),
+  focus: (sel) => app.querySelector(sel)?.focus({ preventScroll: true }),
+});
 function discoveryCtx() {
   return {
     state,
@@ -1210,11 +1371,16 @@ function go(to) {
     activityGame = null;
     persist();
   }
+  if (["home", "missions", "world", "adventures", "parent"].includes(to)) fromDay = false;
   if(to!=="village"&&to!=="pal")resetTown();
   if (!["village", "pal", "pal-book"].includes(to)) resetPal();
   const moved = route !== to;
+  // Partir d'elle-même termine le moment de jeu.
+  if (to !== graceRoute) grace = 0;
   route = to;
+  if (["home", "day", "missions", "parent"].includes(to)) prepareDay();
   render();
+  if (to === "day") justDone = "";
   scrollTo({ top: 0, behavior: "instant" });
   guardBack();
   moment();
@@ -1292,7 +1458,7 @@ app.addEventListener("click", (e) => {
     return;
   }
   if(a==="cases"){
-    if(locked())return go("imposed");
+    if(locked())return toWall();
     const changed=caseAct(state,b.dataset);
     persist();
     if(route!=="cases")return go("cases");
@@ -1331,6 +1497,9 @@ app.addEventListener("click", (e) => {
     field.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
+  if (a === "day") return go("day");
+  if (a.startsWith("day-")) return dayDo(a.slice(4), b.dataset.id);
+  if (a.startsWith("prog-")) return parentUnlocked ? programAct(programCtx(), a.slice(5), { ...b.dataset }) : undefined;
   if (a === "realm-talk") return speak(app.querySelector(".garden-say").textContent);
   if (["notebook-start", "notebook-all", "homework-start", "revise-start"].includes(a)) {
     if (state.session && state.session.index < state.session.queue.length) {
@@ -2220,6 +2389,7 @@ app.addEventListener("submit", (e) => {
     namePet(state,e.target.querySelector("input").value);
     persist();render();return;
   }
+  if (["prog-exam", "prog-keep"].includes(e.target.id)) return parentUnlocked ? programSubmit(programCtx(), e.target) : undefined;
   if (e.target.id === "answer-form")
     answer(document.querySelector("#answer-input").value);
   if (e.target.id === "disc-form") discoverySubmit(discoveryCtx());
@@ -2271,8 +2441,7 @@ app.addEventListener("submit", (e) => {
   }
   if (e.target.id === "gate-form") {
     if (document.querySelector("#gate").value.trim() === (rescue ? String(rescue[0] * rescue[1]) : state.settings.pin ?? "56")) {
-      parentUnlocked = true;
-      parentTab = "today";
+      openParentSpace();
       rescue = null;
       render();
     } else toast("Ce n’est pas la réponse attendue. Demande à un adulte.");
@@ -2293,6 +2462,7 @@ app.addEventListener("input", (e) => {
     }else{g.draft=e.target.value;g.attempted=false;g.feedback='';}
     persist();
   }
+  if (parentUnlocked && (e.target.dataset.prog === "note" || e.target.form?.id === "prog-exam")) programInput(programCtx(), e.target);
   // Le texte en cours de saisie survit aux autres réglages de la page.
   if (e.target.id === "dictation-input" && dictation) dictation.draft = e.target.value;
   if (e.target.form?.id === "task-form") Object.assign(taskDraft, Object.fromEntries(new FormData(e.target.form)));
@@ -2317,6 +2487,7 @@ app.addEventListener("change", async (e) => {
     setDay(state,Number(e.target.dataset.schoolDay),e.target.value);
     persist();return;
   }
+  if (parentUnlocked && e.target.dataset.prog !== "note" && programInput(programCtx(), e.target)) return;
   if (e.target.dataset.status) {
     state.skills[e.target.dataset.status].status = e.target.value;
     persist();
@@ -2396,7 +2567,46 @@ function busy() {
   if (route === "play-game") return Boolean(play && !play.finished);
   return ["world", "lesson", "teacher-game", "dictation", "poem-game", "word-game", "cases", "chapter", "discovery"].includes(route);
 }
+// Le moment de jeu du mode alterné : compté seulement quand elle joue vraiment, et jamais affiché.
+let lastTick = Date.now(), touchedAt = Date.now(), keptAt = 0;
+for (const kind of ["pointerdown", "keydown"]) addEventListener(kind, () => (touchedAt = Date.now()), true);
+function playTick() {
+  const now = Date.now(), dt = Math.min(2000, now - lastTick);
+  lastTick = now;
+  if (fatal) return;
+  if (played.day !== keyOf(now)) {
+    Object.assign(played, { day: keyOf(now), used: 0 });
+    writePlayed(localStorage, played);
+    grace = 0;
+    if (["home", "day"].includes(route)) (prepareDay(), render());
+    return;
+  }
+  const g = gate(state, now, played.used);
+  if (grace && !g.locked) grace = 0;
+  if (WORK.includes(route) || document.visibilityState !== "visible" || app.inert || themed()) return;
+  if (grace) {
+    if (now < grace) return;
+    // Un atelier ou un petit jeu commencé se finit, quoi qu'il arrive.
+    if (["activity", "play-game"].includes(route) && busy()) return;
+    grace = 0;
+    toast("Ton moment de jeu est fini. Choisis ta prochaine mission quand tu veux.");
+    return go("day");
+  }
+  if (g.credit === undefined || g.locked || now - touchedAt > 120000) return;
+  played.used = Math.min(g.credit, played.used + dt);
+  if (now - keptAt > 5000 || played.used >= g.credit) {
+    keptAt = now;
+    writePlayed(localStorage, played);
+  }
+  if (played.used >= g.credit) {
+    grace = now + 5 * 60000;
+    graceRoute = route;
+    toast("Ton moment de jeu se termine doucement. Finis tranquillement ce que tu fais.");
+  }
+}
+setInterval(playTick, 1000);
 dailyCopy();
+prepareDay();
 render();
 rest = createPause({
   getState: () => state,
@@ -2407,8 +2617,7 @@ rest = createPause({
   listen: (text) => speak(text),
   check: (code) => code === (state.settings.pin ?? "56"),
   openParent() {
-    parentUnlocked = true;
-    parentTab = "today";
+    openParentSpace();
     go("parent");
   },
   refresh: () => route === "parent" && render(),

@@ -28,6 +28,8 @@ Une mission terminée apporte des étoiles de participation, deux graines et dix
 
 ## Fonctionnalités présentes
 
+**Le programme du jour (0.38)** : le parent choisit une durée, Luna propose les exercices, l'enfant découvre ses missions. Calendrier, quatre façons d'ouvrir les jeux, bilan du soir, modèles et répétitions. Voir [les règles](docs/PROGRAMME.md). Démonstration à profil inventé : `node tools/essai.mjs programme`.
+
 **La grande penderie (0.37)** : 14 tenues, 14 chapeaux, 10 accessoires qui se cumulent, 5 coiffures, 8 couleurs par vêtement, 8 parures pour le compagnon, 29 meubles et objets qui servent tous à quelque chose, 4 papiers peints. Voir [les règles](docs/PENDERIE.md).
 
 **Le village prend vie (0.36)** : une place où vivent six habitants, avec leur caractère, leur histoire et leurs souvenirs. Alma rouvre une vieille pâtisserie, cuit, sert des clients, fixe ses prix, puis prépare un anniversaire qui a lieu le lendemain avec ses décorations. Les commandes sont choisies d'après ce qu'elle a besoin de revoir. Voir [les règles](docs/VILLAGE.md).

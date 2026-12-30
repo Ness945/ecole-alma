@@ -1,8 +1,8 @@
 // Lance l'essai sur cet ordinateur et n'ouvre le navigateur que lorsque l'application répond.
-// node tools/essai.mjs [demo|village|penderie] [--sans-navigateur] ; ports 4380 (essai), 4381 (démonstration), 4382 (démonstration du village) et 4383 (démonstration de la penderie), progressions séparées.
+// node tools/essai.mjs [demo|village|penderie|programme] [--sans-navigateur] ; ports 4380 (essai), 4381 (démonstration), 4382 (démonstration du village), 4383 (démonstration de la penderie) et 4384 (démonstration du programme du jour), progressions séparées.
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-const special = ["village", "penderie"].find((n) => process.argv.includes(n)), demo = Boolean(special) || process.argv.includes("demo"), port = Number(process.env.PORT) || (special ? (special === "village" ? 4382 : 4383) : demo ? 4381 : 4380), url = `http://localhost:${port}/`;
+const special = ["village", "penderie", "programme"].find((n) => process.argv.includes(n)), demo = Boolean(special) || process.argv.includes("demo"), port = Number(process.env.PORT) || (special ? { village: 4382, penderie: 4383, programme: 4384 }[special] : demo ? 4381 : 4380), url = `http://localhost:${port}/`;
 const answers = async () => {
   try {
     return (await (await fetch(url, { signal: AbortSignal.timeout(2000) })).text()).includes("Académie");

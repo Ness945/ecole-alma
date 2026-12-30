@@ -97,7 +97,7 @@ try {
   await tap("parent-gate");
   await page.fill("#gate", "56");
   await page.locator("#gate-form button").tap();
-  await tab(page, "school");
+  await tab(page, "program");
   await page.selectOption('[data-school-day="0"]', "reading");
   assert.equal((await state()).village.week[0], "reading");
   await tap("home");

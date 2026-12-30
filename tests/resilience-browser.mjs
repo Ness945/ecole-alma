@@ -164,7 +164,7 @@ try {
   await act(page, "parent-gate").click();
   await page.locator("#gate").fill("56");
   await page.locator("#gate-form button").click();
-  await tab(page, "school");
+  await tab(page, "program");
   await page.locator('#imposed-form [name="theme"]').selectOption("times");
   for (const id of ["multiplication", "sharing"]) await page.locator(`#imposed-form [value="${id}"]`).uncheck();
   await page.locator('#imposed-form [value="strict"]').check();

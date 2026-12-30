@@ -5,6 +5,7 @@ import { village, growth, friendName } from "./village.js";
 import { mascot } from "./pal-art.js";
 import { homeNews } from "./bourg.js";
 import { dayKey } from "./core.js";
+import { dayDoor } from "./day-ui.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function missionDoor(state) {
   const { session } = state;
@@ -16,24 +17,26 @@ function missionDoor(state) {
 export function gardenHome(state, lock = false, next = null) {
   const name = state.name.trim(),
     hello = name && name !== "Aventurière" ? `Bonjour ${esc(name)} !` : "Bonjour !";
+  // Un thème imposé ferme tout sauf la révision ; le programme du jour ne ferme que les jeux.
+  const wall = Boolean(lock) && lock !== "day", day = dayDoor(state), shut = (icon) => lock && icon !== "mission" && (wall || icon !== "learn");
   const doors = [
-    lock ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...missionDoor(state)],
+    wall && !day ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...(day ?? missionDoor(state))],
     ["learn", "missions", "J’apprends", "Leçons, défis et mots"],
     ["world", "world", "Chez moi", homeNews(state, dayKey())],
     ["adventure", "adventures", "Mon aventure", "Le village, le marché, le Grand Livre"],
   ];
   // Une seule proposition, facultative : les quatre portes restent là. La première porte dit déjà « mission » et « échauffement ».
-  const tip = !lock && next?.action && !["start", "resume", "warmup"].includes(next.kind) ? next : lock ? null : invitation(state);
+  const tip = !lock && next?.action && !["start", "resume", "warmup", "day"].includes(next.kind) ? next : lock || day ? null : invitation(state);
   const bubble = tip
     ? `<button class="garden-next" data-action="${tip.action}" ${tip.attr ?? ""}><small class="garden-say">${hello} ${tip.say}</small><b>${tip.cta} →</b></button>${tip.kind === "pal" ? '<button class="garden-later" data-action="pal-later">Plus tard</button>' : ""}`
-    : `<small class="garden-say" aria-live="polite">${hello} ${lock ? "D’abord <span>ta révision !</span>" : "Par quoi <span>commence-t-on ?</span>"}</small>`;
+    : `<small class="garden-say" aria-live="polite">${hello} ${wall ? "D’abord <span>ta révision !</span>" : lock || day ? "Ton aventure <span>t’attend !</span>" : "Par quoi <span>commence-t-on ?</span>"}</small>`;
   return `<main class="garden-home">
     <h1 class="garden-title">Bienvenue !</h1>
     <div class="garden-friends">${lock ? "" : '<button class="garden-enter" data-action="world" aria-label="Aller dans mon jardin"></button>'}
       <div class="garden-luna">${bubble}<button data-action="realm-talk" aria-label="Écouter Luna"><img src="./assets/luna.png" alt="" width="190" height="190"></button></div>
     </div>
     <nav class="garden-doors" aria-label="Que veux-tu faire ?">${doors
-      .map(([icon, action, title, text]) => `<button class="garden-door door-${icon}${lock && icon !== "mission" ? " locked" : ""}" data-action="${action}"><img src="./assets/home-${icon}.webp" alt="" width="96" height="96"><span><strong>${title}</strong><small>${lock && icon !== "mission" ? "🔒 Après ta révision" : text}</small></span></button>`)
+      .map(([icon, action, title, text]) => `<button class="garden-door door-${icon}${shut(icon) ? " locked" : ""}" data-action="${action}"><img src="./assets/home-${icon}.webp" alt="" width="96" height="96"><span><strong>${title}</strong><small>${shut(icon) ? `🔒 Après ta ${wall ? "révision" : "mission"}` : text}</small></span></button>`)
       .join("")}</nav>
   </main>`;
 }

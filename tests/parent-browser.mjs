@@ -178,8 +178,11 @@ async function run(name, width, height) {
   await tab(page, "progress");
   for (const c of ["digest", "week-panel", "week-report", "general-panel", "map-report", "follow-report", "attempts-report", "dictation-parent", "poem-parent"]) assert.equal(await page.locator(`section.${c}`).count(), 1, c);
   await tab(page, "school");
-  for (const c of ["lessons-parent", "sheet-parent", "imposed-parent", "offscreen-parent", "planner"]) assert.equal(await page.locator(`section.${c}`).count(), 1, c);
+  for (const c of ["lessons-parent", "sheet-parent", "offscreen-parent"]) assert.equal(await page.locator(`section.${c}`).count(), 1, c);
   await check("5-ecole");
+  await tab(page, "program");
+  for (const c of ["imposed-parent", "planner"]) assert.equal(await page.locator(`section.${c}`).count(), 1, c);
+  await check("5-programme");
   await page.locator('#imposed-form [name="theme"]').selectOption("times");
   await page.locator('#imposed-form [value="strict"]').check();
   await page.locator("#imposed-form button.primary").click();

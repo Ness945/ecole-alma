@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}grande-penderie-v1`;
+const CACHE = `${CACHE_PREFIX}programme-du-jour-v1`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -32,6 +32,15 @@ const FILES = [
   "/js/pause.js",
   "/js/pause-ui.js",
   "/css/pause.css",
+  "/css/program.css",
+  "/js/program.js",
+  "/js/composer.js",
+  "/js/day-missions.js",
+  "/js/day-ui.js",
+  "/js/program-ui.js",
+  "/js/program-report.js",
+  "/js/aventure-atlas.js",
+  "/assets/world/aventure.webp",
   "/js/bourg.js",
   "/js/bourg-ui.js",
   "/js/bourg-atlas.js",

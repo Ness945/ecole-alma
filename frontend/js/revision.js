@@ -3,6 +3,7 @@ import { mathsFormats, mathsVariant } from "./varied-maths.js";
 import { frenchFormats, frenchVariant } from "./varied-french.js";
 import { slipOf } from "./slips.js";
 import { missionDimensions } from "./core.js";
+import { formOf, wishOf } from "./program.js";
 
 const formats = {...mathsFormats,...frenchFormats};
 const recentWindow=30*86400000;
@@ -64,6 +65,15 @@ function fact(text){
   return ["+","×"].includes(sign)?[a,b].sort().join(sign):a+sign+b;
 }
 
+// « Uniquement la table de 3 » : le nombre qui se répète doit être celui de la table.
+export function inTable(q,table){
+  const lots=q.diagram?.lots;
+  if(lots)return lots[1]===table;
+  const n=(q.prompt.match(/\d+/g)||[]).map(Number);
+  if(/×/.test(q.prompt))return /…/.test(q.prompt)?n[0]===table:n[1]===table;
+  return n.length===2&&n[1]===table;
+}
+
 // Montrer la piste seulement si le nouvel exemple permet de la mettre en pratique.
 function appliesTo(q,signal) {
   const answer=String(q.answer).toLowerCase();
@@ -107,6 +117,7 @@ export function chooseQuestion(state,s,seed,now=Date.now(),avoid=null){
   const consider=(q,n,turn)=>{
     // Un échauffement reste court, avec une seule réponse par défi.
     if(s.mode==="daily"&&id!=="sentence"&&!["choice","input"].includes(q?.type))return;
+    if(wish?.table&&q&&!inTable(q,wish.table)||forms&&q&&!forms.includes(formOf(q.type)))return;
     if(!q||!q.answer||!q.fingerprint||q.fingerprint.length>=500||seen.has(q.fingerprint+"|"+q.type))return;
     seen.add(q.fingerprint+"|"+q.type);
     const format=trace(q).format;
@@ -136,20 +147,26 @@ export function chooseQuestion(state,s,seed,now=Date.now(),avoid=null){
   };
   // Pour la phrase en désordre, garder la version historique seulement en reprise.
   // Pour les tout petits calculs de reprise, garder le matériel de la banque initiale.
-  const small=!avoid&&opts.ease&&!focused&&opts.tier===0&&["addition","subtract"].includes(id);
+  // Une mission du programme peut fixer la table et les façons de répondre.
+  const wish=wishOf(state,s), turns=wish?.table?60:12;
+  let forms=wish?.forms;
+  const small=!wish&&!avoid&&opts.ease&&!focused&&opts.tier===0&&["addition","subtract"].includes(id);
   const list=small?[]:formats[id]||[];
   const normal=id==="sentence"&&list.length?[]:["classic"];
   const pool=[...normal,...list];
-  for(let i=0;i<pool.length;i++){
+  const search=()=>{for(let i=0;i<pool.length;i++){
     const variant=pool[(i+(seed%pool.length))%pool.length];
-    for(let j=0;j<12;j++){
+    for(let j=0;j<turns;j++){
       const n=(seed+Math.imul(104729,j)+Math.imul(90863,i))>>>0;
       const turn=variant==="classic"?(s.index+j%3):s.index;
       const q=rebuild(id,n,{...opts,turn},variant);
       if(variant!=="classic"&&!q.variant)continue;
       consider(q,n,turn);
     }
-  }
+  }};
+  search();
+  // Aucun exemple avec ces façons de répondre : la notion et la table passent avant.
+  if(!best&&forms){forms=null;search()}
   if(!best){s.questionSeed=classic().seed;s.questionVariant="classic";return}
   Object.assign(s,{questionTier:opts.tier,questionTurn:best.turn,questionSeed:best.seed,questionVariant:best.variant});
   if(best.guided){

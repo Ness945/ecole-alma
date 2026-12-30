@@ -4,6 +4,7 @@
 import { mergeCases } from "./cases-data.js";
 import { mergePoems } from "./poetry.js";
 import { mergeTasks } from "./tasks.js";
+import { mergeProgram } from "./program.js";
 import { mergeFlags } from "./flags.js";
 import { mergeRobot } from "./robot.js";
 import { mergeLife } from "./bourg.js";
@@ -75,7 +76,7 @@ export function slim(state) {
   const { history, skills, ...rest } = state;
   return structuredClone({ ...rest, status: Object.fromEntries(Object.entries(skills).map(([id, s]) => [id, s.status])) });
 }
-const MERGED = ["version", "skills", "history", "cases", "flags", "robot", "life", "modified", "completed", "inventory", "poem", "poemLog", "homework", "tasks", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "world", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
+const MERGED = ["version", "skills", "history", "cases", "flags", "robot", "life", "modified", "completed", "inventory", "poem", "poemLog", "homework", "tasks", "program", "imposed", "dictation", "dictationLog", "offscreen", "pal", "hamlet", "world", "stars", "seeds", "garden", "gardenLevels", "rpg", "village", "settings", "status"];
 // Deux jardins cultivés chacun de son côté : le plus grand terrain, et chaque plante payée reste en terre.
 function bothGardens(local, remote, out) {
   const other = same(out.garden, local.garden) ? remote : local,
@@ -193,6 +194,7 @@ export function mergeStates(local, remote, base = null) {
   mergeCases(out, newer, older);
   mergePoems(out, newer, older);
   mergeTasks(out, newer, older);
+  mergeProgram(out, newer, older);
   mergeFlags(out, newer, older);
   mergeRobot(out, newer, older);
   mergeLife(out, newer, older);

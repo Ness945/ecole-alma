@@ -59,8 +59,8 @@ function shuffle(rng, list) {
 }
 // Les mots les moins sûrs d'abord, puis ceux qu'elle n'a pas revus depuis longtemps.
 // mode : « voice » (voix de l'appareil), « adult » (un adulte lit), « look » (regarder, puis cacher).
-export function newDictation(state, rng = Math.random, voice = true) {
-  const words = shuffle(rng, wordStats(state)).sort((a, b) => a.row - b.row || a.last - b.last).slice(0, DICTATION_WORDS).map((w) => w.word);
+export function newDictation(state, rng = Math.random, voice = true, count = DICTATION_WORDS) {
+  const words = shuffle(rng, wordStats(state)).sort((a, b) => a.row - b.row || a.last - b.last).slice(0, count).map((w) => w.word);
   const g = { words, round: 0, clean: 0, written: 0, mode: voice ? "voice" : "look", trouble: "", finished: false };
   if (state.dictation?.words.length && state.dictation.task) Object.assign(g, { task: state.dictation.task, title: state.dictation.title });
   deal(g, rng);
