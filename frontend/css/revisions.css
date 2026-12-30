@@ -1,0 +1,20 @@
+.rv-panel{margin:18px auto;text-align:left}
+.rv-panel h3{margin:20px 0 8px}
+.rv-panel summary{cursor:pointer;font-weight:800;padding:12px 0}
+.rv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.rv-stats>div,.rv-tip,.rv-line{border-radius:16px;background:#edf7f0;color:#244d47;padding:12px 16px}
+.rv-stats strong{display:block;font:800 1.65rem var(--serif)}
+.rv-tip{background:#fff3dc;color:#5a3d31;margin:8px 0}
+.rv-tip p{margin:4px 0 10px}
+.rv-bars>div,.rv-line{display:flex;align-items:center;gap:12px;margin:6px 0}
+.rv-bars span{min-width:6em}
+.rv-bars meter{flex:1;min-width:0;height:22px;accent-color:#28755c}
+.rv-line{flex-wrap:wrap}
+.rv-line b{flex:1 1 155px}
+.rv-switch{border:2px solid #e4d7ba;color:#785338}
+.outing .rv-invite{margin:9px auto;gap:6px}
+.outing .rv-invite button{background:#fff0d6;color:#663e28;min-height:44px;font-size:16px}
+.rv-letter{border:3px dashed #e2b588;background:#fffdf9;border-radius:20px;padding:18px;margin:10px 0}
+.rv-letter p{margin:10px auto 0}
+.rv-letter b{color:#235e53}
+@media(max-width:500px){.rv-stats{grid-template-columns:1fr 1fr}.rv-stats div:last-child{grid-column:1/-1}.outing .rv-invite button{font-size:14px}}

@@ -2,7 +2,7 @@ import { nextOne, unfold } from "./doors.mjs";
 // Adaptation après échecs (exemple plus facile, indice en deux temps) et suivi parent détaillé.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -17,14 +17,7 @@ const noOverflow = async (label) => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} ${w}×${h}`);
   }
 };
-const question = () =>
-  page.evaluate(async () => {
-    const s = JSON.parse(localStorage.getItem("academie.save.v2")).session,
-      st = JSON.parse(localStorage.getItem("academie.save.v2")),
-      { exercise } = await import("/js/exercises.js"),
-      id = s.queue[s.index];
-    return exercise(id, s.questionSeed, st.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
-  });
+const question = () => currentQuestion(page);
 async function reply(correct) {
   const q = await question();
   if (q.type === "input") {

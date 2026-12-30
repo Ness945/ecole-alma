@@ -9,6 +9,7 @@ import { dueText, hasPoem, heardStar, poemOf } from "./poetry.js";
 import { dailyAvailable, reviewQueue, warmupReady } from "./extras.js";
 import { weakQueue } from "./evaluation.js";
 import { currentChallenge, offscreenCard } from "./offscreen.js";
+import { caseCard } from "./cases.js";
 import { playTeaser } from "./play-games.js";
 import { invitation } from "./luna-memory.js";
 import { activities, activityCards } from "./activities.js";
@@ -89,7 +90,7 @@ export function learnHome(state) {
   const todo = forChild(state).length > 0, resume = state.session && state.session.index < state.session.queue.length;
   return `${imposedBanner(state)}${todo && !resume ? homeworkPanel(state) : lunaCard(state)}
 <h2 class="learn-title">Mes matières</h2><div class="subject-tiles">${subjects.map((s) => b(`<span aria-hidden="true">${s.icon}</span><strong>${s.name}</strong>`, "subject", `data-subject="${s.name}"`, `subject-tile ${s.className}`)).join("")}</div>
-<h2 class="learn-title">Je joue avec Luna</h2>${playTeaser(activityCards() + teacherCard() + gameCard("dictation", "🪄", "La dictée magique", "J’écoute et j’écris", "dictation-start") + gameCard("words", "🧩", "L’atelier des mots", "Mots à trous et mots fléchés", "words-open"))}
+<h2 class="learn-title">Je joue avec Luna</h2>${playTeaser(caseCard(state) + activityCards() + teacherCard() + gameCard("dictation", "🪄", "La dictée magique", "J’écoute et j’écris", "dictation-start") + gameCard("words", "🧩", "L’atelier des mots", "Mots à trous et mots fléchés", "words-open"))}
 <h2 class="learn-title">Mes affaires</h2>${belongings(state)}${todo && !resume ? "" : homeworkPanel(state)}${offscreenCard(state)}
 <details class="more-missions"><summary>D’autres missions</summary>${learnExtras(state, todo && !resume ? "" : nextStep(state).action)}</details>`;
 }

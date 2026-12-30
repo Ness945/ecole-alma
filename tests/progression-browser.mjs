@@ -2,8 +2,7 @@ import { door, explained, unfold } from "./doors.mjs";
 // Du bilan aux missions, en passant par une reprise avec réponse inachevée.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
-import { exercise } from "../frontend/js/exercises.js";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const browser = await launch(chromium);
 const page = await browser.newPage({ viewport: { width: 800, height: 1100 }, reducedMotion: "reduce" });
@@ -23,10 +22,7 @@ async function checkLayout(name) {
   }
 }
 async function question() {
-  const { session: s, skills } = await state(), id = s.queue[s.index];
-  const q = exercise(id, s.questionSeed, skills[id].level, s.index, s.questionEase, s.questionTier, {
-    person: s.questionPerson, written: s.mode === "general",
-  });
+  const q = await currentQuestion(page);
   assert.equal(await page.locator(".exercise h2").textContent(), q.prompt);
   return q;
 }

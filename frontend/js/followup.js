@@ -73,12 +73,12 @@ export function errorOf(e) {
   const a = String(e.answer ?? "").trim(),
     x = String(e.expected ?? "").trim();
   if (e.answer !== undefined && a === "") return { code: "empty", label: "Pas de réponse" };
-  const sl = slipOf({ skill: e.skill, prompt: e.prompt, answer: e.answer, expected: e.expected });
+  const sl = slipOf(e);
   if (sl) return { code: sl.code, label: sl.label };
   const na = Number(a.replace(",", ".")),
     nx = Number(x.replace(",", "."));
   if (a !== "" && x !== "" && Number.isFinite(na) && Number.isFinite(nx)) {
-    const nums = (String(e.prompt ?? "").match(/\d+/g) || []).map(Number);
+    const nums = ["reverse","factor","extra","until","before","travel"].includes(e.format) ? [] : (String(e.prompt ?? "").match(/\d+/g) || []).map(Number);
     if (e.skill === "subtract" && nums.length >= 2 && na === nums[0] + nums[1]) return { code: "op", label: "Additionne au lieu de soustraire" };
     if (e.skill === "addition" && nums.length >= 2 && na === Math.abs(nums[0] - nums[1])) return { code: "op", label: "Soustrait au lieu d'additionner" };
     if (e.skill === "multiplication" && nums.length >= 2 && na === nums[0] + nums[1]) return { code: "op", label: "Additionne au lieu de multiplier" };

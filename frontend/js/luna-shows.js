@@ -278,9 +278,31 @@ function draw(q) {
     default: return "";
   }
 }
+// Avec les variantes, les valeurs viennent du générateur. L’ordre des nombres
+// de la consigne peut différer de celui du calcul (erreur à corriger, inconnue…).
+function drawVariant(q) {
+  if (q.coachingPrompt) return draw({...q,prompt:q.coachingPrompt});
+  const d = q.diagram;
+  if (!d) return "";
+  const answer = String(q.answer).toLowerCase();
+  if (d.conjugation) return conjugationTable(d.conjugation);
+  if (d.tags) return tags(d.tags.map(([word,label])=>[word,esc(label),word.toLowerCase()===answer]));
+  if (d.lots) {
+    const [n,k] = d.lots;
+    return groups(n,k) + say("<b>"+n+" × "+k+" = "+n*k+"</b>");
+  }
+  if (d.parts) return bars(...d.parts) + say(d.parts[1]+" + "+d.parts[2]+" = "+d.parts[0]);
+  if (d.number!==undefined) return tenBlocks(d.number) + columns([["",d.number]],d.column);
+  if (d.line) {
+    const mark=d.line.find(v=>String(v)===answer || q.skill==="duration" && q.variant!=="until" && v===answer+" h");
+    return strip(d.line,mark) + (q.skill==="duration" ? say("Chaque pas dure une heure.") : "");
+  }
+  return "";
+}
+
 export function lunaShows(q) {
   try {
-    const html = draw(q);
+    const html = q.variant ? drawVariant(q) : draw(q);
     return html && !/undefined|NaN|\[object/.test(html) ? `<div class="luna-shows">${html}</div>` : "";
   } catch {
     return "";

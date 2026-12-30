@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const shots = process.env.SHOTS;
 const browser = await launch(chromium);
@@ -30,11 +30,7 @@ const open = async (page, code = "56") => {
 // Répond juste en lisant la bonne réponse dans le module d'exercices.
 const answer = async (page) => {
   await page.locator(".exercise").waitFor();
-  const q = await page.evaluate(async () => {
-    const { exercise } = await import("/js/exercises.js");
-    const st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session, id = s.queue[s.index];
-    return exercise(id, s.questionSeed, st.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, { person: s.questionPerson });
-  });
+  const q = await currentQuestion(page);
   if (q.type === "input") {
     await page.locator("#answer-input").fill(q.answer);
     await page.getByRole("button", { name: "Valider", exact: true }).click();
@@ -89,7 +85,14 @@ try {
   // « Je ne sais pas » ne valide rien et ne bloque rien.
   await page.getByRole("button", { name: /Je ne sais pas/ }).click();
   await nextOne(page);
-  while ((await state(page)).session.index < (await state(page)).session.queue.length) await answer(page);
+  await answer(page);
+  // La séance garde sa longueur. La réussite manquante est demandée à la suivante.
+  await page.getByText("Tu avances bien !").waitFor();
+  await page.getByText(/1 réussite sur 2/).waitFor();
+  assert.equal(await act(page, "world").count(), 0);
+  await act(page, "imposed-next").click();
+  assert.deepEqual((await state(page)).session.queue, ["tables"]);
+  await answer(page);
   await page.getByText("Révision validée !").waitFor();
   await shot(page, "revision-validee");
   await act(page, "finish-home").click();

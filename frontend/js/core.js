@@ -1,3 +1,5 @@
+import { validCases } from "./cases-data.js";
+import { variedPlan } from "./revision-plan.js";
 import { validPoem, validPoemLog } from "./poetry.js";
 import { validHomework } from "./notebook.js";
 import { validImposed } from "./imposed.js";
@@ -58,7 +60,7 @@ export function fresh() {
   };
 }
 // Détails conservés par réponse pour le suivi parent (tous facultatifs : anciennes sauvegardes valides).
-export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos", "tier", "person", "probe", "teach"];
+export const DETAIL_KEYS = ["prompt", "answer", "expected", "ms", "hints", "ease", "mission", "pos", "tier", "person", "probe", "teach", "assessment", "format", "gesture", "scaffold"];
 function lastPractice(state, id) {
   const since = state.placement?.results.some((r) => r.skill === id) ? state.placement.at : -1;
   return state.history.filter((e) => e.skill === id && !e.probe && !e.teach && e.at > since).slice(-3);
@@ -140,30 +142,7 @@ export function eligible(state) {
   return skills.filter((s) => !s.optional && state.skills[s.id].status === "seen");
 }
 export function plan(state, count = 5, now = Date.now()) {
-  const id = scheduled(state, now);
-  const queue = regularPlan(state, count, now);
-  if (!id) return queue;
-  // Une priorité du jour, tout en conservant les rappels espacés.
-  return queue.map((skill,i) => i % 3 === 0 ? id : skill);
-}
-function regularPlan(state, count, now) {
-  let pool = eligible(state).sort(
-    (a, b) => (state.skills[a.id].due || 0) - (state.skills[b.id].due || 0),
-  );
-  const focus = personalizedQueue(state, count);
-  if (focus.length) {
-    // Deux défis adaptés puis un rappel ou une autre notion déjà travaillée.
-    const others = pool.filter((s) => !focus.includes(s.id));
-    if (others.length) {
-      let next = 0, review = 0;
-      return focus.map((_, i) => i % 3 === 2 ? others[review++ % others.length].id : focus[next++]);
-    }
-    return focus;
-  }
-  const discovering = pool.find((s) => state.skills[s.id].level < 2);
-  if (discovering) pool = [discovering];
-  if (!pool.length) return [];
-  return Array.from({ length: count }, (_, i) => pool[i % pool.length].id);
+  return variedPlan(state,eligible(state),personalizedQueue(state,count),scheduled(state,now),count,now);
 }
 const levelOf = (s, id) =>
   mastered(s, id) ? 5
@@ -292,6 +271,10 @@ function validSession(raw, s) {
     s.order.some((x) => !integer(x) || x > 20)
   )
     return false;
+  for(const k of ["mixedPlan","changed","questionGuided"])if(typeof s[k]!=="boolean")delete s[k];
+  for(const k of ["questionVariant","priority","questionHelp"])if(typeof s[k]!=="string"||!/^[a-z][a-z0-9_-]{0,40}$/i.test(s[k]))delete s[k];
+  if(!integer(s.questionTurn)||s.questionTurn>40)delete s.questionTurn;
+  if(!integer(s.questionLevel)||s.questionLevel>5)delete s.questionLevel;
   if (s.questionBank !== undefined && s.questionBank !== 28) return false;
   return true;
 }
@@ -343,6 +326,7 @@ export function validate(raw) {
   if (!validHomework(raw.homework)) fail();
   if (!validImposed(raw.imposed)) fail();
   if (!validDictation(raw.dictation) || !validDictationLog(raw.dictationLog) || !validOffscreen(raw.offscreen)) fail();
+  if (!validCases(raw.cases)) delete raw.cases;
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   // Devoirs : l'ancienne poésie, les anciens mots et les anciennes leçons rejoignent la liste.
   adoptTasks(raw);
@@ -382,12 +366,14 @@ export function validate(raw) {
       if (!e || typeof e !== "object") continue;
       for (const k of ["prompt", "answer", "expected", "mission"])
         if (k in e) typeof e[k] === "string" ? (e[k] = e[k].slice(0, k === "prompt" ? 140 : 80)) : delete e[k];
+      for(const k of ["format","gesture","scaffold"])if(typeof e[k]!=="string"||!/^[a-z][a-z0-9_-]{0,60}$/i.test(e[k]))delete e[k];
       if ("ms" in e && !(Number.isFinite(e.ms) && e.ms >= 0)) delete e.ms;
       else if ("ms" in e) e.ms = Math.min(e.ms, 600000);
       for (const k of ["hints", "pos"]) if (k in e && !(Number.isInteger(e[k]) && e[k] >= 0 && e[k] < 100)) delete e[k];
       if ("ease" in e && typeof e.ease !== "boolean") delete e.ease;
       if ("tier" in e && (!integer(e.tier) || e.tier > maxTier(e.skill))) delete e.tier;
       if ("person" in e && (!integer(e.person) || e.person > 3)) delete e.person;
+      if(e.assessment!==true)delete e.assessment;
       if ("teach" in e && !validTeach(e.teach)) delete e.teach;
       if ("probe" in e && (typeof e.probe !== "boolean" || e.tier === undefined)) delete e.probe;
     }

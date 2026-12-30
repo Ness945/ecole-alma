@@ -1,3 +1,4 @@
+import { letters, postcard } from "./field-lessons.js";
 import { shops, trips, boards, trails, trailStep, produce, stampIds, souvenirs, earned } from "./outings.js";
 import { islands } from "./islands.js";
 import { itemOf, owns, wallet, world, buy, wear } from "./world-data.js";
@@ -17,7 +18,7 @@ function mixed(list){
   return copy;
 }
 
-export function outing({root,state,scene,close,walk,travel,install,save,ring,motion},page,arg){
+export function outing({root,state,scene,close,walk,travel,install,save,ring,motion,investigate,listen},page,arg){
   const w=world(state),has=id=>w.stamps?.includes(id),count=()=>w.stamps?.length||0;
   let actions=[],home,challenge,stamp,medal;
   function btn(html,fn,cls="",attrs=""){
@@ -64,13 +65,45 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
   function directory(){
     frame("Rue des boutiques",()=>`<p>Choisis une boutique pour y aller à pied.</p><div class="ot-grid">${shops.map(s=>btn(icon(s.art)+s.name+(has("shop"+s.index)?" ✓":""),()=>walk(s.index))).join("")}${btn("Mon passeport · "+count()+"/19",album,"primary")}</div>`);
   }
+  function letter(place,back){
+    const note=postcard(state,place,Math.floor(Math.random()*1e8));
+    let found=false,help=false,done=false;
+    const artOrder=mixed(note.items),choices=mixed(note.choices||[]);
+    const more=()=>{
+      help=true;
+      msg(found?note.hint:"Luna cherche cet objet · "+note.one+".");
+    };
+    function respond(correct){
+      if(!correct){more();return}
+      if(!found&&note.task!=="clues"){found=true;draw();return}
+      if(done)return;
+      done=true;
+      w.letters=letters([...(w.letters||[]),{at:Date.now(),art:note.art,place,task:note.task,alone:!help}]);
+      save();ring();
+      frame("Lettre envoyée !",()=>`<div class="ot-medal">${icon(note.art)}</div><p>${note.why||"Tu as retrouvé mon dessin. Merci pour ton aide !"}</p>
+        <div class="ot-row">${btn("Une autre lettre",()=>letter(place,back))}${btn("Retour",back,"primary")}</div>`,back);
+    }
+    function draw(){
+      const text=found?note.prompt:note.clue;
+      frame("Le courrier de Luna",()=>`<div class="rv-letter">
+        <b>${found?"Prépare ma réponse":"Quel dessin va avec ce message ?"}</b>
+        ${found?icon(note.art):""}<p>${text}</p></div>
+        <div class="ot-grid">${found?choices.map(c=>btn(c,()=>respond(c===note.answer))).join(""):artOrder.map(([art])=>btn(icon(art),()=>respond(art===note.art))).join("")}</div>
+        <div class="ot-row">${btn("Écouter",()=>listen(text))}${btn("Un indice",more)}</div>`,back);
+    }
+    draw();
+  }
+  function invitations(place,back){
+    const id={shop3:"gateau",lagoon:"lettre",grove:"miel",frost:"neige",sky:"etoile"}[place];
+    return `<div class="ot-row rv-invite">${btn("✉ Courrier de Luna",()=>letter(place,back))}${id?btn("Mener l’enquête",()=>investigate(id)):""}</div>`;
+  }
   function shop(index){
     const s=shops[index];
     home=()=>shop(index);stamp="shop"+index;medal=s.art;titleOfGame=s.task;
     challenge=()=>order(s);
     frame(s.name,()=>`<div class="ot-shop" style="background-position:${s.index/6*100}% center"></div>
       <div class="ot-row">${btn(s.task+(has(stamp)?" ✓":"")+" · Gratuit",challenge,"primary")}<strong>${wallet(state)} pièces</strong></div>
-      <div class="ot-grid">${s.shelf.map(id=>btn(icon(id)+`<b>${label(id)}</b><small>${owns(state,id)?"À moi":itemOf(id).price+" pièces"}</small>`,()=>offer(id))).join("")}</div>`,directory);
+      ${invitations("shop"+index,home)}<div class="ot-grid">${s.shelf.map(id=>btn(icon(id)+`<b>${label(id)}</b><small>${owns(state,id)?"À moi":itemOf(id).price+" pièces"}</small>`,()=>offer(id))).join("")}</div>`,directory);
   }
   function offer(id){
     const it=itemOf(id),mine=owns(state,id),left=wallet(state)-it.price;
@@ -112,7 +145,7 @@ export function outing({root,state,scene,close,walk,travel,install,save,ring,mot
     draw();
   }
   function islandMenu(){
-    frame(islands[scene].name,()=>`<p>Trois aventures gratuites à découvrir.</p><div class="ot-grid">${trips[scene].map(([n,art],i)=>btn(icon(art)+n+(has(scene+"-"+i)?" ✓":""),()=>game(i))).join("")}</div>${btn("Mon passeport · "+count()+"/19",album,"primary")}`);
+    frame(islands[scene].name,()=>`<p>Trois aventures gratuites à découvrir.</p><div class="ot-grid">${trips[scene].map(([n,art],i)=>btn(icon(art)+n+(has(scene+"-"+i)?" ✓":""),()=>game(i))).join("")}</div>${btn("Mon passeport · "+count()+"/19",album,"primary")}${invitations(scene,islandMenu)}`);
   }
   function game(index){
     const [name,art,type]=trips[scene][index];

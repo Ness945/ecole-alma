@@ -2,7 +2,7 @@ import { nextOne, openLesson, tab } from "./doors.mjs";
 // Usage: node tests/browser.mjs <chemin-du-module-playwright>
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 import { mkdir } from "node:fs/promises";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.argv[2] || "playwright");
@@ -73,19 +73,7 @@ try {
   let n = 0;
   while (await page.locator(".exercise").count()) {
     if (++n > 20) throw Error("Mission bloquée");
-    const q = await page.evaluate(async () => {
-      const s = JSON.parse(localStorage.getItem("academie.save.v2"));
-      const { exercise } = await import("/js/exercises.js");
-      return exercise(
-        s.session.queue[s.session.index],
-        s.session.questionSeed ??
-          (s.session.seed + s.session.index * 7919) >>> 0,
-        s.skills[s.session.queue[s.session.index]].level,
-        s.session.index,
-        false,
-        s.session.questionTier ?? 1,
-      );
-    });
+    const q = await currentQuestion(page);
     if (q.type === "blocks") {
       const current = await page.evaluate(
         () =>
@@ -109,6 +97,7 @@ try {
         .locator(".choices")
         .getByRole("button", { name: q.answer, exact: true })
         .click();
+    if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
     await nextOne(page);
   }
   await page.getByRole("heading", { name: "Bravo, mission accomplie !" }).waitFor();

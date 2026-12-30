@@ -55,7 +55,12 @@ import {
   dayKey,
 } from "./core.js";
 import { keepCopy, listCopies, readCopy } from "./backups.js";
-import { ENGLISH, exercise, check, nearCheck, diagnostic, explain, selectExercise } from "./exercises.js";
+import { caseAct, casesView, caseSummary } from "./cases.js";
+import { scheduled } from "./village.js";
+import { chooseQuestion, questionAt, trace, canChange, supportAdvice } from "./revision.js";
+import { varietyReport } from "./revision-report.js";
+import { revisit } from "./revision-plan.js";
+import { ENGLISH, check, nearCheck, diagnostic, explain } from "./exercises.js";
 import { exercise as legacyExercise } from "./exercises-v03.js";
 import { palBook, palTouch, resetPal } from "./pal-ui.js";
 import { postpone, settlePal } from "./luna-memory.js";
@@ -332,7 +337,7 @@ window.speechSynthesis?.addEventListener?.("voiceschanged", () => dictation && h
 const DOOR = {
   ...Object.fromEntries(["album", "village", "pal", "story", "science"].map((r) => [r, "adventures"])),
   ...Object.fromEntries(["book", "clearing", "bridge", "chapter"].map((r) => [r, "adventures"])),
-  ...Object.fromEntries(["lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject", "task"].map((r) => [r, "missions"])),
+  ...Object.fromEntries(["cases", "lesson", "words", "bilan", "poem", "play", "notebook", "teacher", "dictation", "activity", "subject", "task"].map((r) => [r, "missions"])),
   "poem-game": "poem",
   "word-game": "words",
   market: "adventures",
@@ -425,9 +430,7 @@ const home = () => gardenHome(state, locked(), nextStep(state));
 const adventures = () => page("Mon aventure", places(state) + storyTeaser(state) + marketTeaser(state) + discoveryTeaser(state));
 // Les anciens écrans de décoration (château, chambre, potager, carte, boutique, souhaits) mènent tous au nouveau lieu.
 const MOVED = new Set(["kingdom", "castle", "room", "rooms", "garden", "avatar", "collection", "wish-shop", "legacy-outfits", "map"]);
-function questionOptions(s) {
-  return { legacy: !s.progressive, person: s.questionPerson, written: s.mode === "general", oldBank: s.questionBank !== 28 };
-}
+
 function current() {
   const s = state.session;
   if (s.adventure !== undefined) return adventureExercise(s);
@@ -443,20 +446,11 @@ function current() {
     s.questionPerson = personFor(state, s, id);
     // Une question déjà posée avant la mise à jour garde son énoncé ; les suivantes viennent des nouvelles listes.
     s.questionBank = 28;
-    s.questionSeed = selectExercise(
-      id,
-      seed,
-      state.skills[id].level,
-      s.index,
-      state.history,
-      s.questionEase,
-      s.questionTier,
-      questionOptions(s),
-    ).seed;
+    chooseQuestion(state,s,seed);
     s.qStart = Date.now();
     persist();
   }
-  return exercise(id, s.questionSeed, state.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, questionOptions(s));
+  return questionAt(state,s);
 }
 function bridge() {
   const n = nextStage(state),
@@ -515,6 +509,7 @@ function start(mode = "normal", id = null, count = 5, forced = null, imposed = f
     confidence: "",
     answered: false,
     order: [],
+    ...(!forced && !id && ["normal","mini"].includes(mode) ? {mixedPlan:true,priority:scheduled(state,Date.now())} : {}),
     ...(imposed || locked() ? { imposed: true } : {}),
   };
   persist();
@@ -686,19 +681,21 @@ function mission() {
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     Date.now() - s.started > 20 * 60000;
-  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 Cet exemple est un peu plus facile pour repartir doucement.${q.support && q.hint ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
+  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
-      ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}</div>`
+      ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}${!askingNow(s)&&canChange(s,q.skill)?button("↻ Essayer autrement","another-format","quiet small rv-switch"):""}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s) ? "" : coach(state,q)}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s)||!forCoach(q) ? "" : coach(state,forCoach(q))}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
 }
 // Le parcours guidé de la question ratée en cours, gardé en mémoire le temps de la question.
 let coaching = null;
+// Le calcul à manipuler est celui qui résout la question, y compris à rebours.
+const forCoach = q => q.coachingPrompt ? { ...q, prompt: q.coachingPrompt } : q.variant ? null : q;
 function coachingFor(s, q) {
   // Un bilan mesure : on y garde l'explication simple.
-  if (["bilan", "general"].includes(s.mode)) return null;
+  if (!forCoach(q)||["bilan", "general"].includes(s.mode)) return null;
   const key = `${s.id}:${s.index}`;
-  if (coaching?.key !== key) coaching = newCoaching(key, q) || { key, none: true };
+  if (coaching?.key !== key) coaching = newCoaching(key, forCoach(q)) || { key, none: true };
   return coaching.none ? null : coaching;
 }
 const guiding = (s) => Boolean(s.answered && coaching && !coaching.none && !coaching.done && !coaching.skipped && coaching.key === `${s.id}:${s.index}`);
@@ -784,6 +781,7 @@ function answer(value, skip = false) {
       assisted: s.assisted || skip || Boolean(q.guided) || Boolean(q.support),
       dimension: q.dimension,
       fingerprint: q.fingerprint,
+      ...trace(q),
       confidence: s.confidence,
       error: correct ? "" : skip ? "dont_know" : d.code,
       // Détails pour le suivi parent (jamais envoyés nulle part, restent dans la sauvegarde locale)
@@ -796,6 +794,7 @@ function answer(value, skip = false) {
       ...(s.progressive ? { tier: s.questionTier } : {}),
       ...(q.person !== undefined ? { person: q.person } : {}),
       ...(s.mode === "general" ? { probe: true } : {}),
+      ...(s.mode === "bilan" ? { assessment: true } : {}),
       mission: String(s.id).slice(0, 60),
       pos: s.index,
     },
@@ -813,15 +812,12 @@ function answer(value, skip = false) {
         : ["Tu as trouvé ! Garde cette stratégie pour le prochain défi.", "Bravo, tu as réussi toute seule !", "Bien joué ! Prête pour la suite ?"][s.index % 3]
     : wrongFeedback(q, value, skip, d);
   if (s.mode === "bilan") recordAssessment(state, q.skill, s.id, outcomeOf(correct, s.assisted || skip || Boolean(q.guided) || Boolean(q.support), skip));
-  const fixedLength = ["bilan", "general", "conjugation", "personal", "daily"].includes(s.mode);
-  if (!correct && s.queue.length < 16 && !fixedLength) s.queue.push(q.skill);
-  // Trois échecs de suite : on revoit d'abord une notion de base déjà abordée, puis on reprend.
-  const pre = !correct && s.adventure === undefined && s.chapter === undefined && !fixedLength ? recallFor(state, q.skill) : null;
-  if (pre && !(s.recalled || []).includes(pre) && s.queue.length < 16) {
-    s.queue.splice(s.index + 1, 0, pre);
-    s.recalled = [...(s.recalled || []), pre];
-    s.note = `On revoit d’abord « ${skills.find((x) => x.id === pre).name} » pour repartir sur de bonnes bases.`;
-    s.noteAt = s.index + 1;
+  if(!correct){
+    const pre=revisit(s,q.skill,recallFor(state,q.skill));
+    if(pre){
+      s.note = "On reprend « "+skills.find(x=>x.id===pre).name+" » pour repartir sur de bonnes bases.";
+      s.noteAt=s.index+1;
+    }
   }
   persist();
   render();
@@ -836,6 +832,7 @@ function next() {
   const s = state.session;
   if (!s?.answered) return;
   s.index++;
+  for(const key of ["questionTurn","questionVariant","questionGuided","questionHelp","questionLevel","changed"]) delete s[key];
   delete s.questionSeed;
   delete s.questionEase;
   delete s.questionTier;
@@ -975,7 +972,7 @@ function parent() {
   const tabs = {
     today: () => todayPanel(state, { alerts: parentAlerts() }),
     school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
-    progress: () => `${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
+    progress: () => `${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,caseSummary(state))}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
     settings: () => settings + syncPanel() + rescuePanel(),
   };
   const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";
@@ -1031,6 +1028,7 @@ function render() {
         "discovery-parent": discoveryParentPage,
         worksheet: () => (parentUnlocked ? page("Une fiche à imprimer", worksheetView()) : parent()),
         missions: discover,
+        cases: () => page("Les enquêtes de Luna", casesView(state)),
         subject: () => page(selectedSubject, subjectView(state, selectedSubject)),
         bilan: bilanPage,
         world: () => '<main class="world-page"><h1 class="sr-only">Chez Alma, ma maison et mon jardin</h1></main>',
@@ -1109,7 +1107,10 @@ const FOLD_TITLES = {
   "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
   "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
-const worldCtx = { state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text, "fr-FR", { fail: () => {} }) };
+const worldCtx = { investigate:id=>{
+  if(locked())return go("imposed");
+  caseAct(state,{caseCmd:"open",caseIndex:id});persist();go("cases");
+}, state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text, "fr-FR", { fail: () => {} }) };
 function newDictationGame() {
   dictation = newDictation(state, Math.random, canSay());
   if (dictation.mode === "look") dictation.trouble = state.settings.sound ? "voice" : "sound";
@@ -1258,6 +1259,29 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const a = b.dataset.action;
+  if(a==="case-read" && route==="cases"){
+    const lines=app.querySelectorAll(".case-page h3, .case-page p");
+    speak([...lines].map(el=>el.textContent).join(" "));
+    return;
+  }
+  if(a==="cases"){
+    if(locked())return go("imposed");
+    const changed=caseAct(state,b.dataset);
+    persist();
+    if(route!=="cases")return go("cases");
+    render();if(changed)scrollTo({top:0,behavior:"instant"});
+    return;
+  }
+  if(a==="another-format"){
+    const s=state.session;
+    if(!s||!canChange(s,s.queue[s.index])||askingNow(s))return;
+    if(app.querySelector("#answer-input")?.value.trim())return toast("Tu as commencé ta réponse. Efface-la pour changer.");
+    const q=current();
+    chooseQuestion(state,s,(s.questionSeed+987541)>>>0,Date.now(),{...q,...trace(q)});
+    s.changed=true;s.qStart=Date.now();coaching=null;
+    persist();render();app.querySelector(".task-prompt")?.scrollIntoView({block:"nearest"});
+    return;
+  }
   if (a.startsWith("town-")) {
     townAction(b,{state,go,render,persist,celebrate});
     // Les jeux du village redessinent leur cadre sans repasser par « render ».
@@ -1336,7 +1360,7 @@ app.addEventListener("click", (e) => {
     if (!state.session?.answered || !guiding(state.session)) return;
     if (a === "step-skip") coaching.skipped = true;
     else if (tryStep(coaching, b.dataset.value)) {
-      bringCloser(state.session);
+      if(!state.session.mixedPlan)bringCloser(state.session);
       persist();
     }
     render();
@@ -1916,9 +1940,9 @@ app.addEventListener("click", (e) => {
     // Indice en deux temps : d'abord un coup de pouce, puis l'aide complète.
     sh.feedback =
       sh.hints === 1 && hq.hint && !hq.audio && hq.type !== "blocks"
-        ? hq.firstHint || (["number", "addition", "subtract", "multiplication", "problem"].includes(hq.skill)
+        ? (hq.firstHint || (["number", "addition", "subtract", "multiplication", "problem"].includes(hq.skill)
           ? "Fais-toi une image dans ta tête ou compte sur tes doigts."
-          : "Relis lentement la consigne et cherche le mot important.") + " Touche « Encore un indice » si tu veux plus d’aide."
+          : "Relis lentement la consigne et cherche le mot important.")) + " Touche « Encore un indice » si tu veux plus d’aide."
         : hq.hint;
     persist();
     render();

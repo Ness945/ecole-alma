@@ -2,7 +2,7 @@ import { door, nextOne, tab } from "./doors.mjs";
 // Défi du jour, rappel de Luna, album, bilan parent, réglages, rappel de sauvegarde.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -23,11 +23,7 @@ async function answerAll() {
   let n = 0;
   while (await page.locator(".exercise").count()) {
     if (++n > 20) throw Error("Mission bloquée");
-    const q = await page.evaluate(async () => {
-      const s = JSON.parse(localStorage.getItem("academie.save.v2"));
-      const { exercise } = await import("/js/exercises.js");
-      return exercise(s.session.queue[s.session.index], s.session.questionSeed ?? (s.session.seed + s.session.index * 7919) >>> 0, s.skills[s.session.queue[s.session.index]].level, s.session.index, false, s.session.questionTier ?? 1);
-    });
+    const q = await currentQuestion(page);
     if (q.type === "input") {
       await page.locator("#answer-input").fill(q.answer);
       await page.getByRole("button", { name: "Valider", exact: true }).click();

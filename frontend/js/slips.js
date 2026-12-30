@@ -9,28 +9,35 @@ const plain = (t) =>
     .replace(/[^a-z0-9 ]/g, "")
     .trim();
 const slip = (code, label, tip) => ({ code, label, tip });
-export function slipOf({ skill, prompt, answer, expected }) {
+export function slipOf({ skill, prompt, answer, expected, format }) {
   const a = String(answer ?? "").trim(),
     x = String(expected ?? "").trim();
   if (!a || a === x) return null;
   const n = nums(prompt),
     na = Number(a.replace(",", ".")),
     isNum = a !== "" && Number.isFinite(na);
+  // Un calcul inversé ou une recherche de facteur ne se lit pas comme un calcul direct.
+  if(format&&!format.startsWith("base-")&&["reverse","factor","extra","before","travel"].includes(format))return null;
   switch (skill) {
+    case "addition":
     case "add_carry": {
       if (n.length >= 2 && isNum) {
         const [p, q] = n,
           noCarry = (Math.floor(p / 10) + Math.floor(q / 10)) * 10 + ((p % 10) + (q % 10)) % 10;
-        if (na === noCarry) return slip("carry", "Oublie la retenue", "Quand les unités font 10 ou plus, on fait un paquet de dix et on l’ajoute aux dizaines : c’est la retenue.");
-        if (na === p + q - 10 || na === p + q + 10) return slip("off10", "Se trompe d’une dizaine", "Vérifie le chiffre des dizaines après la retenue.");
+        if (p+q!==Number(x)||na===Math.abs(p-q))return null;
+        if (na === noCarry && p%10+q%10>=10) return slip("carry", "Oublie la retenue", "Quand les unités font 10 ou plus, on fait un paquet de dix et on l’ajoute aux dizaines : c’est la retenue.");
+        if (na === p + q - 10 || na === p + q + 10) return slip("off10", "Se trompe d’une dizaine", "Regroupe les unités par dix, puis vérifie le chiffre des dizaines.");
       }
       return null;
     }
+    case "subtract":
     case "sub_borrow": {
       if (n.length >= 2 && isNum) {
         const [p, q] = n,
           wrong = (Math.floor(p / 10) - Math.floor(q / 10)) * 10 + Math.abs((p % 10) - (q % 10));
         const kept = p - q + 10;
+        if(p-q!==Number(x)||skill==="subtract"&&na===p+q)return null;
+        if(p%10>=q%10)return na===p+q?slip("op","Addition au lieu de la soustraction","Le signe − veut dire qu’on enlève."):null;
         // « 53 − 28 = 35 » : unités inversées ou dizaine non retirée ? On ne tranche pas.
         if (na === wrong && na === kept) return slip("borrow_any", "Se trompe dans l’échange", "On casse une dizaine pour avoir dix unités de plus, puis on n’oublie pas qu’il y a une dizaine de moins.");
         if (na === kept && p < 100) return slip("borrow_ten", "Oublie de retirer la dizaine échangée", "Quand on casse une dizaine, il reste une dizaine de moins.");
@@ -53,10 +60,13 @@ export function slipOf({ skill, prompt, answer, expected }) {
       if (isNum && Number(x) && Math.abs(na - Number(x)) === 1) return slip("off1", tens9 ? "Se trompe de 1 (+9 / −9)" : "Se trompe de 1", tens9 ? `${plus ? "Ajouter 9, c’est ajouter 10 puis enlever 1" : "Enlever 9, c’est enlever 10 puis ajouter 1"}.` : `Avec ${plus ? "+" : "−"} ${by}, le chiffre des unités ne change pas.`);
       return null;
     }
+    case "plural_al":
     case "plural":
     case "agreement": {
       const pa = plain(a),
         px = plain(x);
+      if (px.endsWith("aux") && [px.slice(0,-3)+"al",px.slice(0,-3)+"als"].includes(pa))
+        return slip("plural_al", "Garde la fin -al au pluriel", "Pour ces noms, remplace la fin -al par -aux. Un animal, des animaux.");
       if (px.endsWith("s") && px.slice(0, -1) === pa) return slip("plural_s", "Oublie la marque du pluriel (-s)", "Quand il y en a plusieurs, on ajoute souvent un -s à la fin.");
       if (px.endsWith("x") && px.slice(0, -1) === pa) return slip("plural_x", "Oublie le -x du pluriel", "Les noms en -eau et en -al (→ -aux) ont des pluriels particuliers.");
       if (pa.endsWith("s") && pa.slice(0, -1) === px) return slip("plural_extra", "Met un -s en trop", "Ici, le mot ne prend pas de -s.");
@@ -87,7 +97,8 @@ export function slipOf({ skill, prompt, answer, expected }) {
       return null;
     }
     case "homophones":
-      return slip("homophone", "Confond deux mots qui sonnent pareil", "Fais le test du remplacement : a → avait, est → était, son → mon, on → il.");
+      if (!["a","à","est","et","on","ont","son","sont"].includes(x.toLowerCase())) return null;
+      return slip("homophone", "Confond deux mots qui sonnent pareil", "Essaie de mettre le verbe au passé. Pour a, essaie avait. Pour est, essaie était. Pour ont et sont, essaie avaient et étaient.");
     case "length":
     case "mass_cap":
       if (isNum && Number(x) && (na === Number(x) * 10 || na * 10 === Number(x))) return slip("unit", "Se trompe d’unité ou de rang", "Reprends la table : 1 m = 100 cm, 1 kg = 1 000 g, 1 L = 100 cL.");

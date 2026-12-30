@@ -3,8 +3,7 @@ import { door } from "./doors.mjs";
 // aucun débordement horizontal et cartes de matières de hauteur normale.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
-import { exercise } from "../frontend/js/exercises.js";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -52,8 +51,7 @@ try {
     await visible(".challenge h2");
     await visible(".number-pad");
     await visible("#answer-form");
-    const { session: s, skills } = await page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
-    const q = exercise("addition", s.questionSeed, skills.addition.level, 0, false, s.questionTier, { written: true });
+    const q = await currentQuestion(page);
     const key = d => page.locator(`.number-pad [data-key="${d}"]`).tap();
     await key("0");
     await key("erase");

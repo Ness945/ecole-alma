@@ -1,7 +1,7 @@
 import { explained } from "./doors.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 import { extraSkills } from "../frontend/js/expansion.js";
 const { chromium } = createRequire(import.meta.url)(
   process.argv[2] || "playwright",
@@ -32,19 +32,7 @@ try {
     await page
       .getByRole("button", { name: "À moi d’essayer →", exact: true })
       .click();
-    const q = await page.evaluate(async () => {
-      const s = JSON.parse(localStorage.getItem("academie.save.v2"));
-      const { exercise } = await import("/js/exercises.js");
-      return exercise(
-        s.session.queue[0],
-        s.session.questionSeed,
-        s.skills[s.session.queue[0]].level,
-        0,
-        false,
-        s.session.questionTier ?? 1,
-        { person: s.session.questionPerson },
-      );
-    });
+    const q = await currentQuestion(page);
     if (q.type === "input") {
       await page.locator("#answer-input").fill(q.answer);
       if (skill.id === "clock") {
@@ -63,6 +51,9 @@ try {
         });
       }
       await page.getByRole("button", { name: "Valider", exact: true }).click();
+    } else if (q.type === "sortword") {
+      await page.locator(".sorting").getByRole("button", { name: q.answer, exact: true }).click();
+      await page.locator('[data-action="sort-place"]').click();
     } else
       await page
         .locator(".choices")
@@ -87,7 +78,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "15 nouvelles leçons et réponses, horloge, reprise de saisie, format mobile : OK",
+    `${extraSkills.length} leçons et réponses, horloge, reprise de saisie, format mobile OK.`,
   );
 } finally {
   await browser.close();

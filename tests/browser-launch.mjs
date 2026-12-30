@@ -12,3 +12,13 @@ export function launch(chromium) {
     ...(channel ? { channel } : {}),
   });
 }
+
+// Reconstruire exactement le défi affiché, avec son format et le niveau figés.
+// L'import relatif fonctionne aussi sur GitHub Pages et dans les essais hors ligne.
+export function currentQuestion(page) {
+  return page.evaluate(async () => {
+    const state = JSON.parse(localStorage.getItem("academie.save.v2"));
+    const { questionAt } = await import(new URL("js/revision.js", document.baseURI).href);
+    return questionAt(state);
+  });
+}

@@ -2,7 +2,7 @@ import { nextOne, unfold, addTask } from "./doors.mjs";
 // Étapes de Luna, « Tu es sûre ? », échauffement, maîtresse, dictée magique, défi sans écran.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const shots = process.env.SHOTS, browser = await launch(chromium), errors = [];
 const page = await (await browser.newContext({ viewport: { width: 1180, height: 820 }, reducedMotion: "reduce", deviceScaleFactor: shots ? 2 : 1 })).newPage();
@@ -35,10 +35,7 @@ try {
   await shot("accueil-echauffement");
   await page.locator('.garden-door[data-action="daily"]').click();
   for (let i = 0; i < 3; i++) {
-    const q = await page.evaluate(async () => {
-      const { exercise } = await import("/js/exercises.js"), st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session, id = s.queue[s.index];
-      return exercise(id, s.questionSeed, st.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, { person: s.questionPerson });
-    });
+    const q = await currentQuestion(page);
     if (q.type === "input") {
       await page.locator("#answer-input").fill(q.answer);
       await page.getByRole("button", { name: "Valider", exact: true }).click();

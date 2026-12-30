@@ -10,13 +10,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { door, nextOne, openLesson, tab } from "./doors.mjs";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 
 const OLD = "a865ca3", root = fileURLToPath(new URL("../", import.meta.url)), now = join(root, "frontend");
 const old = mkdtempSync(join(tmpdir(), "academie-027-"));
 let folder = join(old, "frontend");
 try {
-  execFileSync("tar", ["x", "-C", old], { input: execFileSync("git", ["archive", OLD, "frontend"], { cwd: root, maxBuffer: 2e8, stdio: ["ignore", "pipe", "ignore"] }) });
+  execFileSync("tar", ["-xf", "-", "-C", old], { input: execFileSync("git", ["archive", OLD, "frontend"], { cwd: root, maxBuffer: 2e8, stdio: ["ignore", "pipe", "ignore"] }) });
 } catch {
   folder = "";
   console.log("0.27 absente de l'historique (clone court) : l'essai de mise à jour depuis cette version est sauté.");
@@ -66,7 +66,8 @@ const begin = async (page) => {
 // Répond juste d'après le module d'exercices de la version servie.
 const answer = async (page) => {
   await page.locator(".exercise").waitFor();
-  const q = await page.evaluate(async (k) => {
+  // La version 0.27 ne possède pas encore le module de révisions.
+  const q = (await state(page)).session.questionVariant !== undefined ? await currentQuestion(page) : await page.evaluate(async (k) => {
     const { exercise } = await import(new URL("js/exercises.js", document.baseURI).href);
     const st = JSON.parse(localStorage.getItem(k)), s = st.session, id = s.queue[s.index];
     return exercise(id, s.questionSeed, st.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, { person: s.questionPerson, oldBank: s.questionBank !== 28 });
@@ -74,6 +75,9 @@ const answer = async (page) => {
   if (q.type === "input") {
     await page.locator("#answer-input").fill(q.answer);
     await page.getByRole("button", { name: "Valider", exact: true }).click();
+  } else if (q.type === "sortword") {
+    await page.locator('.sorting').getByRole("button", { name: q.answer, exact: true }).click();
+    await act(page, "sort-place").click();
   } else await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
   if (await act(page, "certainty").count()) await act(page, "certainty").click();
   await nextOne(page);
@@ -93,7 +97,11 @@ try {
   await page.locator(".garden-door").first().waitFor();
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   // La nouvelle version prend la main et retire l'ancien cache ; l'ouverture suivante est entièrement à jour.
-  if (folder) await page.waitForFunction(async () => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith("content-v42"); });
+  if (folder) {
+    const source = await readFile(join(now, "sw.js"), "utf8");
+    const revision = source.match(/CACHE_PREFIX\}([^`]+)/)[1];
+    await page.waitForFunction(async suffix => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith(suffix); }, revision);
+  }
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   await page.goto(url + "?maj");
   assert.ok(await page.evaluate(async () => (await (await fetch("index.html")).text()).includes("learn.css")), "nouvelle version servie");

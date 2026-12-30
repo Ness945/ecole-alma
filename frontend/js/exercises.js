@@ -394,7 +394,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       const minus = id === "subtract" || id === "sub_borrow" || (id === "problem" && ![0, 4].includes(q.problemKind));
       const regroup = focused || tier === 2 || tier === 4;
       const first = id === "problem" ? q.hint : "Aligne les unités sous les unités et les dizaines sous les dizaines.";
-      q.firstHint = `${first} Touche « Encore un indice » pour continuer.`;
+      q.firstHint = first;
       if (!regroup) q.hint = "Commence par les unités, puis passe à la colonne de gauche.";
       else if (!minus) q.hint = "Dès que tu as un groupe de 10, ajoute une retenue dans la colonne de gauche.";
       else q.hint = tier < 3 ? "Échange une dizaine contre 10 unités." : "Tu peux échanger une dizaine contre 10 unités ou une centaine contre 10 dizaines.";
@@ -578,6 +578,10 @@ function explainRaw(q, value) {
   }
 }
 export function explain(q, value) {
+  if (q.why) {
+    const slip = slipOf({ skill:q.skill, prompt:q.prompt, expected:q.answer, answer:value, format:q.variant });
+    return {why:q.why, slip:slip?.tip || ""};
+  }
   try {
     const e = explainRaw(q, value);
     if (!e.slip) e.slip = confusion(q, value);

@@ -2,7 +2,7 @@ import { nextOne, unfold } from "./doors.mjs";
 // Bilan complet, mission « points à renforcer », palier de difficulté figé, rapport parent.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -12,12 +12,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 900 
 page.on("pageerror", (e) => errors.push(e.message));
 const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("academie.save.v2")));
 const noOverflow = async (label) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} : débordement`);
-const currentQ = () =>
-  page.evaluate(async () => {
-    const st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session,
-      { exercise } = await import("/js/exercises.js");
-    return exercise(s.queue[s.index], s.questionSeed, st.skills[s.queue[s.index]].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
-  });
+const currentQ = () => currentQuestion(page);
 async function answerRight() {
   const q = await currentQ();
   if (q.type === "input") {

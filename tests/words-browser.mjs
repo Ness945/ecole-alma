@@ -2,7 +2,7 @@ import { nextOne } from "./doors.mjs";
 // Saisons / calendrier : une faute d'orthographe proche est acceptée et la bonne écriture est montrée.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const require = createRequire(import.meta.url),
   { chromium } = require(process.argv[2] || "playwright");
 const browser = await launch(chromium);
@@ -27,11 +27,7 @@ try {
   let near = false;
   for (let i = 0; i < 14 && !near && (await page.locator(".exercise").count()); i++) {
     if (await page.locator("#answer-input").count()) {
-      const q = await page.evaluate(async () => {
-        const st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session,
-          { exercise } = await import("/js/exercises.js");
-        return exercise(s.queue[s.index], s.questionSeed, st.skills[s.queue[s.index]].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
-      });
+      const q = await currentQuestion(page);
       // Mot proche : on retire une lettre au milieu
       if (q.answer.length < 5) {
         await page.locator("#answer-input").fill(q.answer);
@@ -51,11 +47,7 @@ try {
       assert.equal(h.answer, typo);
       near = true;
     } else {
-      const q = await page.evaluate(async () => {
-        const st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session,
-          { exercise } = await import("/js/exercises.js");
-        return exercise(s.queue[s.index], s.questionSeed, st.skills[s.queue[s.index]].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1);
-      });
+      const q = await currentQuestion(page);
       await page.locator(".choices").getByRole("button", { name: q.answer, exact: true }).click();
       if (await page.locator('[data-action="certainty"]').count()) await page.locator('[data-action="certainty"]').first().click();
       await nextOne(page);

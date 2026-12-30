@@ -2,7 +2,7 @@ import { door, nextOne, addTask } from "./doors.mjs";
 // Explication dessinée après une erreur, cahier à réparer et mode devoirs.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { launch } from "./browser-launch.mjs";
+import { launch, currentQuestion } from "./browser-launch.mjs";
 const { chromium } = createRequire(import.meta.url)(process.argv[2] || "playwright");
 const shots = process.env.SHOTS, url = process.argv[3] || "http://localhost:4173/";
 const browser = await launch(chromium);
@@ -17,11 +17,7 @@ async function run([width, height]) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `débordement ${n} ${width}`);
     if (shots) await page.screenshot({ path: `${shots}/n-${width}-${n}.png`, fullPage: true });
   };
-  const question = () => page.evaluate(async () => {
-    const st = JSON.parse(localStorage.getItem("academie.save.v2")), s = st.session, id = s.queue[s.index],
-      { exercise } = await import("/js/exercises.js");
-    return exercise(id, s.questionSeed, st.skills[id].level, s.index, Boolean(s.questionEase), s.questionTier ?? 1, { person: s.questionPerson });
-  });
+  const question = () => currentQuestion(page);
   // Répond juste ou faux au défi affiché.
   const reply = async (right) => {
     const q = await question();
@@ -29,7 +25,12 @@ async function run([width, height]) {
       const v = right ? q.answer : /^\d+$/.test(q.answer) ? String(+q.answer + 7) : "zzz";
       await page.locator("#answer-input").fill(v);
       await page.getByRole("button", { name: "Valider", exact: true }).click();
+    } else if (q.type === "sortword") {
+      const word = right ? q.answer : q.words.find(w => w !== q.answer);
+      await page.locator('.sorting').getByRole("button", { name: word, exact: true }).click();
+      await act("sort-place").click();
     } else await page.locator(".choices").getByRole("button", { name: right ? q.answer : q.options.find((o) => o !== q.answer), exact: true }).click();
+    if (await act("certainty").count()) await act("certainty").click();
     return q;
   };
   await page.goto(url);

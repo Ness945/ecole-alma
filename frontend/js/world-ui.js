@@ -747,6 +747,7 @@ function openOuting(page,arg){
   view.stop();view.keys.clear();asked=null;$(".w-bubble").hidden=true;
   const walk=index=>{closeOuting();visit(scenes.rue.spots[index])};
   outing({root:$(".w-card"),state:st(),scene:view.scene,motion:view.motion,close:closeOuting,walk,
+    investigate:id=>{closeOuting();ctx.investigate(id)},listen:text=>ctx.speak(text),
     save:()=>{save();purse()},ring:()=>{tone([660],0,.04);view.burst("etoile",view.me.x,view.me.y,1,7)},
     travel:(id,i)=>{closeOuting();sail(id,()=>id==="rue"?walk(i):openOuting("game",i))},
     install:id=>{closeOuting();sail(itemOf(id).tab,()=>{openDecor();pick(id)})}
