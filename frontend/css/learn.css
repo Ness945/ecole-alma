@@ -95,3 +95,42 @@ summary { min-height: 44px; align-content: center; }
 .parent-fold { margin: 0 0 10px; border: 1px solid #e3d8ec; border-radius: 16px; background: #fffdf9; padding: 0 16px; }
 .parent-fold > summary { min-height: 52px; }
 .parent-fold > .panel { border: 0; box-shadow: none; padding: 4px 0 16px; margin: 0; background: none; }
+
+/* « Cette question est bizarre » : discret pour l'enfant, lisible pour l'adulte. */
+.flag-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 16px;
+}
+#app .flag-line button {
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.flags ul {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.flags li {
+  padding: 14px 16px;
+  background: #fff8e8;
+  border: 1px solid #ecd9ae;
+  border-radius: 16px;
+}
+.flags li p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.flags li p > span {
+  color: #6a5a8c;
+}
+.flag-prompt {
+  font-weight: 700;
+}

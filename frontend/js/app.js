@@ -66,6 +66,7 @@ import { palBook, palTouch, resetPal } from "./pal-ui.js";
 import { postpone, settlePal } from "./luna-memory.js";
 import { learnHome, nextStep, subjectView } from "./learn.js";
 import { digest, digestPanel } from "./digest.js";
+import { addFlag, answerFlag, flagButton, flagId, flagsAlert, flagsPanel, flagsText, settleFlag } from "./flags.js";
 import { storyTeaser } from "./story-ui.js";
 import { gardenHome, places } from "./home.js";
 import { mountWorld, paintPortraits } from "./world-ui.js";
@@ -540,7 +541,22 @@ function closeActivity(a, g) {
 }
 function activityPage() {
   const a = activities[activityId], g = activityGame;
-  return page(a.title, !g ? a.menu(state, pausedActivity(a.id)) : g.finished ? activityEnd(state, a, g) : a.view(g, state));
+  return page(a.title, !g ? a.menu(state, pausedActivity(a.id)) : g.finished ? activityEnd(state, a, g) : a.view(g, state) + flagLine());
+}
+// La question à l'écran, telle qu'un adulte devra la relire (flags.js).
+function shownQuestion() {
+  const s = state.session;
+  if (route === "mission" && s && s.index < s.queue.length) {
+    const q = current(), order = q.type === "order" && s.order.length ? s.order.map((n) => q.words[n]).join(" ") : "";
+    return { kind: q.skill, from: skills.find((x) => x.id === q.skill).name, answer: s.answered ? s.draft || order : "", ref: `graine ${s.questionSeed ?? s.seed}, niveau ${s.questionTier ?? "-"}, forme ${s.questionVariant ?? "-"}`,
+      q: { prompt: q.audio ? `${q.prompt} (mot entendu : ${q.audio})` : q.prompt, passage: q.passage, options: q.options ?? q.words, expected: q.displayAnswer || q.answer } };
+  }
+  const a = activities[activityId], g = activityGame, q = route === "activity" && g && !g.finished ? a.flag?.(g) : null;
+  return q ? { kind: a.id, from: a.title, q, answer: "", ref: q.step ?? "" } : null;
+}
+function flagLine() {
+  const x = shownQuestion();
+  return x ? flagButton(state, flagId(x.kind, x.q)) : "";
 }
 // Un geste dans un atelier : le module répond, l'application enregistre.
 // Jusqu'à Chrome 140 au moins, « nearest » ignore scroll-margin quand l'élément est déjà à l'écran, même caché sous une barre collée.
@@ -685,7 +701,7 @@ function mission() {
     !s.answered
       ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}${!askingNow(s)&&canChange(s,q.skill)?button("↻ Essayer autrement","another-format","quiet small rv-switch"):""}</div>`
       : ""
-  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s)||!forCoach(q) ? "" : coach(state,forCoach(q))}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}</section></main>`;
+  }${s.feedback ? `<div class="feedback" role="status">${luna} ${feedbackHtml(s, q)}${guiding(s)||!forCoach(q) ? "" : coach(state,forCoach(q))}${s.answered && !guiding(s) ? `<br>${button(s.index + 1 === s.queue.length ? (s.mode === "general" ? "Terminer le bilan →" : "Terminer ma mission →") : coaching?.done && coaching.key === `${s.id}:${s.index}` && s.queue[s.index + 1] === q.skill ? "Un défi presque pareil →" : "Un autre défi →", "next", "primary")}` : ""}</div>` : ""}${fatigue ? `<div class="notice">On a déjà bien travaillé. Tu peux rentrer et te reposer. Ta mission t’attendra.${button("Faire une pause", "home", "quiet")}</div>` : ""}${flagLine()}</section></main>`;
 }
 // Le parcours guidé de la question ratée en cours, gardé en mémoire le temps de la question.
 let coaching = null;
@@ -802,6 +818,8 @@ function answer(value, skip = false) {
   );
   if (q.type !== "blocks") s.draft = String(value);
   s.answered = true;
+  const shown = shownQuestion();
+  if (shown) answerFlag(state, flagId(shown.kind, shown.q), skip ? "Je ne sais pas" : value);
   s.feedback = near
     ? `Bien vu, tu as la bonne idée ! Ça s’écrit : ${q.displayAnswer || q.answer}. Regarde les lettres et on le réécrira ensemble.`
     : correct
@@ -921,7 +939,7 @@ function parentAlerts() {
   const out = [], [mood, words] = syncBadge();
   if (state.offscreen?.claimed) out.push(`<div class="alert" role="note"><span>🏡 Défi sans écran annoncé : ${esc(currentChallenge(state).text)}</span>${button("Valider le défi", "offscreen-approve", "small")}${button("Pas encore fait", "offscreen-refuse", "small quiet")}</div>`);
   if (mood === "error") out.push(`<div class="alert" role="note"><span>🔴 ${esc(words)}</span>${button("Voir les réglages", "parent-tab", "small", 'data-to="settings"')}</div>`);
-  return [...out, backupNote()].filter(Boolean);
+  return [...out, flagsAlert(state), backupNote()].filter(Boolean);
 }
 function parent() {
   if (!parentUnlocked) return gatePanel();
@@ -972,7 +990,7 @@ function parent() {
   const tabs = {
     today: () => todayPanel(state, { alerts: parentAlerts() }),
     school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
-    progress: () => `${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,caseSummary(state))}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
+    progress: () => `${flagsPanel(state)}${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,caseSummary(state))}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
     settings: () => settings + syncPanel() + rescuePanel(),
   };
   const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";
@@ -1345,6 +1363,40 @@ app.addEventListener("click", (e) => {
     persist();
     toast("C’est enregistré.");
     return render();
+  }
+  if (a === "flag") {
+    const x = shownQuestion();
+    if (!x) return;
+    addFlag(state, x.kind, x.from, x.q, x);
+    persist();
+    render();
+    return app.querySelector(".flag-line button")?.focus({ preventScroll: true });
+  }
+  if (a === "flag-undo") {
+    settleFlag(state, b.dataset.id);
+    persist();
+    render();
+    return app.querySelector(".flag-line button")?.focus({ preventScroll: true });
+  }
+  if (a === "flags-open") {
+    if (!parentUnlocked) return;
+    parentTab = "progress";
+    render();
+    const title = app.querySelector("#flags h2");
+    title?.scrollIntoView({ block: "start" });
+    return title?.focus({ preventScroll: true });
+  }
+  if (a === "flag-done") {
+    if (!parentUnlocked) return;
+    settleFlag(state, b.dataset.id);
+    persist();
+    return render();
+  }
+  if (a === "flags-copy") {
+    if (!parentUnlocked) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(flagsText(state)).then(() => toast("Liste copiée."), () => toast("La copie a été refusée par le navigateur."));
+    else toast("La copie est indisponible sur cet appareil.");
+    return;
   }
   if (a === "digest-homework") {
     if (!parentUnlocked) return;

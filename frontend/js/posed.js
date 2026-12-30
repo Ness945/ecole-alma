@@ -405,6 +405,7 @@ export const posed = {
   view,
   valid,
   speech: (g) => [...task(g), g.msg].join(" ").replaceAll("−", "moins").replaceAll("+", "plus").replaceAll("=", "égale"),
+  flag: (g) => ({ prompt: `Poser ${text(now(g))}`, expected: String(result(now(g))) }),
   rewardId: (g) => String(g.level),
   praise: (g) => (g.clean === g.queue.length ? "Tous tes calculs réussis sans aide !" : "Bravo, tu poses tes calculs !"),
 };

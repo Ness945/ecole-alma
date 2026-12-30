@@ -674,6 +674,10 @@ export const problemStories = {
   view: viewStory,
   speech: (g) => spoken(storyText(current(g))),
   valid: validStory,
+  flag: (g) => {
+    const x = current(g);
+    return { prompt: [...x.t, x.q].join(" "), expected: answerOf(x.s.at(-1)), step: askOf(g, x) };
+  },
   rewardId: (g) => `n${g.level}`,
   praise: (g) => (g.clean === ROUNDS ? "Trois histoires réussies, sans aide !" : "Bravo, trois histoires résolues !"),
 };

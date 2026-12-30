@@ -231,6 +231,11 @@ export const readingTales = {
   art, menu, start, act, key, view, valid,
   // Le bouton « Écouter » passe par « hear », qui note l'aide ; ceci sert quand le son est coupé.
   speech: (g) => (g.phase === "read" ? sentences(taleOf(g)).join(" ") : questionOf(g).q),
+  flag(g) {
+    if (g.phase === "read") return null;
+    const q = questionOf(g), sort = q.t === "order";
+    return { prompt: `${taleOf(g).title} : ${q.q}`, options: g.mix.map((i) => q.a[i]), expected: sort ? q.a.join(" puis ") : q.a[0] };
+  },
   rewardId: (g) => g.tale,
   praise: (g) => (g.good === taleOf(g).q.length ? "Tout juste du premier coup !" : g.good > 1 ? `Bravo, ${g.good} réponses trouvées toute seule !` : "Bravo, histoire terminée !"),
 };

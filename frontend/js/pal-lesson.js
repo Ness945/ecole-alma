@@ -255,5 +255,9 @@ export const palLesson = {
     settlePal(state);
   },
   closable: (g) => OVER.includes(g.phase),
+  flag(g) {
+    const x = OVER.includes(g.phase) ? null : g.phase === "try" ? trial(g) : item(g);
+    return x && { prompt: g.phase === "try" ? x.prompt : `Copie du compagnon : ${x.bad ?? x.prompt}`, expected: x.answer, step: g.phase };
+  },
   rewardId: () => "lecon",
 };

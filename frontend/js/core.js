@@ -18,6 +18,7 @@ import { validChapterSession } from "./story-data.js";
 import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
 import { adoptTasks } from "./tasks.js";
+import { cleanFlags } from "./flags.js";
 import { gain, scheduled, validVillage } from "./village.js";
 export const DAY = 86400000;
 // Durées de mission proposées aux parents (nombre de petits défis).
@@ -327,6 +328,9 @@ export function validate(raw) {
   if (!validImposed(raw.imposed)) fail();
   if (!validDictation(raw.dictation) || !validDictationLog(raw.dictationLog) || !validOffscreen(raw.offscreen)) fail();
   if (!validCases(raw.cases)) delete raw.cases;
+  // Signalements : une ligne illisible est laissée de côté, jamais toute la sauvegarde.
+  raw.flags = cleanFlags(raw.flags);
+  if (!raw.flags) delete raw.flags;
   if (!validPoem(raw.poem) || !validPoemLog(raw.poemLog)) fail();
   // Devoirs : l'ancienne poésie, les anciens mots et les anciennes leçons rejoignent la liste.
   adoptTasks(raw);
