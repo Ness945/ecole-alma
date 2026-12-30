@@ -8,6 +8,9 @@ Une maison, un jardin, une seule scène où l'on marche. C'est le seul endroit o
 - **Passages** : la porte s'entrouvre quand on approche. On ressort devant la porte. Le portillon ramène à l'accueil.
 - **Décorer** : un seul bouton, un seul tiroir, dans la scène. Aperçu sur place, socle vert ou rouge, prix, solde après achat, puis valider. Déplacer, ranger, reposer : gratuit. Un objet ne peut jamais fermer un passage.
 - **Trois activités** : planter et arroser (la fleur s'ouvre un autre jour ou après une mission, rien ne meurt) ; composer un bouquet de trois fleurs, à poser sur la table ou la fenêtre ; lancer la balle au compagnon. Aucune ne rapporte de pièces.
+- **S'occuper de lui** : le toucher ouvre un tiroir. Nourrir (quatre friandises gratuites, une préférée à découvrir par compagnon), laver (frotter au doigt, puis rincer), jouer (balle gratuite ; pelote, cerceau et tunnel à acheter), câliner (ou le caresser directement), au dodo. Un cœur par attention dans la journée, une petite fête au quatrième.
+- **Jamais de reproche** : pas de jauge de faim, rien ne se dégrade, les cœurs repartent simplement à zéro le lendemain. Sa bulle propose une envie de temps en temps. Quelques taches de terre après une longue promenade, qui partent au bain.
+- **Son panier** : trois modèles. Une fois posé, il s'y endort tout seul quand Alma s'arrête ; sans panier, il garde son coussin.
 - **Compagnon** : celui de « Mon village » ; un œuf avant l'éclosion. « Lui apprendre » ouvre ses leçons.
 - **Mes îles** : plage, bois, montagne, nuages. Trois trésors par île, trouvés avec la flèche ; les trois réunis, ses pas sèment des étoiles. Neuf objets à acheter par île.
 - **Jouer** : la liste de ce qui s'utilise là où elle est. S'asseoir, dormir et choisir un rêve, piano et radio, aquarium, dessin sur chevalet, cuisine, étoiles à relier, paires, histoires à deux fins, balançoire, trampoline, mangeoire. Aucune ne rapporte ni ne coûte de pièces.
@@ -24,7 +27,7 @@ Aucune nouvelle monnaie, et aucune migration à exécuter : **le solde se calcul
 
 L'ancien décor (achats et cadeaux, `legacy-shop.js`) reste dans la sauvegarde comme une archive. Recharger, restaurer une copie ou ouvrir un second appareil redonne donc le même solde. Un appareil resté en 0.32 peut encore acheter dans l'ancien château : le prix sort des pièces et la valeur revient, le solde ne bouge pas. Les graines suivent la même règle.
 
-`state.world` : `owned`, `wear`, `wall`, `placed`, `plants`, `bouquets`, `sown`, `off` (lampes éteintes), `told` (annonce faite), `walked`, `found` (trésors), `large` (chambre agrandie), `drawing` (12 × 12 couleurs), `song` (96 notes au plus), `record` (sauts). `cleanWorld` écarte ce qui est abîmé. Entre deux appareils, les achats sont réunis, le dernier choix l'emporte pour chaque objet, une plante garde son plus bel état, les trésors s'additionnent, le meilleur record reste, dessin et mélodie suivent le dernier changement. Si deux appareils ont dépensé les mêmes pièces, les deux objets restent et la dette est effacée.
+`state.world` : `owned`, `wear`, `wall`, `placed`, `plants`, `bouquets`, `sown`, `off` (lampes éteintes), `told` (annonce faite), `walked`, `found` (trésors), `large` (chambre agrandie), `drawing` (12 × 12 couleurs), `song` (96 notes au plus), `record` (sauts), `care` (attentions du jour : `{ day, done }`). `cleanWorld` écarte ce qui est abîmé. Entre deux appareils, les achats sont réunis, le dernier choix l'emporte pour chaque objet, une plante garde son plus bel état, les trésors s'additionnent, le meilleur record reste, les attentions du même jour s'additionnent, dessin et mélodie suivent le dernier changement. Si deux appareils ont dépensé les mêmes pièces, les deux objets restent et la dette est effacée.
 
 Les anciennes adresses internes (`kingdom`, `castle`, `room`, `garden`, `avatar`…) mènent au nouveau lieu (`MOVED`, app.js).
 
@@ -39,7 +42,8 @@ Les anciennes adresses internes (`kingdom`, `castle`, `room`, `garden`, `avatar`
 | `world-atlas.js` | découpes des objets, écrit par `pack.py` |
 | `islands.js` | îles, trésors et leurs objets |
 | `living.js`, `living-view.js` | activités des meubles, poses assises et couchées |
-| `extra-atlas.js`, `living-atlas.js` | découpes des îles et des meubles, écrites par `pack-extra.py` et `living.py` |
+| `care.js` | soins et jeux du compagnon |
+| `extra-atlas.js`, `living-atlas.js`, `care-atlas.js` | découpes des îles, des meubles et des soins, écrites par `pack-extra.py`, `living.py` et `care.py` |
 | `legacy-shop.js` | prix de l'ancien décor |
 
 Quand on change de lieu, l'écran reste fermé jusqu'à ce que le décor soit prêt (trois secondes au plus) ; un papier peint en cours de chargement laisse l'ancien en place.
@@ -58,10 +62,10 @@ Tout est à nous : modelé par script puis rendu en images avec Blender (`tools/
     python places.py SORTIE/b garden            # garden, door0, door1, door2, room:creme…
     python pack.py SORTIE ../../frontend/assets/world ../../frontend/js/world-atlas.js
 
-Les îles, le grand jardin, la grande chambre, les trophées, les meubles animés et les poses viennent de `studio.py`, `shores.py`, `wide.py`, `treasures.py`, `gems.py`, `living.py` et `rest.py`.
+Les îles, le grand jardin, la grande chambre, les trophées, les meubles animés et les poses viennent de `studio.py`, `shores.py`, `wide.py`, `treasures.py`, `gems.py`, `living.py` et `rest.py`. Les soins et les poses du compagnon viennent de `care.py` (`items`, `poses`, puis `pack`) ; un panier ou le baquet a une moitié avant (`_av`) dessinée par-dessus lui.
 
 Ajouter un objet : une fonction dans `props.py`, un rendu, `pack.py`, puis une ligne dans `catalog`.
 
 ## Vérifications
 
-`tests/world.test.js` et `tests/world-browser.mjs` (parcours complet en 1280 × 800 et 800 × 1200, `SHOTS=<dossier>` pour les captures). Îles et meubles : `islands.test.js`, `furniture.test.js`, `living.test.js`, `islands-browser.mjs` et `living-browser.mjs`.
+`tests/world.test.js` et `tests/world-browser.mjs` (parcours complet en 1280 × 800 et 800 × 1200, `SHOTS=<dossier>` pour les captures). Îles et meubles : `islands.test.js`, `furniture.test.js`, `living.test.js`, `islands-browser.mjs` et `living-browser.mjs`. Compagnon : `care.test.js` et `care-browser.mjs`.

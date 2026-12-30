@@ -7,7 +7,8 @@ export const actions={
   swing:"Se balancer",jump:"Sauter",feeder:"Inviter les oiseaux",etagere:"Lire",radio:"Écouter ma musique",
   table:"Jouer aux paires",terrasse:"Jouer aux paires",maisonnette:"Inventer une histoire",
   tent:"Camper",igloo:"Lire sous la neige",plante:"Arroser",pot:"Arroser",cactus:"Arroser",fontaine:"Faire un vœu",
-  tapis_etoile:"Relier les étoiles",tapis:"Jouer aux paires",chest:"Retrouver les paires",tower:"Observer les étoiles"
+  tapis_etoile:"Relier les étoiles",tapis:"Jouer aux paires",panier_osier:"Au dodo",panier_nuage:"Au dodo",panier_royal:"Au dodo",pelote:"Jouer à la pelote",cerceau:"Sauter dans le cerceau",tunnel:"Passer dans le tunnel",
+  chest:"Retrouver les paires",tower:"Observer les étoiles"
 };
 const notes=["Do","Do ♯","Ré","Ré ♯","Mi","Fa","Fa ♯","Sol","Sol ♯","La","La ♯","Si","Do aigu"];
 const shortcuts="awsedftgyhujk";

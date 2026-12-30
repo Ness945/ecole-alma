@@ -20,6 +20,9 @@ export const catalog = [
   I("swing","out","Balançoire",16,{w:2.05,d:1.2}),
   I("jump","out","Trampoline",14,{w:1.77,d:1.77}),
   I("feeder","out","Mangeoire",6,{w:.97,d:.69}),
+  // Pour le compagnon : des paniers pour dormir et des jouets (care.js).
+  I("panier_osier","in","Panier en osier",10,{w:1,d:.78,pal:"bed"}), I("panier_nuage","in","Panier nuage",18,{w:1.05,d:.8,pal:"bed"}), I("panier_royal","in","Panier royal",26,{w:1,d:.78,pal:"bed"}),
+  I("pelote","in","Pelote de laine",6,{w:.5,d:.36,pal:"toy"}), I("cerceau","out","Cerceau",12,{w:1.1,d:.44,pal:"toy"}), I("tunnel","out","Tunnel",20,{w:1.72,d:1.1,pal:"toy"}),
   ...extras,
 ];
 export const itemOf = (id) => catalog.find((i) => i.id === id);
@@ -92,6 +95,7 @@ export function cleanWorld(raw, gifts = []) {
   }
   w.sown = Number.isSafeInteger(raw.sown) && raw.sown >= 0 ? raw.sown : 0;
   w.off = Object.fromEntries(Object.keys(obj(raw.off)).filter((id) => itemOf(id)?.light && raw.off[id] === true).map((id) => [id, true]));
+  if (/^\d{4}-\d\d-\d\d$/.test(raw.care?.day) && Array.isArray(raw.care.done)) w.care = { day: raw.care.day, done: ["mange", "lave", "joue", "caline"].filter((k) => raw.care.done.includes(k)) };
   if (raw.told === true) w.told = true;
   if (raw.walked === true) w.walked = true;
   return w;
@@ -194,6 +198,8 @@ export function mergeWorld(out, newer, older, base) {
   const w = { ...n, large:n.large||o.large, found: [...(n.found ?? []), ...(o.found ?? [])], owned: [...n.owned, ...o.owned], wall: pick(n.wall, o.wall, b?.wall), told: n.told || o.told, walked: n.walked || o.walked };
   for(const key of ["drawing","song"])w[key]=pick(n[key],o[key],b?.[key]);
   w.record=Math.max(n.record||0,o.record||0);
+  // Les attentions du même jour s'additionnent ; sinon, le jour le plus récent.
+  w.care = n.care && o.care ? (n.care.day === o.care.day ? { day: n.care.day, done: [...n.care.done, ...o.care.done] } : n.care.day > o.care.day ? n.care : o.care) : n.care ?? o.care;
   w.wear = { outfit: pick(n.wear.outfit, o.wear.outfit, b?.wear.outfit), hat: pick(n.wear.hat, o.wear.hat, b?.wear.hat) };
   for (const k of ["placed", "bouquets", "off", "plants"]) w[k] = each(k);
   for (const i of Object.keys(w.plants)) { const p = n.plants[i], q = o.plants[i]; if (p && q && p.k === q.k && q.s !== p.s) w.plants[i] = p.s > q.s ? p : q; }

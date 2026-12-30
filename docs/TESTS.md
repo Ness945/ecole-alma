@@ -2,7 +2,7 @@
 
 ## Version 0.34
 
-400 tests unitaires et 36 parcours navigateur. Nouveaux : `islands.test.js`, `furniture.test.js`, `living.test.js` (achats, trésors toujours accessibles, objets sur les meubles, fusion de deux appareils, créations abîmées), `living-browser` (banc, trampoline, lit, dessin, piano, aquarium, étoiles, radio) et `islands-browser` (décor lent, trois trésors, double toucher, chambre agrandie, départ en pleine activité).
+406 tests unitaires et 37 parcours navigateur. Nouveaux : `islands.test.js`, `furniture.test.js`, `living.test.js` (achats, trésors toujours accessibles, objets sur les meubles, fusion de deux appareils, créations abîmées), `living-browser` (banc, trampoline, lit, dessin, piano, aquarium, étoiles, radio) et `islands-browser` (décor lent, trois trésors, double toucher, chambre agrandie, départ en pleine activité). Compagnon : `care.test.js` et `care-browser` (nourrir, frotter au doigt, rincer, câliner, acheter un cerceau et un panier, jouer, dormir, partir en plein repas, réouverture).
 
 ## Version 0.33
 

@@ -2,10 +2,13 @@
 import { islands, countFound } from "./islands.js";
 import { ATLAS as EXTRA } from "./extra-atlas.js";
 import { LIVING } from "./living-atlas.js";
+import { CARE } from "./care-atlas.js";
+import { bedOf, cared } from "./care.js";
+import { dayKey } from "./core.js";
 import { resident,details,seatHeights } from "./living-view.js";
 import { ATLAS } from "./world-atlas.js";
 import { itemOf, looks, styleOf, world, flowerOf } from "./world-data.js";
-import { roomSize, scenes, grid, route, slide, nearest, open, flood, plotAt, CELL, PAL_HOME } from "./world-map.js";
+import { besideItem, roomSize, scenes, grid, route, slide, nearest, open, flood, plotAt, CELL, PAL_HOME } from "./world-map.js";
 import { village, growth, colors } from "./village.js";
 const TILT = (40 * Math.PI) / 180;
 export const SIN = Math.sin(TILT), COS = Math.cos(TILT);
@@ -22,7 +25,7 @@ export function image(name) {
     const img = new Image();
     img.src = `./assets/world/${name}.webp`;
     const e = { img, ok: false };
-    e.ready = img.decode().then(() => (e.ok = true)).catch(() => (setTimeout(() => images.delete(name), 4000), false)); // hors ligne : on réessaie plus tard, sans insister
+    e.ready = img.decode().then(() => (e.ok = true)).catch(() => (img.complete && img.naturalWidth ? (e.ok = true) : (setTimeout(() => images.delete(name), 4000), false))); // image lue mais préparée trop tard : elle sert quand même ; hors ligne : on réessaie plus tard, sans insister
     images.set(name, e);
   }
   return images.get(name);
@@ -101,11 +104,27 @@ function palSheet({ kind, color }) {
   palSheets.set(key, c);
   return c;
 }
+// Ses poses de face : il mange, il croque, il dort, il est content. Une ligne par compagnon.
+export function palPose(kind, color) {
+  const key = "pose" + kind + color;
+  if (palSheets.has(key)) return palSheets.get(key);
+  if (!pic("soins-body") || !pic("soins-detail")) return;
+  const c = paper(PAL.w * 4, PAL.h), y = -["oeuf", "dragon", "licorne", "renard"].indexOf(kind) * PAL.h, g = c.getContext("2d");
+  g.drawImage(tinted("soins-body", light(color, 0.22)), 0, y);
+  g.drawImage(pic("soins-detail"), 0, y);
+  palSheets.set(key, c);
+  return c;
+}
+export async function palThumb(canvas, { kind, color }) {
+  await Promise.all([image("soins-body").ready, image("soins-detail").ready]);
+  const s = palPose(kind, color), g = canvas.getContext("2d");
+  if (s) g.drawImage(s, PAL.w * 3 + 34, 20, 156, 156, 0, 0, canvas.width, canvas.height);
+}
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic(LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = LIVING[art]??EXTRA[art]??ATLAS[art];
+  const s = pic(CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
-  const k = scale / PPU;
+  const k = scale / PPU / (a[6] ?? 1);
   if (alpha < 1) g.globalAlpha *= alpha;
   g.drawImage(s, a[0], a[1], a[2], a[3], px - a[4] * k, py - a[5] * k, a[2] * k, a[3] * k);
   if (alpha < 1) g.globalAlpha /= alpha;
@@ -124,17 +143,17 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await Promise.all([image("objets").ready,image("collection").ready,image("living").ready]);
+  await Promise.all([image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = LIVING[art]??EXTRA[art]??ATLAS[art];
+  const a = CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
-  drawItem(g, art, px, py, k * PPU);
+  drawItem(g, art, px, py, k * PPU * (a[6] ?? 1));
   if(art==="swing")details(g,art,px,py,k*PPU,{motion:false},{},drawItem);
 }
 
@@ -211,12 +230,17 @@ export function createView(getState) {
   function stepPal(dt) {
     pal.think = (pal.think ?? 0) - dt;
     const errand = pal.errand, d = Math.hypot(me.x - pal.x, me.y - pal.y);
-    if (!errand && pal.think <= 0) {
+    if (view.scene !== "in" && me.walking && !view.home) pal.mud = Math.min(1, (pal.mud ?? 0) + dt / 45);
+    if (!errand && !pal.hold && pal.think <= 0) {
       pal.think = 0.35;
       const G = view.grid(), rest = view.scene === "in" && idle > 3.5;
-      if (rest && Math.hypot(pal.x - PAL_HOME[0], pal.y - PAL_HOME[1]) > 0.3 && !pal.resting) { pal.path = [...route(G, [pal.x, pal.y], [7.15, 1.85]), PAL_HOME]; pal.resting = true; }
+      if (rest && !pal.resting) {
+        const bed = bedOf(world(st()), pal.bedId), to = bed ? [bed.x, bed.y] : PAL_HOME;
+        pal.gate = bed ? besideItem(G, bed.id, bed, [me.x, me.y]) ?? [pal.x, pal.y] : [7.15, 1.85];
+        pal.path = [...route(G, [pal.x, pal.y], pal.gate), to]; pal.resting = true; pal.restBed = bed?.id ?? "";
+      }
       else if (!rest) {
-        if (pal.resting) { pal.resting = false; pal.path = [[7.15, 1.85]]; }
+        if (pal.resting) { pal.resting = false; pal.inBed = null; pal.path = [pal.gate ?? [7.15, 1.85]]; }
         else if (d > 1.25) {
           const back = [me.x - Math.sin((me.dir * Math.PI) / 4) * 0.75 + 0.2, me.y - Math.cos((me.dir * Math.PI) / 4) * 0.7];
           pal.path = route(G, [pal.x, pal.y], back);
@@ -227,8 +251,9 @@ export function createView(getState) {
     if (tx === undefined) {
       if (errand) { pal.errand = null; errand(); }
       if (pal.hop % 1 > 0.02) pal.hop = Math.min(Math.ceil(pal.hop), pal.hop + dt * 3.4);
-      if (!pal.resting && d < 2 && !pal.path.length) pal.dir = heading(me.x - pal.x, me.y - pal.y + 0.4);
-      if (pal.resting) pal.dir = 7;
+      if (!pal.resting && !pal.hold && d < 2 && !pal.path.length) pal.dir = heading(me.x - pal.x, me.y - pal.y + 0.4);
+      // Arrivé dans son panier, il s'endort tout seul.
+      if (pal.resting) { pal.dir = 7; pal.inBed = pal.restBed; }
       return;
     }
     const l = Math.hypot(tx - pal.x, ty - pal.y);
@@ -236,7 +261,9 @@ export function createView(getState) {
     if (l <= v) { [pal.x, pal.y] = pal.path.shift(); } else { pal.x += ((tx - pal.x) / l) * v; pal.y += ((ty - pal.y) / l) * v; }
     pal.hop += dt * (errand ? 4.4 : 3.4);
   }
-  view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
+  view.home0 = PAL_HOME;
+  view.palKind = () => palOf(st()).kind;
+  view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.inBed = null; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
   view.palJump = () => { pal.hop = Math.floor(pal.hop) + 0.05; };
   /* Passage d'un lieu à l'autre : le rond se referme sur elle, puis s'ouvre dans l'autre lieu. */
   const backdrop = (wall, to = view.scene) => (islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
@@ -250,7 +277,7 @@ export function createView(getState) {
     view.scene = to;
     [me.x, me.y, me.dir] = [x, y, dir];
     [pal.x, pal.y] = to === "in" ? [x + 0.55, y - 0.1] : [x + 0.7, y + 0.3];
-    Object.assign(pal, { path: [], errand: null, resting: false, dir });
+    Object.assign(pal, { path: [], errand: null, resting: false, inBed: null, dir });
     me.path = [];
     view.cam = null;
   };
@@ -285,9 +312,9 @@ export function createView(getState) {
     if (view.home) [fx, fy] = tall ? [7.5, 3.6] : [7.6, 2.55];
     const a=view.activity;
     if(a){
-      const size=a.id==="fish"?2.9:a.id==="lit"?4.4:5.35;
-      s=Math.max(s,Math.min(W/size,(H-drawer)/(a.id==="fish"?2.0:3.35)));
-      fx=a.x;fy=a.y*SIN-(a.base||0)*COS-(a.id==="lit"?.46:a.id==="fish"?.3:a.id==="jump"?1.03:.7);
+      const size=a.size??(a.id==="fish"?2.9:a.id==="lit"?4.4:5.35);
+      s=Math.max(s,Math.min(W/size,(H-drawer)/(a.high??(a.id==="fish"?2.0:3.35))));
+      fx=a.x;fy=a.y*SIN-(a.base||0)*COS-(a.id==="lit"?.46:a.id==="fish"?.3:a.id==="jump"?1.03:a.id==="pal"?.42:.7);
     }
     const VW = W / s, VH = (H - drawer) / s, pin = (c, size, lo, span) => (size >= span ? lo + (span - size) / 2 : clamp(c - size / 2, lo, lo + span - size));
     return { s, x: pin(fx, VW, b.x + 0.02, b.w - 0.04), y: pin(fy, VH, b.y + 0.02, b.h - 0.04) };
@@ -331,12 +358,63 @@ export function createView(getState) {
     resident({g,s:S(),X,Y,v:view,k,src,item:drawItem,drawStanding,blink});
   }
   function drawPal() {
-    const sheet = palSheet(palOf(st()));
-    if (!sheet) return;
-    const p = pal.hop % 1, f = p < 0.04 ? 0 : 1 + Math.min(3, Math.floor(p * 4)), q = S() / PAL.p, up = Math.sin(p * Math.PI) * 0.13;
-    oval(pal.x + 0.04, pal.y, 0.2, "#26313a50");
-    g.drawImage(sheet, f * PAL.w, pal.dir * PAL.h, PAL.w, PAL.h, X(pal.x) - PAL.x * q, Y(pal.y, up + (pal.resting && Math.hypot(pal.x - PAL_HOME[0], pal.y - PAL_HOME[1]) < 0.1 ? 0.1 : 0)) - PAL.y * q, PAL.w * q, PAL.h * q);
+    const who = palOf(st()), sheet = palSheet(who), asleep = pal.inBed != null && pal.resting, poses = asleep || pal.pose != null ? palPose(who.kind, who.color) : null;
+    if (!sheet || pal.hidden) return;
+    const p = pal.hop % 1, f = pal.frame ?? (p < 0.04 ? 0 : 1 + Math.min(3, Math.floor(p * 4))), q = S() / PAL.p, up = Math.sin(p * Math.PI) * 0.13, h = up + (pal.h || (asleep ? 0.08 : 0)), pose = asleep ? 2 : pal.pose;
+    if (pal.inBed == null && !view.activity?.tub) oval(pal.x + 0.04, pal.y, 0.2, "#26313a50");
+    g.save();
+    g.translate(X(pal.x), Y(pal.y, h));
+    if (pal.tilt) g.rotate(pal.tilt);
+    if (pose === 2 && view.motion) g.scale(1, 1 + Math.sin(last / 700) * 0.018);
+    poses ? g.drawImage(poses, pose * PAL.w, 0, PAL.w, PAL.h, -PAL.x * q, -PAL.y * q, PAL.w * q, PAL.h * q) : g.drawImage(sheet, f * PAL.w, pal.dir * PAL.h, PAL.w, PAL.h, -PAL.x * q, -PAL.y * q, PAL.w * q, PAL.h * q);
+    g.restore();
+    if (pal.mud >= 1 && pose !== 2) for (const [dx, dh, r] of [[-0.1, 0.17, 0.05], [0.08, 0.13, 0.04], [0.03, 0.24, 0.028]]) { g.globalAlpha = 0.6; g.fillStyle = "#7a5236"; g.beginPath(); g.ellipse(X(pal.x + dx), Y(pal.y, h + dh), r * S(), r * S() * 0.75, dx * 4, 0, 7); g.fill(); g.globalAlpha = 1; }
+    if (pose === 2) { g.save(); g.fillStyle = "#fffbe4"; g.strokeStyle = "#4c386c"; g.lineWidth = S() * 0.014; g.lineJoin = "round"; g.textAlign = "center"; for (let i = 0; i < 3; i++) { const z = view.motion ? (last / 2600 + i / 3) % 1 : (i + 1) / 4; g.globalAlpha = Math.sin(z * Math.PI); g.font = `800 ${S() * (0.1 + z * 0.08)}px "Baloo 2", sans-serif`; g.strokeText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); g.fillText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); } g.restore(); }
     if (pal.ball) drawItem(g, "balle", X(pal.x + Math.sin((pal.dir * Math.PI) / 4) * 0.27), Y(pal.y + Math.cos((pal.dir * Math.PI) / 4) * 0.25, 0.28 + up), S());
+  }
+  // Ce qui n'existe que pendant qu'elle s'occupe de lui : baquet, mousse, éponge, gamelle, pelote qui roule.
+  function drawCare(a, put) {
+    const s = S(), t = view.now / 1000;
+    if (a.tub) {
+      put(pal.y - 0.05, () => drawItem(g, "baquet", X(a.tub.x), Y(a.tub.y), s));
+      put(pal.y + 0.03, () => {
+        for (const b of a.foam) { const r = b.r * s * Math.min(1, (view.now - b.t) / 160 + 0.3), x = X(pal.x + b.dx), y = Y(pal.y, b.h); g.fillStyle = "#ffffff"; g.strokeStyle = "#cfe6f5"; g.lineWidth = s * 0.008; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#e9f6ff"; g.beginPath(); g.arc(x + r * 0.25, y + r * 0.25, r * 0.5, 0, 7); g.fill(); }
+        drawItem(g, "baquet_av", X(a.tub.x), Y(a.tub.y), s);
+        if (a.sponge) drawItem(g, "eponge", X(a.sponge.x), (a.sponge.v - view.cam.y) * s + s * 0.06, s * 1.1);
+        if (a.rain) { g.save(); g.translate(X(pal.x - 0.42), Y(pal.y, 1.0)); g.rotate(0.5 + (view.motion ? Math.sin(t * 7) * 0.05 : 0)); drawItem(g, "arrosoir", 0, 0, s * 0.95); g.restore(); }
+      });
+    }
+    if (a.bowl) put(a.bowl.y, () => {
+      const b = a.bowl, x = X(b.x), y = Y(b.y);
+      drawItem(g, "gamelle", x, y, s);
+      if (b.left > 0) { g.save(); g.beginPath(); g.ellipse(x, y - s * 0.1, s * 0.18, s * 0.3, 0, 0, 7); g.clip(); drawItem(g, b.food, x, y - s * (0.035 + 0.02 * b.left), s * (0.55 + 0.45 * b.left)); g.restore(); }
+      if (b.fly) drawItem(g, b.food, X(b.fly.x), Y(b.fly.y, b.fly.h), s);
+    });
+    if (a.roll) put(a.roll.y, () => {
+      const o = a.roll;
+      g.strokeStyle = "#f28fae"; g.lineWidth = s * 0.02; g.beginPath(); g.moveTo(X(o.from[0]), Y(o.from[1])); g.quadraticCurveTo(X((o.from[0] + o.x) / 2), Y((o.from[1] + o.y) / 2 + 0.16), X(o.x), Y(o.y)); g.stroke();
+      oval(o.x + 0.03, o.y, 0.13, "#26313a44");
+      g.save(); g.translate(X(o.x), Y(o.y, 0.15 + (o.h ?? 0))); g.rotate(o.turn); drawItem(g, "pelote_roule", 0, 0.115 * s, s); g.restore();
+    });
+  }
+  // Une envie, dans une bulle : une invitation, jamais un reproche.
+  function drawWish() {
+    const s = S(), x = X(pal.x + 0.34), y = Y(pal.y, 0.98) + (view.motion ? Math.sin(last / 420) * s * 0.015 : 0), r = s * 0.23;
+    g.fillStyle = "#fffaf0"; g.strokeStyle = "#e8d5b7"; g.lineWidth = s * 0.018;
+    for (const [dx, dy, q] of [[-0.24, 0.34, 0.035], [-0.17, 0.25, 0.055]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, q * s, 0, 7); g.fill(); g.stroke(); }
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+    const art = { mange: "pomme", lave: "eponge", joue: "pelote_roule" }[view.wish], c = CARE[art];
+    if (c) { const k = (r * 1.35) / Math.max(c[2], c[3]), sheet = pic("soins"); if (sheet) g.drawImage(sheet, c[0], c[1], c[2], c[3], x - (c[2] * k) / 2, y - (c[3] * k) / 2, c[2] * k, c[3] * k); }
+    else { const k = r * 0.5; g.fillStyle = "#f2557f"; g.beginPath(); g.moveTo(x, y + k); g.bezierCurveTo(x - k * 1.6, y - k * 0.1, x - k * 0.7, y - k * 1.2, x, y - k * 0.35); g.bezierCurveTo(x + k * 0.7, y - k * 1.2, x + k * 1.6, y - k * 0.1, x, y + k); g.fill(); }
+  }
+  let wishAt = 9;
+  function stepWish(dt) {
+    if (view.home || view.activity || view.pad || pal.resting) { view.wish = null; return; }
+    if ((wishAt -= dt) > 0) return;
+    if (view.wish) { view.wish = null; wishAt = 40; return; }
+    const done = cared(st(), dayKey()), left = ["mange", "lave", "joue", "caline"].filter((k) => !done.includes(k));
+    view.wish = pal.mud >= 1 && left.includes("lave") ? "lave" : left[0] ?? null;
+    wishAt = view.wish ? 9 : 60;
   }
   function drawFx(dt) {
     view.fx = view.fx.filter((e) => (e.t += dt) < e.life);
@@ -347,6 +425,8 @@ export function createView(getState) {
       g.globalAlpha = a;
       if (e.kind === "goutte") { g.fillStyle = "#8fd8f5"; g.beginPath(); g.ellipse(x, y, r * 0.45, r * 0.75, 0, 0, 7); g.fill(); }
       if (e.kind === "terre" || e.kind === "poussiere") { g.fillStyle = e.kind === "terre" ? "#7a4c33" : "#f3ead2"; g.globalAlpha = a * (e.kind === "terre" ? 1 : 0.55); g.beginPath(); g.arc(x, y, r * (e.kind === "terre" ? 0.5 : 0.8 + e.t), 0, 7); g.fill(); }
+      if (e.kind === "miette") { g.fillStyle = "#e3b877"; g.beginPath(); g.arc(x, y, r * 0.28, 0, 7); g.fill(); }
+      if (e.kind === "bulle") { g.fillStyle = "#ffffff55"; g.strokeStyle = "#ffffffdd"; g.lineWidth = S() * 0.012; g.beginPath(); g.arc(x, y, r * 0.9, 0, 7); g.fill(); g.stroke(); }
       if (e.kind === "etoile") { g.fillStyle = e.r > 0.8 ? "#fff6c9" : "#ffd75e"; g.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? r * 0.35 : r * 1.25, q = (i * Math.PI) / 4 + e.t; g.lineTo(x + Math.cos(q) * R, y + Math.sin(q) * R); } g.fill(); }
       if (e.kind === "coeur") { const k = r * 1.4; g.fillStyle = "#f2557f"; g.beginPath(); g.moveTo(x, y + k * 0.75); g.bezierCurveTo(x - k * 1.4, y - k * 0.2, x - k * 0.6, y - k * 1.1, x, y - k * 0.35); g.bezierCurveTo(x + k * 0.6, y - k * 1.1, x + k * 1.4, y - k * 0.2, x, y + k * 0.75); g.fill(); }
     }
@@ -429,12 +509,14 @@ export function createView(getState) {
         if (p.s) put(y, () => { g.save(); g.translate(X(x), Y(y, 0.08)); g.rotate(sway); drawItem(g, p.s === 2 ? "fleur_" + p.k : "pousse", 0, 0, s * k * (p.s === 1 ? 1.35 : 1.05)); g.restore(); });
       }
       if (view.hole !== undefined && view.hole !== null) { const [x, y] = plotAt(view.hole); flat.push(() => { drawItem(g, "sec", X(x), Y(y, 0.05), s * 1.25); oval(x, y, 0.1, "#3f2618", 0.09); }); }
-    } else if (view.scene==="in") put(PAL_HOME[1] - 0.12, () => drawItem(g, "coussin", X(PAL_HOME[0]), Y(PAL_HOME[1] - 0.05), s));
+    } else if (view.scene==="in" && !bedOf(w)) put(PAL_HOME[1] - 0.12, () => drawItem(g, "coussin", X(PAL_HOME[0]), Y(PAL_HOME[1] - 0.05), s));
     for (const [id, p] of Object.entries(all)) {
       const it = itemOf(id);
       const support=p.on && it && slot(p.on);
       const [px,py,base]=support||[p.x,p.y,0];
       if (support || p.r === view.scene) it.flat ? flat.push(() => drawItem(g, it.art, X(px), Y(py), s)) : put(py+(support ? .045 : 0), () => {
+        if (view.activity?.away === id) return;
+        if (view.activity?.squash && id === "tunnel") { g.save(); g.translate(X(px), Y(py)); g.scale(1 + view.activity.squash, 1 - view.activity.squash); drawItem(g, it.art, 0, 0, s); g.restore(); return; }
         const toy=view.toy;
         if(!toy||toy.id!==id)return furniture(id,it,X(px),Y(py,base));
         const q=Math.min(1,(view.now-toy.start)/(toy.height>1?1600:820));
@@ -471,6 +553,9 @@ export function createView(getState) {
     const act=view.activity;
     if(act&&Object.hasOwn(seatHeights,act.id))put(act.y+.1,drawResident);
     else put(me.y,drawGirl);
+    if (act?.id === "pal") drawCare(act, put);
+    else if (view.wish && !act) put(pal.y + 0.002, drawWish);
+    if (pal.inBed) put(pal.y + 0.012, () => drawItem(g, pal.inBed + "_av", X(pal.x), Y(pal.y), s));
     if(!act?.friend)put(pal.y + 0.001, drawPal);
     else put(act.y+.12,()=>{const sheet=palSheet(palOf(st())),q=s/PAL.p;if(sheet)g.drawImage(sheet,0,0,PAL.w,PAL.h,X(act.x+.41)-PAL.x*q,Y(act.y+.07,.396)-PAL.y*q,PAL.w*q,PAL.h*q);});
     if (view.ball) { const o = view.ball; put(o.y, () => { oval(o.x, o.y, 0.09, "#26313a44"); drawItem(g, "balle", X(o.x), Y(o.y, o.h), s); }); }
@@ -523,6 +608,7 @@ export function createView(getState) {
     blink = blink < 0 ? 2 + Math.random() * 3 : blink - dt;
     if (me.walking && Math.floor((me.gone / STRIDE) * 2) !== before) { if (view.motion) { view.burst("poussiere", me.x, me.y, 0.02, 1); if ((view.wear ?? world(st()).wear).outfit === "fee" || (islands[view.scene] && countFound(world(st()),view.scene)===3)) view.burst("etoile", me.x, me.y, 0.5, 2); } view.onStep?.(); }
     if(!view.activity?.friend)stepPal(dt);
+    stepWish(dt);
     moveCam(dt);
     draw(dt);
     view.onFrame?.(dt);
