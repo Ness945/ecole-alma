@@ -45,3 +45,7 @@ Pour tout refaire :
     python emballe.py SORTIE planches poses vignettes trouvailles murs
 
 Tests : `tests/trouvailles.test.js` et `tests/penderie-browser.mjs`.
+
+## Démonstration
+
+`node tools/essai.mjs penderie` ouvre une partie inventée (Zoé, 3000 pièces, compagnon au choix) sur son propre port. Elle n'est jamais incluse dans le site et ne touche aucune vraie sauvegarde.
