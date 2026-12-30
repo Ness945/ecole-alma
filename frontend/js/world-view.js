@@ -5,6 +5,7 @@ import { islands, countFound } from "./islands.js";
 import { ATLAS as EXTRA } from "./extra-atlas.js";
 import { LIVING } from "./living-atlas.js";
 import { CARE } from "./care-atlas.js";
+import { BOURG } from "./bourg-atlas.js";
 import { bedOf, cared } from "./care.js";
 import { dayKey } from "./core.js";
 import { resident,details,seatHeights } from "./living-view.js";
@@ -127,7 +128,7 @@ export async function palThumb(canvas, { kind, color }) {
 }
 // Un objet de la planche, point au sol en (px, py).
 export function drawItem(g, art, px, py, scale, alpha = 1) {
-  const s = pic(ROBOT[art]?"robot":PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const s = pic(BOURG[art]?"bourg":ROBOT[art]?"robot":PRIZES[art]?"souvenirs":CARE[art]?"soins":LIVING[art]?"living":EXTRA[art]?"collection":"objets"), a = BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!s || !a) return;
   const k = scale / PPU / (a[6] ?? 1);
   if (alpha < 1) g.globalAlpha *= alpha;
@@ -148,14 +149,14 @@ export function drawBouquet(g, f, px, py, scale, vase = true) {
 }
 // Vignette d'un objet, cadrée sur sa forme.
 export async function thumb(canvas, draw) {
-  await Promise.all([image("robot").ready,image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready]);
+  await Promise.all([image("robot").ready,image("souvenirs").ready,image("objets").ready,image("collection").ready,image("living").ready,image("soins").ready,image("bourg").ready]);
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingQuality = "high";
   draw(g, canvas.width, canvas.height);
 }
 export function drawThumb(g, art, W, H) {
-  const a = ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
+  const a = BOURG[art]??ROBOT[art]??PRIZES[art]??CARE[art]??LIVING[art]??EXTRA[art]??ATLAS[art];
   if (!a) return;
   const k = Math.min(W / a[2], H / a[3], (/^(tige|fleur|pousse)/.test(art) ? 2 : 0.9) * (W / 100)) * 0.94, px = (W - a[2] * k) / 2 + a[4] * k, py = (H - a[3] * k) / 2 + a[5] * k;
   drawItem(g, art, px, py, k * PPU * (a[6] ?? 1));
@@ -171,7 +172,7 @@ export function createView(getState) {
   const st = () => getState(), placed = () => (view.ghost ? { ...world(st()).placed, [view.ghost.id]: view.ghost.bouquet ? { r: "" } : { r: "" } } : world(st()).placed);
   view.placed = placed;
   view.grid = () => {
-    const key = view.scene + scenes[view.scene].w + JSON.stringify(placed());
+    const key = view.scene + scenes[view.scene].w + (scenes[view.scene].extra?.length ?? "") + JSON.stringify(placed());
     if (cachedGrid?.key !== key) cachedGrid = { key, g: grid(view.scene, placed()) };
     return cachedGrid.g;
   };
@@ -271,7 +272,7 @@ export function createView(getState) {
   view.palGo = (x, y) => new Promise((ok) => { pal.resting = false; pal.inBed = null; pal.path = route(view.grid(), [pal.x, pal.y], [x, y]); pal.errand = ok; });
   view.palJump = () => { pal.hop = Math.floor(pal.hop) + 0.05; };
   /* Passage d'un lieu à l'autre : le rond se referme sur elle, puis s'ouvre dans l'autre lieu. */
-  const backdrop = (wall, to = view.scene) => (to==="rue"?"rue":islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
+  const backdrop = (wall, to = view.scene) => (to==="rue"?"rue":to==="place"?"place":to==="boutique"?"dedans-"+(st().life?.shop?.color??0):islands[to] ? "ile-" + to : to === "out" ? "grand-jardin" : (st().world?.large ? "grande-" : "maison-") + wall);
   view.travel = (to, then) => {
     if (iris) return;
     view.stop();
@@ -301,9 +302,10 @@ export function createView(getState) {
   };
   function wanted() {
     const W = canvas.width, H = canvas.height, b = scenes[view.scene].view, tall = H > W;
-    let s = view.scene !== "in" ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
+    let s = !["in","boutique"].includes(view.scene) ? Math.max(W / (tall ? 7.2 : 11.6), H / 10.2, W / 15.8) : Math.max(Math.min(W / 9.9, H / 6.6), tall ? W / 6 : 0);
     if(view.scene==="rue")s=Math.max(W/(tall?5.8:12.5),H/10.25);
     if(islands[view.scene]&&!view.pad)s=Math.max(W/(tall?8.3:13.9),H/10.25);
+    if (view.scene === "boutique") s = Math.max(Math.min(W / 10.5, H / 6.75), tall ? W / 6 : 0);
     if (view.home) s = Math.max(W / (tall ? 9.6 : 13.6), H / 10.25, W / 15.8);
     const drawer = view.pad ? (view.pad * W) / (canvas.clientWidth || W) : 0, vw = W / s, vh = (H - drawer) / s;
     let fx = me.x, fy = me.y * SIN - (islands[view.scene]&&!drawer?1.27:.55);
@@ -324,7 +326,7 @@ export function createView(getState) {
       fx=a.x;fy=a.y*SIN-(a.base||0)*COS-(a.id==="lit"?.46:a.id==="fish"?.3:a.id==="jump"?1.03:a.id==="pal"?.42:.7);
     }
     const VW = W / s, VH = (H - drawer) / s, pin = (c, size, lo, span) => (size >= span ? lo + (span - size) / 2 : clamp(c - size / 2, lo, lo + span - size));
-    return { s, x: pin(fx, VW, b.x + 0.02, b.w - 0.04), y: pin(fy, VH, b.y + 0.02, b.h - 0.04) };
+    return { s, x: pin(fx, VW, b.x + 0.02, b.w - 0.04), y: view.scene === "boutique" && VH > b.h ? b.y : pin(fy, VH, b.y + 0.02, b.h - 0.04) };
   }
   function moveCam(dt) {
     const w = wanted();
@@ -338,10 +340,11 @@ export function createView(getState) {
   const X = (x) => (x - view.cam.x) * S(), Y = (y, h = 0) => (y * SIN - h * COS - view.cam.y) * S();
   function oval(x, y, rx, color, h = 0) { g.fillStyle = color; g.beginPath(); g.ellipse(X(x), Y(y, h), rx * S(), rx * S() * SIN, 0, 0, 7); g.fill(); }
   function drawGirl() {
+    if (me.hidden) return;
     const k = lookOf(st(), view.wear ?? undefined), sheet = girlSheet(k) ?? view.lastSheet;
     if (!sheet) return;
     view.lastSheet = sheet;
-    const f = me.pose > 0 ? 9 : me.walking ? 1 + (Math.floor((me.gone / STRIDE) * 8) % 8) : blink < 0.13 ? 10 : 0, q = S() / GIRL.p, breath = me.walking || !view.motion ? 0 : Math.sin(last / 620) * 0.006;
+    const f = me.pose > 0 || me.arm ? 9 : me.walking ? 1 + (Math.floor((me.gone / STRIDE) * 8) % 8) : blink < 0.13 ? 10 : 0, q = S() / GIRL.p, breath = me.walking || !view.motion ? 0 : Math.sin(last / 620) * 0.006;
     oval(me.x + 0.05, me.y + 0.005, 0.25, "#26313a55");
     const d = view.spin ?? me.dir, h = GIRL.h * q * (1 + breath);
     const carry = () => {
@@ -376,7 +379,7 @@ export function createView(getState) {
     poses ? g.drawImage(poses, pose * PAL.w, 0, PAL.w, PAL.h, -PAL.x * q, -PAL.y * q, PAL.w * q, PAL.h * q) : g.drawImage(sheet, f * PAL.w, pal.dir * PAL.h, PAL.w, PAL.h, -PAL.x * q, -PAL.y * q, PAL.w * q, PAL.h * q);
     g.restore();
     if (pal.mud >= 1 && pose !== 2) for (const [dx, dh, r] of [[-0.1, 0.17, 0.05], [0.08, 0.13, 0.04], [0.03, 0.24, 0.028]]) { g.globalAlpha = 0.6; g.fillStyle = "#7a5236"; g.beginPath(); g.ellipse(X(pal.x + dx), Y(pal.y, h + dh), r * S(), r * S() * 0.75, dx * 4, 0, 7); g.fill(); g.globalAlpha = 1; }
-    if (pose === 2) { g.save(); g.fillStyle = "#fffbe4"; g.strokeStyle = "#4c386c"; g.lineWidth = S() * 0.014; g.lineJoin = "round"; g.textAlign = "center"; for (let i = 0; i < 3; i++) { const z = view.motion ? (last / 2600 + i / 3) % 1 : (i + 1) / 4; g.globalAlpha = Math.sin(z * Math.PI); g.font = `800 ${S() * (0.1 + z * 0.08)}px "Baloo 2", sans-serif`; g.strokeText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); g.fillText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); } g.restore(); }
+    if (pose === 2) { g.save(); g.fillStyle = "#fffbe4"; g.strokeStyle = "#4c386c"; g.lineWidth = S() * 0.014; g.lineJoin = "round"; g.textAlign = "center"; for (let i = 0; i < 3; i++) { const z = view.motion ? (last / 2600 + i / 3) % 1 : (i + 1) / 4; g.globalAlpha = Math.sin(z * Math.PI); g.font = `800 ${S() * (0.1 + z * 0.08)}px Baloo, sans-serif`; g.strokeText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); g.fillText("z", X(pal.x + 0.22 + z * 0.25), Y(pal.y, 0.5 + z * 0.45)); } g.restore(); }
     if (pal.ball) drawItem(g, "balle", X(pal.x + Math.sin((pal.dir * Math.PI) / 4) * 0.27), Y(pal.y + Math.cos((pal.dir * Math.PI) / 4) * 0.25, 0.28 + up), S());
   }
   // Ce qui n'existe que pendant qu'elle s'occupe de lui : baquet, mousse, éponge, gamelle, pelote qui roule.
@@ -416,7 +419,7 @@ export function createView(getState) {
   }
   let wishAt = 9;
   function stepWish(dt) {
-    if (view.home || view.activity || view.pad || pal.resting) { view.wish = null; return; }
+    if (view.home || view.activity || view.pad || pal.resting || view.life) { view.wish = null; return; }
     if ((wishAt -= dt) > 0) return;
     if (view.wish) { view.wish = null; wishAt = 40; return; }
     const done = cared(st(), dayKey()), left = ["mange", "lave", "joue", "caline"].filter((k) => !done.includes(k));
@@ -454,17 +457,18 @@ export function createView(getState) {
   }
   const night = () => { if(view.activity?.night)return 1;const h = view.hour ?? new Date().getHours() + new Date().getMinutes() / 60, d = h < 12 ? clamp((8.2 - h) / 1.4, 0, 1) : clamp((h - 16.8) / 2, 0, 1); return ease(d); };
   function lights() {
-    const n = night(), out = view.scene === "out", dark = view.scene==="rue"?n*.18:islands[view.scene] ? n*.23 : out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
+    const n = night(), out = view.scene === "out", dark = view.life ? view.life.dark(n) : view.scene==="rue"?n*.18:islands[view.scene] ? n*.23 : out ? n * 0.52 : 0.13 + n * 0.38, w = world(st()), on = [];
     for (const [id, p] of Object.entries(placed())) { const l = itemOf(id)?.light; if (l && p.r === view.scene && !w.off[id]) on.push([p.x, p.y, ...l]);if(l&&p.on&&slot(p.on)&&!w.off[id]){const [x,y,h]=slot(p.on);on.push([x,y,h+l[0],l[1],l[2]]);} }
     if(view.ghost?.on&&slot(view.ghost.on)&&itemOf(view.ghost.id)?.light){const [x,y,h]=slot(view.ghost.on),[dh,r,c]=itemOf(view.ghost.id).light;on.push([x,y,h+dh,r,c]);}
     if (view.ghost && !view.ghost.on && itemOf(view.ghost.id)?.light) on.push([view.ghost.x, view.ghost.y, ...itemOf(view.ghost.id).light]);
     if (out && n > 0.05) for (const x of [3.3, 5, 6.7]) on.push([x, 4.15, x === 5 ? 1.2 : 0.9, 1.5, "255,205,120"]);
+    if (view.life) on.push(...view.life.lamps(n));
     if (dark < 0.02) return;
     const W = Math.ceil(canvas.width / 6), H = Math.ceil(canvas.height / 6);
     if (!shade || shade.width !== W || shade.height !== H) shade = paper(W, H);
     const c = shade.getContext("2d");
     c.globalCompositeOperation = "copy";
-    c.fillStyle = `rgba(${out || islands[view.scene] ? "28,30,84" : "46,30,74"},${dark})`;
+    c.fillStyle = `rgba(${out || islands[view.scene] || view.scene === "place" ? "28,30,84" : "46,30,74"},${dark})`;
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = "destination-out";
     const spot = (ctx, k, [x, y, h, r], stops) => { const px = X(x) * k, fy = Y(y) * k, R = r * S() * k; ctx.save(); ctx.translate(px, fy); ctx.scale(1, SIN * 1.12); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, R); stops.forEach((s, i) => q.addColorStop(i / (stops.length - 1), s)); ctx.fillStyle = q; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.restore(); };
@@ -487,13 +491,15 @@ export function createView(getState) {
   function draw(dt) {
     const t = last / 1000, w = world(st()), s = S(), out = view.scene === "out", b = scenes[view.scene].view;
     g.imageSmoothingQuality = "medium";
-    g.fillStyle = islands[view.scene]?.ground ?? (out ? "#5d9a45" : "#3b2a3d");
+    g.fillStyle = islands[view.scene]?.ground ?? (out || view.scene === "place" ? "#5d9a45" : view.scene === "boutique" ? "#efd9c4" : "#3b2a3d");
     g.fillRect(0, 0, canvas.width, canvas.height);
     const wall=itemOf(view.wall??w.wall).art;
     // Le temps qu'un papier peint arrive, on garde l'ancien : jamais d'écran vide.
     const key = view.scene + b.w, bg = pic(backdrop(wall)) ?? (view.lastBack?.key === key ? view.lastBack.bg : null);
     if (bg) view.lastBack = { key, bg };
     if (bg) g.drawImage(bg, (b.x - view.cam.x) * s, (b.y - view.cam.y) * s, b.w * s, b.h * s);
+    // Sous un grand panneau, le décor continue : le carrelage se raccorde tous les deux carreaux, la haie se répète.
+    if (bg && view.life) { const band = Math.round(bg.height * (view.scene === "boutique" ? 478 / 1035 : 0.15)), h = (band / bg.width) * b.w; for (let y = b.y + b.h - 0.01; y < view.cam.y + canvas.height / s; y += h - 0.01) g.drawImage(bg, 0, bg.height - band, bg.width, band, (b.x - view.cam.x) * s, (y - view.cam.y) * s, b.w * s, h * s); }
     if (out) {
       const d = Math.hypot(me.x - 5, me.y - 4.3), leaf = view.home ? null : d < 0.8 ? "porte-2" : d < 1.55 ? "porte-1" : null;
       if (leaf && pic(leaf)) g.drawImage(pic(leaf), (4.2 - view.cam.x) * s, (0.9 - view.cam.y) * s, 1.6 * s, 2.2 * s);
@@ -555,6 +561,7 @@ export function createView(getState) {
         it.flat ? flat.push(f) : put(gh.y, f);
       }
     }
+    view.life?.draw({ g, s, X, Y, put, flat, item: (c, art, x, y, k, alpha) => drawItem(c, art, x, y, k, alpha), pic, oval, state: st(), day: view.day, now: view.now, motion: view.motion, night: night(), dt });
     if (view.mark) { const m = view.mark, q = view.motion ? (m.t % 0.9) / 0.9 : 0.5; m.t += dt; flat.push(() => { g.lineWidth = s * 0.04; g.strokeStyle = `rgba(255,255,255,${0.95 - q * 0.75})`; g.beginPath(); g.ellipse(X(m.x), Y(m.y), s * (0.12 + q * 0.2), s * (0.12 + q * 0.2) * SIN, 0, 0, 7); g.stroke(); oval(m.x, m.y, 0.085, "#ffcf4a"); }); if (!me.path.length) view.mark = null; }
     flat.forEach((f) => f());
     const act=view.activity;
@@ -584,8 +591,10 @@ export function createView(getState) {
         g.beginPath();g.arc(X(x),Y(y),s*(.019+.013*Math.sin(t*2+j)),0,7);g.fill();
       }
     }
+    view.life?.air({ g, s, X, Y, now: view.now });
     lights();
     drawFx(dt);
+    view.life?.over({ g, s, X, Y, now: view.now, motion: view.motion });
     if (iris) {
       const r = Math.hypot(canvas.width, canvas.height) * 0.55, q = iris.t < 1 ? 1 - ease(iris.t) : ease(iris.t - 1), cx = X(me.x), cy = Y(me.y, 0.5);
       g.fillStyle = "#3b2a3d"; g.beginPath(); g.rect(0, 0, canvas.width, canvas.height); g.arc(cx, cy, Math.max(0.01, q * r * 1.35), 0, 7, true); g.fill("evenodd");

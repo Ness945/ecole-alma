@@ -15,6 +15,24 @@ export const scenes = {
     walls:[box(0,0,26,4.78),box(0,8.94,26,12),box(0,0,1.22,12),box(24.78,0,26,12)],
     spots:shops.map(({x,index})=>({id:"shop",index,at:[x,4.45],use:[x,5.25],near:.88,look:4}))
   },
+  // La place du village et la pâtisserie d'Alma : leurs gestes sont dans village-scene.js. « extra » : ce qui s'y ajoute avec le temps.
+  place: {
+    w: 20, h: 12, view: { x: 0, y: -2.5, w: 20, h: 10.3 }, start: [2.1, 6.6], extra: [],
+    walls: [box(0, 0, 20, 4.8), box(0, 10.75, 20, 12), box(0, 0, 0.7, 12), box(19.3, 0, 20, 12), box(6.55, 4.8, 7.95, 5.3), box(12.05, 4.8, 13.45, 5.2), box(15.35, 8.6, 17.65, 9.65), box(5.75, 6.0, 6.05, 6.2), box(13.95, 6.0, 14.25, 6.2), box(5.75, 10.2, 6.05, 10.4), box(13.95, 10.2, 14.25, 10.4)],
+    spots: [
+      { id: "v-shop", at: [4.4, 4.7], use: [4.4, 5.25], look: 4, near: 0.95 }, { id: "v-board", at: [7.25, 5.15], use: [7.25, 5.7], look: 4, near: 0.75 },
+      { id: "v-fountain", at: [16.5, 9.15], use: [16.5, 10.05], look: 4, near: 0.8 }, { id: "v-flowers", at: [3.5, 9.75], use: [3.5, 10.35], look: 4, near: 0.8 },
+      { id: "v-home", at: [1.15, 6.5], use: [1.25, 6.95], look: 6, near: 0.6 }, { id: "v-street", at: [18.85, 6.5], use: [18.75, 6.95], look: 2, near: 0.6 },
+    ],
+  },
+  boutique: {
+    w: 10, h: 6, view: { x: -0.4, y: -2.4, w: 10.8, h: 6.9 }, start: [8.7, 1.5], extra: [],
+    walls: [box(-1, -1, 11, 0.45), box(-1, 0, 0.05, 6), box(9.95, 0, 11, 6), box(-1, 5.9, 11, 7), box(0.75, 0, 2.3, 1.0), box(0.65, 3.0, 2.35, 3.6), box(4.15, 2.25, 5.05, 4.35)],
+    spots: [
+      { id: "v-exit", at: [8.7, 0.7], use: [8.7, 0.95], look: 4, near: 0.6 }, { id: "v-oven", at: [1.5, 1.0], use: [1.5, 1.55], look: 4, near: 0.85 },
+      { id: "v-case", at: [1.5, 3.4], use: [1.5, 4.0], look: 4, near: 0.8 }, { id: "v-counter", at: [4.6, 3.3], use: [3.72, 3.2], look: 2, near: 0.75 },
+    ],
+  },
   out: {
     w: 22, h: 16, view: { x: 0, y: -2.5, w: 22, h: 12.9 }, start: [6.9, 7.05],
     walls: [box(0, 0, 0.72, 16), box(21.28, 0, 22, 16), box(0, 0, 22, 1.15), box(0, 0, 8.25, 4.18), box(2.2, 0, 3.35, 4.55), box(6.65, 0, 7.75, 4.55), box(0, 15.62, 8.55, 16), box(10.45, 15.62, 22, 16), box(8.55,15.95,10.45,16),
@@ -56,7 +74,7 @@ export function footprint(id, x, y) {
   return [box(x - it.w / 2, y - h, x + it.w / 2, y + h)];
 }
 const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-const obstacles = (scene, placed, skip) => [...scenes[scene].walls, ...Object.entries(placed).filter(([id, p]) => p.r === scene && id !== skip).flatMap(([id, p]) => footprint(id, p.x, p.y))];
+const obstacles = (scene, placed, skip) => [...scenes[scene].walls, ...(scenes[scene].extra ?? []), ...Object.entries(placed).filter(([id, p]) => p.r === scene && id !== skip).flatMap(([id, p]) => footprint(id, p.x, p.y))];
 export function grid(scene, placed = {}, skip) {
   const s = scenes[scene], nx = Math.round(s.w / CELL) + 1, ny = Math.round(s.h / CELL) + 1, free = new Uint8Array(nx * ny).fill(1), walls = obstacles(scene, placed, skip);
   const g = { scene, nx, ny, free, walls };

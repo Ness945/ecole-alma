@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `academie-${self.registration.scope}-`;
-const CACHE = `${CACHE_PREFIX}pause-robot-v1`;
+const CACHE = `${CACHE_PREFIX}village-vivant-v1`;
 const scopedUrl = (path) => new URL(path.replace(/^\//, ""), self.registration.scope).href;
 const FILES = [
   "/",
@@ -32,6 +32,26 @@ const FILES = [
   "/js/pause.js",
   "/js/pause-ui.js",
   "/css/pause.css",
+  "/js/bourg.js",
+  "/js/bourg-ui.js",
+  "/js/bourg-atlas.js",
+  "/js/village-view.js",
+  "/js/pastry-ui.js",
+  "/js/orders.js",
+  "/js/needs.js",
+  "/css/bourg.css",
+  "/assets/world/bourg.webp",
+  "/assets/world/place.webp",
+  "/assets/world/dedans-0.webp",
+  "/assets/world/dedans-1.webp",
+  "/assets/world/dedans-2.webp",
+  "/assets/world/dedans-3.webp",
+  "/assets/world/hab-luna.webp",
+  "/assets/world/hab-mila.webp",
+  "/assets/world/hab-nino.webp",
+  "/assets/world/hab-gaston.webp",
+  "/assets/world/hab-rose.webp",
+  "/assets/world/hab-basile.webp",
   "/js/robot.js",
   "/js/robot-ui.js",
   "/css/robot.css",

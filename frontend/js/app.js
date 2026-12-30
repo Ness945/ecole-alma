@@ -69,6 +69,8 @@ import { digest, digestPanel } from "./digest.js";
 import { pauseBanner, pausePanel, settingOf } from "./pause.js";
 import { createPause } from "./pause-ui.js";
 import { robotSummary } from "./robot.js";
+import { lifeSummary } from "./bourg.js";
+import { needsReport } from "./needs.js";
 import { addFlag, answerFlag, flagButton, flagId, flagsAlert, flagsPanel, flagsText, settleFlag } from "./flags.js";
 import { storyTeaser } from "./story-ui.js";
 import { gardenHome, places } from "./home.js";
@@ -996,7 +998,7 @@ function parent() {
   const tabs = {
     today: () => todayPanel(state, { alerts: parentAlerts() }),
     school: () => `${schoolPanel(state, taskDraft)}<h2 class="parent-title">Organiser le travail</h2>${lessons()}${worksheetPanel(state)}${imposedParentPanel(state, imposedDraft)}${offscreenParentPanel(state)}${parentPlanner(state)}`,
-    progress: () => `${flagsPanel(state)}${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,[caseSummary(state),robotSummary(state)].filter(Boolean).join(" · "))}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
+    progress: () => `${flagsPanel(state)}${weekBoard(state)}<h2 class="parent-title">Bilans détaillés</h2>${digestPanel(state)}${varietyReport(state,[caseSummary(state),robotSummary(state),lifeSummary(state)].filter(Boolean).join(" · "),Date.now(),state.life?.shop?needsReport(state,(id)=>skills.find((s)=>s.id===id)?.name??id).map((n)=>`${n.name} (${n.why.toLowerCase()})`).join(", "):"")}${summary}${weekPanel()}${evaluationParentView(state)}${dictationReport(state)}${poemReport(state)}${followupView(state)}${discoveryParentSummary(state)}${adventureReport()}${learningReport(state)}`,
     settings: () => settings + pausePanel(state) + syncPanel() + rescuePanel(),
   };
   const badge = parentTab === "settings" ? `<p class="sync-badge" data-sync-badge role="status">${syncBadgeHtml()}</p>` : "";

@@ -70,7 +70,7 @@ try{
     await cmd("next");
   }
   await cmd("choose",c.answer);await first(".case-win").waitFor();await shot("resolved");
-  await act("home");await click(".garden-door[data-action=world]");await page.waitForTimeout(1500);await click(".w-tour");await page.waitForTimeout(1500);
+  await act("home");await click(".garden-door[data-action=world]");await page.waitForTimeout(1500);await click(".w-map");await click("[data-w=sail][data-id=rue]");await page.waitForTimeout(1500);
   await click(".w-play");await click(".ot-grid button:nth-child(4)");
   await first(".rv-invite").waitFor();await click(".rv-invite button");await shot("letter");
   for(let j=0;j<2;j++){

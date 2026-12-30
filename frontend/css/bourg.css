@@ -1,0 +1,108 @@
+/* « Le village prend vie » : le panneau des dialogues, des commandes et de la fête. */
+.w-hud .w-tray.village{max-height:62dvh;padding:0;background:#fff8ea}
+.w-hud .w-tray.village.wide-game{max-height:78dvh}
+.v-panel{display:flex;flex-direction:column;gap:8px;padding:12px 18px max(14px,env(safe-area-inset-bottom))}
+.v-panel>header{display:flex;align-items:center;gap:12px}
+.v-panel>header>canvas{width:76px;height:76px;flex:none;border-radius:50%;background:#ffe9c4;border:3px solid #fff;box-shadow:0 2px 0 #4a344022}
+.v-words{flex:1;min-width:0}
+.v-words h3{margin:0;font:800 19px/1.2 var(--serif);color:#345449}
+.v-words p{margin:2px 0 0;font:650 clamp(18px,2.2vw,22px)/1.35 var(--serif);color:var(--ink-w)}
+.w-hud .village button{border-radius:16px;min-height:48px;padding:8px 16px;font-weight:750;font-size:18px}
+.w-hud .village .v-ear,.w-hud .village .v-x{flex:none;width:50px;height:50px;padding:0;border-radius:50%;display:grid;place-items:center;align-self:flex-start}
+.v-panel>footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+.v-body{display:flex;flex-direction:column;align-items:center;gap:8px}
+.v-body>*{max-width:100%}
+.v-task{margin:0;font:700 19px/1.3 var(--serif);text-align:center}
+.v-note{margin:0;padding:6px 14px;border-radius:14px;background:#fdeccb;font:650 17px/1.35 var(--serif);text-align:center}
+.v-euro{white-space:nowrap;color:#23694a}
+.v-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.v-col{flex-direction:column;align-items:stretch}
+.v-game{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 20px;width:100%}
+.v-work{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+.v-goods{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.v-goods img,.v-plate img{width:34px;height:34px;object-fit:contain}
+.v-goods img.v-big{width:78px;height:78px}
+.v-ten{display:grid;grid-template-columns:repeat(5,22px);padding:5px;border-radius:9px;background:#f8b8c8;box-shadow:inset 0 0 0 2px #fff,0 2px 0 #d98aa0}
+.v-ten img{width:22px;height:22px}
+.v-loose{display:flex;flex-wrap:wrap;justify-content:center;max-width:220px}
+.v-loose img{width:32px;height:32px}
+.v-plate{display:grid;place-items:center;min-width:92px;min-height:62px;padding:6px 10px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px #dcebf3,0 3px 0 #4a344022}
+.v-plate .v-loose{max-width:84px}.v-plate .v-loose img{width:24px;height:24px}
+.v-tray{display:grid;grid-template-columns:repeat(var(--c),36px);gap:2px 4px;padding:9px 12px;border-radius:12px;background:#8d99a8;box-shadow:inset 0 0 0 4px #aab6c4,0 3px 0 #5d6875}
+.v-tray img{width:36px;height:36px}
+.v-sum{font:800 30px/1.15 var(--serif);color:#345449}
+.v-tag{position:relative;display:grid;place-items:center;padding:5px 8px 2px;border-radius:14px;background:#fff;box-shadow:0 2px 0 #4a344022}
+.v-tag img{width:50px;height:50px}.v-tag b{font-size:17px;color:#23694a}
+.v-given{display:flex;flex-direction:column;align-items:center;gap:2px;margin-left:10px}
+.v-money{font-style:normal}
+.w-hud .village button.v-money,.v-given .v-money{display:grid;place-items:center;min-width:56px;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font:800 18px/1 var(--serif);color:#5b3c12;background:radial-gradient(circle,#ffe9a5 55%,#dcae48 58%,#f5d88a);border:2px solid #c48f2c}
+.w-hud .village button.v-money.m2{background:radial-gradient(circle,#ffe3a0 48%,#c9d0d6 52%,#eef1f3)}
+.w-hud .village button.v-money:is(.m5,.m10,.m20),.v-given .v-money:is(.m5,.m10,.m20){width:88px;border-radius:9px;border-color:#7d97a5;background:linear-gradient(120deg,#d9e6e0,#a9c7bd);color:#24483d}
+.w-hud .village button.v-money.m10,.v-given .v-money.m10{background:linear-gradient(120deg,#f6d3cc,#e39d92);border-color:#b8695d;color:#6b241a}
+.w-hud .village button.v-money.m20,.v-given .v-money.m20{background:linear-gradient(120deg,#cfdcf5,#94aede);border-color:#5e79b1;color:#1f3568}
+.v-hand{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:5px;min-height:46px;padding:4px 12px;border-radius:16px;background:#f3e6cf}
+.v-hand>b{font:800 24px/1 var(--serif);margin-right:6px;min-width:52px}
+.w-hud .village .v-hand button.v-money{width:38px;min-width:38px;height:38px;font-size:14px}
+.w-hud .village .v-hand button.v-money:is(.m5,.m10){width:54px}
+.v-pad{display:flex;flex-direction:column;align-items:center;gap:6px}
+.v-pad output{min-width:104px;padding:3px 14px;border:3px solid #e8d5b7;border-radius:14px;background:#fff;text-align:center;font:800 29px/1.2 var(--serif)}
+.v-pad>div{display:grid;grid-template-columns:repeat(3,62px);gap:6px}
+.w-hud .village .v-pad button{min-height:46px;padding:4px;font-size:22px}
+.v-friends button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.v-pile{min-height:40px}.v-pile .v-loose{max-width:340px}
+.v-clock{flex-direction:row;justify-content:center;gap:22px}
+.v-clock .learning-clock{width:min(190px,34vh);height:auto}
+.w-hud .village button[aria-pressed=true]{border-color:var(--grow);box-shadow:0 0 0 3px var(--grow)}
+.v-cakes{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.w-hud .village .v-cakes>button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:104px;padding:7px 8px;font-size:16px}
+.v-cakes img{width:58px;height:58px}.v-cakes canvas{width:98px;height:auto}
+.v-cakes small{font-size:15px;font-weight:650;color:#7a5a4a}
+.v-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(620px,100%)}
+.w-hud .village .v-shelf>button{min-width:0}
+.w-hud .village .v-label{font-size:20px}
+.v-together{flex-direction:column}
+.v-news{display:grid;gap:9px;width:100%}
+.v-news article,.v-cards article,.v-gear article{display:flex;align-items:center;gap:12px;padding:9px 13px;border-radius:18px;background:#fff;box-shadow:0 2px 0 #4a344018}
+.v-news canvas,.v-cards canvas{width:58px;height:58px;flex:none;border-radius:50%;background:#ffe9c4}
+.v-news h4,.v-gear h4,.v-book h4{margin:0;font:800 18px/1.25 var(--serif);color:#345449}
+.v-news p,.v-cards p{margin:0;font:600 18px/1.35 var(--serif)}
+.v-cards{display:grid;gap:7px;flex:1 1 330px}
+.v-cards article{padding:6px 12px}
+.v-gear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+.v-gear canvas{width:78px;height:66px;flex:none}
+.v-gear div{flex:1}.v-gear p{margin:2px 0 0;font-size:16px;line-height:1.3}
+.v-gear .mine{background:#f0f8e8}.v-gear strong{font-size:26px;color:var(--grow)}
+.w-hud .v-menu{width:100%}
+.w-hud .village .v-menu button{padding:7px;font-size:17px}
+.v-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
+.v-steps li{display:flex;flex-direction:column;align-items:center;width:112px;padding:6px;border-radius:16px;background:#f3e6cf;font-size:15px;line-height:1.15;text-align:center}
+.v-steps li:not(.done,.now){opacity:.6}.v-steps .now{background:#fff;box-shadow:0 0 0 3px #ffcf4a}.v-steps .done{background:#dff1d6}.v-steps .done::after{content:"✓";font-weight:800;color:var(--grow)}
+.v-steps canvas{width:54px;height:54px}
+.v-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;width:100%}
+.v-prices>div{display:flex;align-items:center;gap:7px;font-weight:700}.v-prices img{width:42px;height:42px}.v-prices span{flex:1}.v-prices b{min-width:42px;text-align:center;font-size:20px}
+.w-hud .village .v-prices button{width:48px;padding:0;font-size:22px}
+.v-book{width:100%;display:grid;gap:10px;justify-items:center}
+.v-book .v-line>span,.v-recap>span{padding:7px 14px;border-radius:14px;background:#fff;font-weight:700}
+.v-book table{border-collapse:collapse;font-size:17px;background:#fff;border-radius:14px}.v-book :is(td,th){padding:5px 14px;text-align:center}
+.v-fav{display:flex;align-items:center;gap:4px}.v-fav canvas{width:44px;height:44px}.v-fav img{width:36px;height:36px}
+.v-name{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}
+.v-name input{width:min(340px,80vw);padding:9px 14px;border:3px solid #e8d5b7;border-radius:14px;font:800 23px/1.2 var(--serif);text-align:center;color:var(--ink-w);background:#fff}
+.w-hud .village .v-fronts button{padding:4px}.v-fronts canvas{width:112px;height:auto}
+.v-bar{width:min(320px,80%);height:18px;border-radius:9px;background:#f3e6cf;overflow:hidden}.v-bar i{display:block;height:100%;border-radius:9px;background:#8ac46e;transition:width .2s}
+.v-banner{display:flex;gap:6px;padding:8px 12px;border-radius:14px;background:#fff;border:4px solid #ee5a7f}
+.v-banner span{width:118px;height:48px;border:2px dashed #d8b98a;border-radius:12px}
+.v-bake .v-cake{width:min(230px,38vw);height:auto}
+.v-album{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}.v-album.one{grid-template-columns:minmax(0,1fr);width:min(460px,100%)}
+.v-album figure{margin:0;padding:9px 9px 6px;background:#fff;border-radius:6px;box-shadow:0 3px 12px #2d1f2a33}.v-album canvas{width:100%;height:auto;display:block;border-radius:3px}
+.v-album figcaption{text-align:center;font:700 16px/1.3 var(--serif);padding-top:5px}.v-album small{display:block;color:#7a5a4a}
+.in-shop .w-map{display:none}
+@media(max-width:620px){
+ .v-panel{padding:10px 10px max(12px,env(safe-area-inset-bottom));gap:6px}.v-panel>header{gap:8px}.v-panel>header>canvas{width:58px;height:58px}
+ .v-words p{font-size:17px}.w-hud .village button{font-size:16px;padding:7px 11px}
+ .v-gear,.v-prices,.v-album{grid-template-columns:minmax(0,1fr)}.w-hud .v-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .w-hud .village .v-cakes>button{min-width:82px;padding:5px}.v-cakes canvas{width:76px}.v-cakes img{width:46px;height:46px}.v-fronts canvas{width:78px}
+ .v-steps li{width:88px;font-size:13px}.v-banner span{width:84px}.w-hud .w-tray.village{max-height:70dvh}
+}
+@media(max-height:560px){.w-hud .w-tray.village{max-height:74dvh}.v-panel>header>canvas{width:52px;height:52px}.v-pad>div{grid-template-columns:repeat(6,50px)}.w-hud .village button{min-height:42px}}
+.w-hud .w-tour.fresh::after{content:"!";position:absolute;top:-12px;right:-8px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#ffcf4a;color:#6a3f12;border:3px solid #fffaf0;font:800 17px/1 var(--serif)}
+.v-gear small,.w-purse small{font-size:16px;font-weight:650}

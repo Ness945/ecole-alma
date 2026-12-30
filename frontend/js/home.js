@@ -3,6 +3,8 @@ import { invitation } from "./luna-memory.js";
 import { newStickers, warmupReady } from "./extras.js";
 import { village, growth, friendName } from "./village.js";
 import { mascot } from "./pal-art.js";
+import { homeNews } from "./bourg.js";
+import { dayKey } from "./core.js";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function missionDoor(state) {
   const { session } = state;
@@ -17,7 +19,7 @@ export function gardenHome(state, lock = false, next = null) {
   const doors = [
     lock ? ["mission", "imposed", "Ma révision", "À finir pour tout ouvrir"] : ["mission", ...missionDoor(state)],
     ["learn", "missions", "J’apprends", "Leçons, défis et mots"],
-    ["world", "world", "Chez moi", "Maison, jardin et 4 îles"],
+    ["world", "world", "Chez moi", homeNews(state, dayKey())],
     ["adventure", "adventures", "Mon aventure", "Le village, le marché, le Grand Livre"],
   ];
   // Une seule proposition, facultative : les quatre portes restent là. La première porte dit déjà « mission » et « échauffement ».

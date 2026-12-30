@@ -8,6 +8,7 @@ import { roomSize, scenes, nearest, flood, canPlace, freePlace, besideItem, plot
 import { createView, setRobotColor, image, portrait, thumb, drawThumb, drawBouquet, lookOf, loadLook, palOf, palThumb, SIN, COS, RIM } from "./world-view.js";
 import { village, friendName, growth } from "./village.js";
 import { dayKey } from "./core.js";
+import { createLife } from "./bourg-ui.js";
 const svg = (d, more = "") => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${more}</svg>`;
 const ICONS = {
   home: svg('<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/>'), brush: svg('<path d="M14.5 4.5 20 10l-7 7-5.500-5.500z"/><path d="M7.500 11.500C5 13 6 16 3.500 19.500 8 20.500 12 19.500 13 17"/>'), back: svg('<path d="M15 5l-7 7 7 7"/>'),
@@ -19,7 +20,7 @@ import { islands,countFound } from "./islands.js";
 import { startCare, palName, care as giveCare } from "./care.js";
 
 const TABS = { ...Object.fromEntries(Object.entries(islands).map(([k,v])=>[k,v.name])), tenue: "Mes tenues", chapeau: "Mes chapeaux", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin", pal: "" };
-let stage, view, hud, ctx, mode = "walk", busy = false, pills = [], pillKey = "", asked = null, tray = null, decor = null, tasks = [], tick = 0, first = 0, bubbleTimer, audio, picked = [];
+let life, stage, view, hud, ctx, mode = "walk", busy = false, pills = [], pillKey = "", asked = null, tray = null, decor = null, tasks = [], tick = 0, first = 0, bubbleTimer, audio, picked = [];
 const st = () => ctx.state(), $ = (s) => hud.querySelector(s), today = () => dayKey();
 
 /* Son : quelques notes douces, seulement si le son est actif, toujours après un geste. */
@@ -52,6 +53,7 @@ export function mountWorld(context, to) {
   stage.dataset.mode = to;
   if (to === "home") {
     closeAll();
+    life.enter("out");
     if (view.scene !== "out" || !view.home) { view.setScene("out", 7.0, 7.02, 1); [view.pal.x, view.pal.y] = [8.0, 7.45]; }
     view.home = true;
     view.carry = null;
@@ -81,6 +83,7 @@ function build() {
   view.canvas.tabIndex = 0;
   stage.prepend(view.canvas);
   document.body.append(stage);
+  life = createLife({ view, st, $, tone, save, wait, anim, purse, sail, visit, say, speak: (t) => ctx.speak(t), open: openLife, finish: endUse, busy: () => busy || view.busy() || !!decor });
   view.onFrame = onFrame;
   view.onStep = () => { if (tick++ % 2) tone([view.scene === "in" ? 190 : 150], 0, 0.012, "triangle"); };
   hud.addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (b && !b.disabled) act(b.dataset.w, b.dataset); });
@@ -107,13 +110,17 @@ function closeAll() {
   stage.classList.remove("decorating");
 }
 function purse(from) {
-  const n = wallet(st()), el = $(".w-purse");
-  el.innerHTML = `${coin}<b>${n}</b>`;
-  el.setAttribute("aria-label", `${n} pièces`);
+  // Dans la pâtisserie, la bourse montre la caisse, en euros de jeu : elle ne touche jamais aux pièces des missions.
+  const shop = view.scene === "boutique", n = shop ? life.till() : wallet(st()), el = $(".w-purse");
+  el.innerHTML = shop ? `<small>Ma caisse</small><b>${n} €</b>` : `${coin}<b>${n}</b>`;
+  el.setAttribute("aria-label", shop ? `${n} euros dans ma caisse` : `${n} pièces`);
   if (from !== undefined && from !== n) { el.classList.remove("paid"); void el.offsetWidth; el.classList.add("paid"); }
-  $(".w-tour").textContent=trips[view.scene]?"Aventures":view.scene==="rue"?"Passeport":"Village";
-  $(".w-play").textContent=view.scene==="rue"?"Boutiques":"Jouer";
-  $(".w-decor").hidden=view.scene==="rue";
+  $(".w-tour").textContent=trips[view.scene]?"Aventures":view.scene==="rue"?"Passeport":view.scene==="place"?"Boutiques":shop?"Sortir":"Village";
+  $(".w-play").textContent=view.scene==="rue"?"Boutiques":view.scene==="place"?"Nouvelles":shop?"Ma boutique":"Jouer";
+  $(".w-decor").hidden=view.scene==="rue"||life.here();
+  stage.classList.toggle("in-shop",shop);
+  if(view.scene==="place"){$(".w-title").textContent="La place du village";return}
+  if(shop){$(".w-title").textContent=st().life?.shop?.name??"Ma pâtisserie";return}
   if(view.scene==="rue"){$(".w-title").textContent="Rue des boutiques";return}
   const name = st().name.trim();
   $(".w-title").innerHTML=islands[view.scene]?"<span></span>":"Chez <span></span>";
@@ -200,6 +207,7 @@ function tap(p) {
     const store=scenes.rue.spots.find(s=>near(...s.at,1.66,5.25,.25));
     if(store)return visit(store);
   }
+  if (life.tap(p, near)) return;
   // Lui d'abord : il passe avant le meuble devant lequel il se tient.
   if (near(pal.x, pal.y, 0.32, 0.6, 0.12)) return pet();
   for(const [id,o] of Object.entries(w.placed)){
@@ -283,10 +291,19 @@ function startUse(id){
 }
 const bouquetInHand = () => view.carry?.id ?? Object.keys(world(st()).bouquets).filter((b) => !isPlaced(st(), b)).at(-1);
 
+// Le tiroir d'une scène du village (bourg-ui.js) : la même place et les mêmes règles que les activités des meubles.
+function openLife(activity){
+  closeTray();view.stop();view.keys.clear();holding=false;asked=null;view.toy=null;
+  $(".w-bubble").hidden=true;mode="activity";tray={kind:"activity"};
+  showTray("<div></div>","life village");
+  view.activity=activity;
+}
+
 /* Actions proposées tout près d'un élément du décor */
 function actionsFor(s) {
   const w = world(st());
   const one = (label, run, more = {}) => ({ label, run, x: s.at[0], y: s.at[1], h: 1.1, ...more });
+  if(s.id.startsWith("v-"))return life.actions(s);
   if(s.id==="shop")return [one(shops[s.index].name,()=>openOuting("shop",s.index),{h:1.75})];
   if(s.id==="find")return w.found.includes(s.key)?[]:[one("Ramasser",()=>collect(s))];
   if (s.id === "door") return [one("Entrer", enter, { h: 1.75, y: 4.1 })];
@@ -359,6 +376,7 @@ function near() {
   const { x, y } = view.me, list = [];
   for (const s of scenes[view.scene].spots) { const d = Math.hypot(s.use[0] - x, s.use[1] - y); if (d < s.near) list.push([d, () => actionsFor(s)]); }
   for (const [id, o] of Object.entries(world(st()).placed)) if (o.r === view.scene && (uses[id] || itemOf(id).light || itemOf(id).top || toys.has(id))) { const d = Math.hypot(o.x - x, o.y - y) - itemOf(id).w / 2; if(d<(itemOf(id).flat?-.32:.64))list.push([d+(itemOf(id).flat?1.7:.28),()=>itemActions(id)]); }
+  list.push(...life.near(x, y));
   list.sort((a, b) => a[0] - b[0]);
   for (const [, f] of list) { const a = f().filter((o) => !o.quiet); if (a.length) return a; }
   return [];
@@ -367,9 +385,11 @@ let afterTravel=null;
 function onFrame(dt) {
   if(afterTravel&&!view.busy()){const next=afterTravel;afterTravel=null;next()}
   $(".w-tour").disabled=busy||view.busy();
+  $(".w-tour").classList.toggle("fresh",view.scene==="out"&&st().life?.read!==today());
   tasks = tasks.filter((k) => { k.t += dt * 1000; const q = Math.min(1, k.t / k.ms); k.step(q); if (q >= 1) k.ok(); return q < 1; });
   if (!playing()) return;
   view.activity?.step(dt);
+  life.step(dt);
   $(".w-grow").hidden=view.scene!=="in"||world(st()).large||busy||!!tray;
   guide();
   pills = near();
@@ -583,7 +603,7 @@ const explained=new Set();
 function helpHere(force=false){
   if(!force&&explained.has(view.scene))return;
   explained.add(view.scene);
-  const msg=view.scene==="rue"?"Touche une devanture ou choisis une boutique. Tu peux aider les marchands gratuitement.":view.scene==="in"?
+  const msg=view.scene==="place"?"Touche un habitant pour lui parler. La flèche jaune te montre qui a besoin de toi.":view.scene==="boutique"?"Ouvre « Ma boutique » pour cuire, servir tes clients et agrandir ta pâtisserie.":view.scene==="rue"?"Touche une devanture ou choisis une boutique. Tu peux aider les marchands gratuitement.":view.scene==="in"?
     "Touche ton lit pour dormir, ou choisis une activité dans « Jouer ».":
     view.scene==="out"?"Touche le banc pour t’asseoir avec ton compagnon. Ouvre « Jouer » pour découvrir les activités du jardin.":
     countFound(world(st()),view.scene)===3?"Marche pour semer des étoiles ou touche « Décorer » pour aménager ton île.":"Ouvre « Aventures » pour jouer. Suis la flèche pour trouver les 3 trésors.";
@@ -780,7 +800,7 @@ function openMap(){
   c.innerHTML=`<header><h2>Mes îles</h2><button data-w="backmap" aria-label="Fermer la carte">×</button></header>
     <p>Trouve les 3 trésors d’une île pour y laisser une traînée d’étoiles en marchant.</p>
     <div class="isle-list">${Object.entries(islands).map(([id,isle])=>`<button data-w="sail" data-id="${id}" aria-pressed="${id===view.scene}"><canvas width="420" height="180"></canvas><strong>${isle.name}</strong><small>${isle.gem} · ${countFound(w,id)} / 3 ${countFound(w,id)===3?"★":""}</small></button>`).join("")}</div>
-    <footer><button data-w="sail" data-id="rue">Village</button><button data-w="sail" data-id="out">Mon jardin</button><button data-w="sail" data-id="in">Ma maison</button></footer>`;
+    <footer><button data-w="sail" data-id="place">La place</button><button data-w="sail" data-id="rue">Boutiques</button><button data-w="sail" data-id="out">Mon jardin</button><button data-w="sail" data-id="in">Ma maison</button></footer>`;
   c.hidden=false;
   for(const canvas of c.querySelectorAll("canvas")){
     const entry=image("ile-"+canvas.parentElement.dataset.id);
@@ -793,16 +813,18 @@ function backMap(){
   c.classList.remove("archipelago");c.hidden=true;
   view.canvas.focus({preventScroll:true});
 }
-function sail(id,then){
+function sail(id,then,at){
   backMap();
   if(id===view.scene)return then?.();
   walked();closeAll();first=0;busy=true;
   view.travel(()=>{
-    view.setScene(id,...scenes[id].start,0);
+    life.enter(id);
+    view.setScene(id,...(at??[...scenes[id].start,0]));
     view.unstick();purse();welcomeRobot();
   },()=>{
     busy=false;
     if(then){afterTravel=then;return}
+    if(life.here())return void(afterTravel=()=>life.arrived());
     if(id==="in")view.go(4.5,4.62,()=>view.face(0),false);
     helpHere();
   });
@@ -821,12 +843,13 @@ function closestGem(){
   return scenes[view.scene].spots.filter(s=>s.id==="find"&&!w.found.includes(s.key)).sort((a,b)=>distance(a)-distance(b))[0];
 }
 function guide(){
-  const el=$(".w-guide"),s=islands[view.scene]&&closestGem();
+  const el=$(".w-guide"),to=life.goal(),s=to?{at:[to.x,to.y]}:islands[view.scene]&&closestGem();
   el.hidden=!s||busy||mode!=="walk"||!!tray||!$(".w-card").hidden;
   if(el.hidden)return;
   const [x,y]=s.at;
   el.firstElementChild.style.transform=`rotate(${Math.atan2((y-view.me.y)*SIN,x-view.me.x)}rad)`;
-  el.lastElementChild.textContent=countFound(world(st()),view.scene)+" / 3";
+  el.lastElementChild.textContent=to?to.label:countFound(world(st()),view.scene)+" / 3";
+  el.setAttribute("aria-label",to?"Aller vers : "+to.label:"Aller au prochain trésor");
 }
 
 function playMenu(shop=false){
@@ -858,8 +881,11 @@ function act(what, data = {}) {
     if(busy||view.busy()||tray||!$(".w-card").hidden)return;
     if(view.scene==="rue")return openOuting("album");
     if(trips[view.scene])return openOuting("island");
-    return sail("rue");
+    if(view.scene==="boutique")return life.leaveShop();
+    return sail(view.scene==="place"?"rue":"place");
   }
+  if(what==="activities"&&view.scene==="place")return life.journal();
+  if(what==="activities"&&view.scene==="boutique")return life.shopMenu();
   if(what==="activities"&&view.scene==="rue")return openOuting("directory");
   if(what==="activities"||what==="discover")return playMenu(what==="discover");
   if(what==="launch")return launch(data.id);
@@ -870,7 +896,7 @@ function act(what, data = {}) {
   if(what==="map")return openMap();
   if(what==="backmap")return backMap();
   if(what==="sail")return sail(data.id);
-  if(what==="guide"){asked=null;const s=closestGem(); if(s)visit(s);return;}
+  if(what==="guide"){asked=null;const to=life.goal();if(to)return to.run();const s=closestGem(); if(s)visit(s);return;}
   if($(".w-card").classList.contains("archipelago"))return;
   if (what === "leave") return ctx.go("home");
   if (what === "welcome") { world(st()).told = true; save(); $(".w-card").hidden = true; return hint(); }

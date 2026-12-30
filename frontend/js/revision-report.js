@@ -22,7 +22,7 @@ export function varietyStats(state,now=Date.now()){
   const letters=(state.world?.letters||[]).filter(e=>e.at>=since&&e.at<=now+60000);
   return {week,prior,gestures,tracked,rows,letters,days:new Set(week.map(e=>dayKey(e.at))).size};
 }
-export function varietyReport(state,cases,now=Date.now()){
+export function varietyReport(state,cases,now=Date.now(),village=""){
   const {week,prior,gestures,tracked,rows,letters,days}=varietyStats(state,now);
   const worked=rows.filter(r=>r.samples.length).sort((a,b)=>b.samples.length-a.samples.length);
   const needs=rows.filter(r=>r.slip||r.due&&r.due<=now||r.longAgo)
@@ -38,7 +38,7 @@ export function varietyReport(state,cases,now=Date.now()){
     <p>Questions différentes · ${new Set(tracked.map(e=>e.fingerprint)).size} sur ${tracked.length}. Seuls les essais avec un format connu sont comptés.</p>`:""}
     ${needs.length?`<h3>À essayer ensemble</h3>${needs.map(r=>`<div class="rv-tip"><b>${esc(r.name)}</b><p>${note(r)}</p><button class="small" data-action="digest-homework" data-id="${r.id}">Ajouter aux devoirs</button></div>`).join("")}`:""}
     ${worked.length?`<details><summary>Détail par notion</summary><p>Réussites sans aide sur le nombre d’essais, puis prochain rappel.</p>${worked.map(r=>`<div class="rv-line"><b>${esc(r.name)}</b><span>${ratio(r.samples)}${r.prior.length?" · avant "+ratio(r.prior):""}</span><small>${r.mastered?"Acquis · ":""}${next(r)}</small></div>`).join("")}</details>`:""}
-    <h3>En explorant</h3><p>${esc(cases)}.</p>
+    <h3>En explorant</h3><p>${esc(cases)}.</p>${village?`<p>Au village, les commandes font revoir en ce moment · ${esc(village)}.</p>`:""}
     <p>Courrier de Luna · ${letters.length?letters.filter(e=>e.alone).length+" / "+letters.length+" du premier coup sans indice cette semaine.":"Aucune lettre cette semaine."} Ces jeux restent hors évaluation.</p>
   </section>`;
 }
