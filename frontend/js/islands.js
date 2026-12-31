@@ -1,4 +1,12 @@
 // Les repères sont aussi des points de passage protégés lors de la décoration.
+// Le trésor ramassé laisse place à un petit atelier. On réutilise sa position libre.
+const workshops = {
+  lagoon:[["boat","sharing"],["beacon","reading"],["chest","doubles"]],
+  grove:[["mushome","noun"],["bee","plural"],["hive","synonyms"]],
+  frost:[["cabin","clock"],["sled","order"],["penguin","duration"]],
+  sky:[["rocket","hundreds"],["balloon","sentence"],["owl","present_er"]]
+};
+export const islandWorkshop=(scene,key)=>workshops[scene]?.[Number(key.slice(-1))];
 export const islands = {
   lagoon: { ground:"#e9cd8c", name:"Baie des perles", short:"Ma plage", gem:"Perle", spots:[[2,3],[13,5],[4,10]] },
   grove: { ground:"#8cc748", name:"Bois des lucioles", short:"Mon bois", gem:"Ambre", spots:[[13,3],[2,8],[11,10]] },

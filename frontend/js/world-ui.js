@@ -17,7 +17,7 @@ const ICONS = {
 };
 const coin = '<span class="coin-symbol" aria-hidden="true">✦</span>';
 import { actions as uses, living } from "./living.js";
-import { islands,countFound } from "./islands.js";
+import { islands,countFound,islandWorkshop } from "./islands.js";
 import { startCare, palName, care as giveCare } from "./care.js";
 
 const TABS = { ...Object.fromEntries(Object.entries(islands).map(([k,v])=>[k,v.name])), tenue: "Mes tenues", chapeau: "Mes chapeaux", accessoire: "Mes accessoires", parure: "", lumiere: "Lumières", tapis: "Tapis", jouet: "Jouets et surprises", cheveux: "Mes cheveux", in: "Meubles", bouquet: "Mes bouquets", mur: "Mes murs", out: "Pour le jardin", pal: "" };
@@ -77,7 +77,7 @@ function build() {
   stage.className = "world-stage";
   stage.innerHTML = `<div class="w-hud"><div class="w-top"><button class="w-round" data-w="leave" aria-label="Revenir à l’accueil">${ICONS.home}</button><h2 class="w-title">Chez <span></span></h2><button class="w-help" data-w="help" aria-label="Que faire ici ?">?</button><button class="w-grow" data-w="expand" hidden>Agrandir</button><div class="w-purse" title="Mes pièces"></div></div>
     <div class="w-bubble" role="status" aria-live="polite" hidden></div><div class="w-pills"></div><div class="w-hand" aria-hidden="true" hidden><svg viewBox="0 0 60 70" width="64" height="74"><path d="M24 40V12a6 6 0 0 1 12 0v20l13 4c5 2 7 5 6 10l-3 13c-1 5-4 8-9 8H30c-4 0-7-2-9-5L9 45c-3-5 3-10 8-6z" fill="#fff" stroke="#4a3440" stroke-width="3.500" stroke-linejoin="round"/></svg></div>
-    <button class="w-tour" data-w="tour">Village</button><button class="w-play" data-w="activities">Jouer</button><button class="w-map" data-w="map"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffdb88" stroke="#573d4a" stroke-width="2"/><path d="M7 25L13 12L25 7L19 20Z" fill="#dc5649"/><circle cx="16" cy="16" r="3" fill="white"/></svg> Mes îles</button><button class="w-guide" data-w="guide" hidden aria-label="Aller au prochain trésor"><b>➜</b><span></span></button><button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
+    <button class="w-field" data-w="workshop" hidden>Ateliers</button><button class="w-tour" data-w="tour">Village</button><button class="w-play" data-w="activities">Jouer</button><button class="w-map" data-w="map"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffdb88" stroke="#573d4a" stroke-width="2"/><path d="M7 25L13 12L25 7L19 20Z" fill="#dc5649"/><circle cx="16" cy="16" r="3" fill="white"/></svg> Mes îles</button><button class="w-guide" data-w="guide" hidden aria-label="Aller au prochain trésor"><b>➜</b><span></span></button><button class="w-decor" data-w="decor">${ICONS.brush}<span>Décorer</span></button><section class="w-tray" hidden></section><div class="w-card" role="dialog" aria-modal="true" hidden></div></div>`;
   hud = stage.querySelector(".w-hud");
   view = createView(() => ctx.state());
   view.canvas.setAttribute("role", "img");
@@ -85,7 +85,7 @@ function build() {
   view.canvas.tabIndex = 0;
   stage.prepend(view.canvas);
   document.body.append(stage);
-  life = createLife({ view, st, $, tone, save, wait, anim, purse, sail, visit, say, speak: (t) => ctx.speak(t), open: openLife, finish: endUse, busy: () => busy || view.busy() || !!decor });
+  life = createLife({ view, st, $, tone, save, wait, anim, purse, sail, visit, say, workshops:()=>openOuting("workshop"), speak: (t) => ctx.speak(t), open: openLife, finish: endUse, busy: () => busy || view.busy() || !!decor });
   view.onFrame = onFrame;
   view.onStep = () => { if (tick++ % 2) tone([view.scene === "in" ? 190 : 150], 0, 0.012, "triangle"); };
   hud.addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (b && !b.disabled) act(b.dataset.w, b.dataset); });
@@ -241,7 +241,7 @@ function tap(p) {
     }
   }
   if(islands[view.scene]){
-    for(const s of scenes[view.scene].spots)if(!w.found.includes(s.key)&&near(...s.at,.5,.95,.18))return visit(s);
+    for(const s of scenes[view.scene].spots)if(near(...s.at,.5,1.1,.18))return visit(s);
   }
   for(const [id,o] of Object.entries(w.placed).sort((a,b)=>b[1].y-a[1].y)){
     const it=itemOf(id);
@@ -325,9 +325,18 @@ function openLife(activity){
 function actionsFor(s) {
   const w = world(st());
   const one = (label, run, more = {}) => ({ label, run, x: s.at[0], y: s.at[1], h: 1.1, ...more });
-  if(s.id.startsWith("v-"))return life.actions(s);
+  if(s.id.startsWith("v-")){
+    const original=life.actions(s);
+    const topic={"v-oven":"tables","v-counter":"money","v-case":"addition"}[s.id];
+    if(topic)original.push(one("Atelier",()=>openOuting("workshop",topic)));
+    return original;
+  }
   if(s.id==="shop")return [one(shops[s.index].name,()=>openOuting("shop",s.index),{h:1.75})];
-  if(s.id==="find")return w.found.includes(s.key)?[]:[one("Ramasser",()=>collect(s))];
+  if(s.id==="find"){
+    if(!w.found.includes(s.key))return [one("Ramasser",()=>collect(s))];
+    const [,topic]=islandWorkshop(view.scene,s.key);
+    return [one(stations[topic].title,()=>openOuting("workshop",topic))];
+  }
   if (s.id === "door") return [one("Entrer", enter, { h: 1.75, y: 4.1 })];
   if (s.id === "exit") return [one("Sortir", leaveHouse, { y: 5.5, h: 1.5 })];
   if (s.id === "gate") return [one("Accueil", () => act("leave"), { y: 15.5, h: 1.3 })];
@@ -438,6 +447,7 @@ let afterTravel=null;
 function onFrame(dt) {
   if(afterTravel&&!view.busy()){const next=afterTravel;afterTravel=null;next()}
   $(".w-tour").disabled=busy||view.busy();
+  $(".w-field").hidden=!ports[portOf(view.scene)]||!!view.activity||busy||view.busy()||mode!=="walk"||!!tray||!$(".w-card").hidden;
   $(".w-tour").classList.toggle("fresh",view.scene==="out"&&st().life?.read!==today());
   tasks = tasks.filter((k) => { k.t += dt * 1000; const q = Math.min(1, k.t / k.ms); k.step(q); if (q >= 1) k.ok(); return q < 1; });
   if (!playing()) return;
@@ -842,13 +852,17 @@ function showTray(html, cls = "") {
 }
 function closeOuting(){
   const c=$(".w-card");
-  c.onclick=null;c.hidden=true;c.classList.remove("outing","robot-card");c.removeAttribute("aria-label");c.replaceChildren();
+  c.onclick=null;c.hidden=true;c.classList.remove("outing","robot-card","workshop-card");c.removeAttribute("aria-label");c.replaceChildren();
   view.canvas.focus({preventScroll:true});
 }
+import { openWorkshop } from "./workshop-ui.js";
+import { ports, portOf, stations } from "./workshops.js";
 function openOuting(page,arg){
   if(view.busy()||busy||mode!=="walk"||decor)return;
   if(tray)closeTray();
   view.stop();view.keys.clear();asked=null;$(".w-bubble").hidden=true;
+  if(page==="workshop")return openWorkshop({root:$(".w-card"),state:st(),scene:view.scene,focus:arg,close:closeOuting,
+    listen:text=>ctx.speak(text),start:id=>{closeOuting();ctx.fieldStart(id)}});
   const walk=index=>{closeOuting();visit(scenes.rue.spots[index])};
   outing({root:$(".w-card"),state:st(),scene:view.scene,motion:view.motion,close:closeOuting,walk,
     investigate:id=>{closeOuting();ctx.investigate(id)},listen:text=>ctx.speak(text),
@@ -916,7 +930,7 @@ function collect(s){
   w.found.push(s.key);save();purse();
   const n=countFound(w,id);
   tone([523,784,1046]);view.burst("etoile",...s.at,.5,20);
-  say(n===3?"Bravo ! Tes pas font briller cette île !":`${islands[id].gem} ! Tu as trouvé ${n} trésor${n>1?"s":""} sur 3.`,3400);
+  say(n===3?"Bravo ! Tes pas font briller cette île !":`${islands[id].gem} ! ${n} sur 3. Touche le nouvel objet pour jouer.`,3400);
 }
 function closestGem(){
   const w=world(st());
@@ -958,6 +972,7 @@ function launch(id){
 
 function act(what, data = {}) {
   if(view.activity){if(what==="leave"){endUse();return ctx.go("home")}return endUse()}
+  if(what==="workshop" && ports[portOf(view.scene)] && $(".w-card").hidden)return openOuting("workshop");
   if(what==="tour"){
     if(busy||view.busy()||tray||!$(".w-card").hidden)return;
     if(view.scene==="rue")return openOuting("album");

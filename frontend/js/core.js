@@ -276,8 +276,11 @@ function validSession(raw, s) {
     s.order.some((x) => !integer(x) || x > 20)
   )
     return false;
-  for(const k of ["mixedPlan","changed","questionGuided"])if(typeof s[k]!=="boolean")delete s[k];
+  for(const k of ["workshop","mixedPlan","changed","questionGuided"])if(typeof s[k]!=="boolean")delete s[k];
   for(const k of ["questionVariant","priority","questionHelp"])if(typeof s[k]!=="string"||!/^[a-z][a-z0-9_-]{0,40}$/i.test(s[k]))delete s[k];
+  if(![2,3,4,5,10].includes(s.questionTable))delete s.questionTable;
+  if(Array.isArray(s.cargo))s.cargo=s.cargo.slice(0,60).filter(k=>integer(k)&&k<60);
+  else delete s.cargo;
   if(!integer(s.questionTurn)||s.questionTurn>40)delete s.questionTurn;
   if(!integer(s.questionLevel)||s.questionLevel>5)delete s.questionLevel;
   if (s.questionBank !== undefined && s.questionBank !== 28) return false;

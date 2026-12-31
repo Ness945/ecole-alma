@@ -1,0 +1,86 @@
+/* Les vignettes et les objets viennent de la place, de l’étal et de l’album. */
+.w-hud .w-field{position:absolute;right:18px;top:max(86px,calc(env(safe-area-inset-top) + 72px));border-radius:26px;padding:7px 17px 7px 44px;background:#fff2c9;color:#753e24;border:3px solid #fff9e2;box-shadow:0 4px #723b2645;font:800 19px var(--serif)}
+.w-hud .w-field::before{content:"";position:absolute;left:4px;top:3px;width:40px;height:40px;background:url(../assets/world/aventure.webp) 28.5714% 25% / 800% 500%}
+.w-hud .w-field[hidden],.w-hud:has(.w-card:not([hidden])) .w-field{display:none}
+.w-card.outing.workshop-card{width:min(720px,96vw);padding:14px 18px 20px;max-height:96dvh;background:#fffaed;color:#513845}
+.atelier-nav,.atelier-line,.atelier-price,.atelier-trays,.atelier-station{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:9px}
+.atelier-nav{justify-content:space-between;margin-bottom:12px}
+.w-hud .atelier-nav button,.w-hud .atelier-list button,.workshop-card>.atelier-line button{font-size:16px;min-height:44px;padding:7px 13px}
+.atelier-banner{position:relative;isolation:isolate;display:flex;justify-content:center;align-items:center;gap:6px;border-radius:22px;background:#f1ce97 center 40%/cover;box-shadow:inset 0 -7px 18px #57382750,0 3px #8f664f25;text-align:center;padding:6px 10px}
+.atelier-banner .adv-art{width:clamp(72px,15vw,120px);flex:none;filter:drop-shadow(0 5px 3px #522a344d)}
+.atelier-banner>div{background:#fffcf0f7;color:var(--ink);border:3px solid white;padding:7px 20px;border-radius:26px 26px 26px 6px;box-shadow:0 4px 12px #59373640}
+.atelier-banner small,.atelier-banner strong{display:block;line-height:1.16}
+.atelier-banner small{font-size:15px;font-weight:800}
+.atelier-banner strong{font:800 clamp(19px,3vw,27px)/1.15 var(--serif);color:#4f3443}
+.atelier-list{display:grid;gap:11px}
+.atelier-list section{display:flex;align-items:center;gap:10px;padding:10px 12px 14px;background:#f6ead3;border-radius:22px;text-align:left}
+.atelier-list .adv-art{width:80px;flex:none}
+.atelier-list .atelier-line{justify-content:flex-start;margin-top:8px;gap:7px}
+.atelier-list .atelier-line button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.atelier-list section>div{min-width:0}
+.exercise.field-mission{max-width:850px;margin:12px auto}
+.exercise.field-mission .challenge{padding:14px 20px;background:#fffcf5}
+.field-mission .task-prompt,.atelier-question{margin:12px auto;text-align:center}
+.field-mission .task-prompt .eyebrow{display:none}
+.field-mission .task-prompt h2,.atelier-question strong{font:800 clamp(18px,2.4vw,23px)/1.3 Nunito,sans-serif;margin:8px 0}
+.field-mission .task-prompt button{min-height:40px;font-size:15px;padding:6px 14px}
+.atelier-question p,.atelier-help{font-size:18px;line-height:1.35;margin:10px 0}
+.atelier-help:not(:empty){border-radius:15px;background:#f2e7cb;padding:10px}
+.atelier-board{background:linear-gradient(#faefd9,#f4dfbb);border:2px solid #f1d4a3;box-shadow:0 4px #ce9c70,inset 0 2px 3px #fff;margin:12px auto 18px;padding:13px;border-radius:22px;text-align:center;color:#513446;font-weight:750;line-height:1.25}
+.atelier-board button,.w-hud .atelier-board button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:44px;padding:6px 13px;font:800 18px/1.2 Nunito,sans-serif;color:#553b49;margin:0;border-radius:16px;border:2px solid #e8c999;background:#fffdf6;box-shadow:0 3px #b3875f50;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.atelier-board button.primary,.w-hud .atelier-board button.primary,.atelier-board button[aria-pressed=true],.w-hud .atelier-board button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+.atelier-board button[aria-pressed=true]:hover:not(:disabled),.atelier-board button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
+.atelier-board :is(.adv-art,.ot-sprite,svg){display:block;width:var(--size,50px);height:var(--size,50px);margin:0 auto;filter:drop-shadow(0 3px 2px #83472338);flex:none}
+.atelier-board .atelier-foot{margin-top:14px;gap:7px}
+.atelier-board .atelier-foot button:not(.primary){font-size:15px;padding:5px 9px}
+.atelier-board :is(.atelier-pack,.atelier-tile,.atelier-boats button){flex-direction:column;gap:3px}
+.atelier-pack small{color:#7a573e}
+.atelier-price,.atelier-sum,.atelier-result{font-size:19px}
+.atelier-sum{margin-top:10px}
+.atelier-result,.atelier-price{background:#fffcf1;padding:9px;border-radius:12px;box-shadow:inset 0 2px 4px #85583433;margin-bottom:11px}
+.atelier-price{--size:42px}
+.atelier-price :is(.ot-sprite,.adv-art){margin:0}
+.atelier-price span b{color:var(--accent)}
+.atelier-coin{display:grid;place-items:center;min-width:48px;height:48px;border-radius:50%;border:3px solid #e69b37;box-shadow:0 3px #b87529,inset 0 0 0 2px #ffef98;background:linear-gradient(140deg,#ffe990,#f3b039);color:#6b391c;font-size:16px}
+.atelier-trays{margin:0 auto 12px;gap:8px}
+.atelier-tray{--size:clamp(15px,3vw,23px);display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:2px;padding:5px 7px;border-radius:12px;background:#ffedc8;border:3px solid #b97646;box-shadow:inset 0 3px #76452825,0 3px #865337}
+.atelier-tray i,.atelier-boats i{width:var(--size);height:var(--size);border-radius:50%;background:#c2976040}
+.atelier-tray .ot-sprite,.atelier-boats i{animation:atelier-drop .25s ease-out}
+.atelier-boats button span:not(.adv-art){display:flex;justify-content:center;gap:2px;max-width:76px;flex-wrap:wrap}
+.atelier-boats i{--size:13px;background:radial-gradient(circle at 30% 25%,white 14%,#b0e8fa 46%,#4c91c4);box-shadow:0 1px 2px #305677}
+.atelier-station .atelier-dial{--size:154px;margin:0}
+.atelier-station .atelier-line{margin:6px}
+.atelier-station .atelier-line b{min-width:78px;color:#285084}
+.atelier-station .atelier-line+.atelier-line b{color:#ba4135}
+.adv-scene[style] .adv-art{filter:drop-shadow(0 4px 5px #58273959)}
+#app .adv-card>.row:has([data-action=day-sheet]){flex-wrap:wrap}
+.atelier-win{display:flex;align-items:center;justify-content:center;gap:12px;color:#226044;margin-bottom:6px}
+.atelier-win .adv-art{width:62px;flex:none;filter:drop-shadow(0 3px 4px #542e2633)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.no-motion) .atelier-win .adv-art{animation:deliver .65s ease-out}
+}
+@keyframes deliver{0%{transform:translateX(-36px) rotate(-12deg);opacity:.2}65%{transform:translateY(-9px) rotate(7deg)}}
+@keyframes atelier-drop{from{transform:translateY(-8px) scale(.8)}}
+.no-motion .atelier-board *{animation:none}
+@media(prefers-reduced-motion:reduce){.atelier-board *{animation:none!important}}
+@media(max-width:550px){
+ .w-hud .w-field{right:10px;top:84px;font-size:16px;min-height:44px}
+ .w-hud .w-field::before{top:0;width:36px;height:36px}
+ .w-card.outing.workshop-card,.exercise.field-mission .challenge{padding:10px}
+ .atelier-banner{padding:6px 4px;gap:2px}
+ .atelier-banner>div{padding:6px 9px}
+ .atelier-banner .adv-art:last-child{display:none}
+ .atelier-list .adv-art{width:53px}
+ .atelier-list section{padding:8px 7px 12px;gap:5px}
+ .atelier-board{--size:38px;padding:9px 5px}
+ .atelier-board button,.w-hud .atelier-board button{padding:5px 8px;font-size:16px}
+ .atelier-line,.atelier-board .atelier-foot{gap:6px}
+ .atelier-board .atelier-foot button:not(.primary){padding:4px 6px;font-size:14px}
+ .atelier-coin{min-width:42px;height:42px;font-size:14px}
+ .atelier-tray{padding:4px}
+}
+@media(max-height:500px){
+ .atelier-banner .adv-art{width:70px}
+ .atelier-banner strong{font-size:19px}
+ .w-hud .w-field{top:74px;min-height:44px}
+}

@@ -1,7 +1,7 @@
 // La scène de « Chez Alma » : images, caméra, marche, compagnon, lumière. Elle montre l'état, elle ne le change jamais.
 import { souvenirs } from "./outings.js";
 const PRIZES=Object.fromEntries(souvenirs.map(({id},i)=>[id,[i*320,0,320,320,160,250,2.1]]));
-import { islands, countFound } from "./islands.js";
+import { islands, countFound, islandWorkshop } from "./islands.js";
 import { ATLAS as EXTRA } from "./extra-atlas.js";
 import { LIVING } from "./living-atlas.js";
 import { CARE } from "./care-atlas.js";
@@ -629,6 +629,21 @@ export function createView(getState) {
     else put(act.y+.12,()=>{const sheet=palSheet(palOf(st())),q=s/PAL.p;if(sheet)g.drawImage(sheet,0,0,PAL.w,PAL.h,X(act.x+.41)-PAL.x*q,Y(act.y+.07,.396)-PAL.y*q,PAL.w*q,PAL.h*q);});
     if (view.ball) { const o = view.ball; put(o.y, () => { oval(o.x, o.y, 0.09, "#26313a44"); drawItem(g, "balle", X(o.x), Y(o.y, o.h), s); }); }
     if (view.drop) { const o = view.drop; put(o.y + 0.02, () => { g.fillStyle = "#6b4a2b"; g.beginPath(); g.ellipse(X(o.x), Y(o.y, o.h), s * 0.035, s * 0.05, 0.4, 0, 7); g.fill(); }); }
+    if(islands[view.scene]){
+      for(const {at:[x,y],key} of scenes[view.scene].spots){
+        if(!w.found.includes(key))continue;
+        const [icon]=islandWorkshop(view.scene,key);
+        put(y-.03,()=>{
+          g.save();
+          g.translate(X(x),Y(y));
+          g.fillStyle="#67442545";
+          g.beginPath();g.ellipse(0,0,.42*s,.13*s,0,0,7);g.fill();
+          g.translate(-.53*s,-.96*s+(view.motion?Math.sin(t*2+x)*s*.035:0));
+          drawThumb(g,icon,s*1.06,s*1.06);
+          g.restore();
+        });
+      }
+    }
     list.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
     if (out && view.motion) drawAir(t);
     if(islands[view.scene]){

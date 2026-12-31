@@ -51,6 +51,7 @@ export function estimate(state, items) {
 
 // ───────── Les formats qu'une notion propose vraiment ─────────
 const cache = new Map();
+import { stations } from "./workshops.js";
 export function formsOf(id) {
   if (!cache.has(id)) {
     const out = new Set(), extra = mathsFormats[id] ?? frenchFormats[id] ?? [], gen = mathsFormats[id] ? mathsVariant : frenchVariant;
@@ -59,6 +60,7 @@ export function formsOf(id) {
       const q = [exercise(id, seed, opts.level, opts.turn, false, 1, opts), ...extra.map((v) => gen(id, seed, opts, v))];
       for (const x of q) if (x?.answer) out.add(formOf(x.type));
     }
+    if(Object.hasOwn(stations,id))out.add("hands");
     cache.set(id, [...out]);
   }
   return cache.get(id);
@@ -119,7 +121,7 @@ export function candidates(state, day, { focus = [], fields = [], style = "" } =
   }).sort((a, b) => b.w - a.w || ((a.skill ?? a.kind) < (b.skill ?? b.kind) ? -1 : 1));
 }
 const SIZE = { 10: 3, 15: 4, 20: 5, 30: 6, 45: 8 };
-export function compose(state, { day = keyOf(), minutes = defaults.minutes, mix = {}, now = Date.now(), avoid = [] } = {}) {
+export function compose(state, { day = keyOf(), minutes = defaults.minutes, mix = {}, now = Date.now(), avoid = [], seenOnly = false } = {}) {
   if (mix.style === "play") return [];
   const wanted = mix.fields?.length ? mix.fields : Object.keys(FIELDS), focus = new Set(mix.focus ?? []);
   const tasks = openTasks(state, now), fields = (c) => (c.poem ? ["poesie", "devoirs"] : c.kind === "words" ? ["dictee", "devoirs"] : [fieldOf(c)]);
@@ -130,6 +132,8 @@ export function compose(state, { day = keyOf(), minutes = defaults.minutes, mix 
   // Une matière demandée sans notion déjà vue : quelques bases, à vérifier.
   for (const f of mix.fields ?? []) if (["maths", "francais", "lecture", "monde"].includes(f) && !pool.some((c) => fields(c).includes(f)))
     for (const s of skills.filter((s) => !s.optional && state.skills[s.id].status === "unknown" && fieldOf({ kind: "skill", skill: s.id }) === f).slice(0, 2)) pool.push({ kind: "skill", skill: s.id, n: 3, w: 3, why: "Pas encore observée : à garder si elle a été vue en classe." });
+  // Réserver le temps aux notions déjà vues avant de répartir les minutes.
+  if(seenOnly)pool=pool.filter(i=>!i.skill || state.skills[i.skill]?.status==="seen");
   const budget = minutes * 60, max = Math.min(MAX_ITEMS, SIZE[minutes] ?? 5, mix.style === "light" ? 3 : 99), out = [], used = {};
   const secs = (i) => seconds(state, i, tasks), sum = () => out.reduce((n, i) => n + secs(i), 0);
   while (out.length < max && pool.length) {
@@ -153,9 +157,9 @@ export function compose(state, { day = keyOf(), minutes = defaults.minutes, mix 
   return cleanItems(out);
 }
 // Une journée prête à enregistrer, à partir d'un modèle ou d'une recette.
-export function dayFrom(state, t, { day = keyOf(), now = Date.now(), avoid = [] } = {}) {
+export function dayFrom(state, t, { day = keyOf(), now = Date.now(), avoid = [], seenOnly = false } = {}) {
   const play = t.mix?.style === "play", fixed = t.items?.length ? structuredClone(t.items) : null;
-  return { access: play ? "libre" : t.access, first: t.first, free: t.free, minutes: t.minutes, items: fixed ?? compose(state, { day, minutes: t.minutes, mix: t.mix ?? {}, now, avoid }), ...(play ? { play: true } : {}), ...(t.id ? { from: t.id } : {}) };
+  return { access: play ? "libre" : t.access, first: t.first, free: t.free, minutes: t.minutes, items: fixed ?? compose(state, { day, minutes: t.minutes, mix: t.mix ?? {}, now, avoid, seenOnly }), ...(play ? { play: true } : {}), ...(t.id ? { from: t.id } : {}) };
 }
 // Le jour venu, une journée répétée se prépare seule, avec ses dernières réponses. Un choix du parent n'est jamais remplacé.
 export function ensureDay(state, now = Date.now()) {
@@ -163,7 +167,7 @@ export function ensureDay(state, now = Date.now()) {
   if (hasDay(state, day)) return false;
   const t = templateOf(state, routine(state, weekday(day)));
   if (!t) return false;
-  const items = dayFrom(state, t, { day, now });
+  const items = dayFrom(state, t, { day, now, seenOnly:true });
   if (!items.items.length && !items.play) return false;
   return !saveDay(state, day, { ...items, by: "auto" }, now);
 }
@@ -174,7 +178,8 @@ export function fillWeek(state, days, recipe, now = Date.now()) {
     if (day < keyOf(now)) continue;
     const d = dayOf(state, day) ?? (hasDay(state, day) || routine(state, weekday(day)) ? { items: [] } : null);
     if (!d) {
-      const next = dayFrom(state, recipe, { day, now, avoid: avoid.slice(-8) });
+      const next = dayFrom(state, recipe, { day, now, avoid: avoid.slice(-8), seenOnly:true });
+      next.items = next.items.filter(i => !i.skill || state.skills[i.skill]?.status==="seen");
       if (!saveDay(state, day, { ...next, by: "parent" }, now)) done.push(day);
     }
     avoid.push(...(dayOf(state, day)?.items ?? []).map((i) => i.skill ?? i.kind));

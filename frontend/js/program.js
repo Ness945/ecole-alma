@@ -141,12 +141,26 @@ export function mergeProgram(out, newer, older) {
 const program = (state) => (state.program ??= {});
 export const dayOf = (state, day = keyOf()) => { const d = state.program?.days?.[day]; return d && !d.gone ? d : null; };
 export const hasDay = (state, day) => Boolean(state.program?.days?.[day]);
+// Un numéro de mission désigne une consigne précise, même après synchronisation.
+export const sameWork = (a,b) => ["kind","skill","task","table","level","goal"].every(k => a[k] === b[k])
+  && String(a.forms ?? "") === String(b.forms ?? "");
 export function saveDay(state, day, draft, at = Date.now()) {
   if (!isDate(day)) return "Cette date n’existe pas.";
   const was = state.program?.days?.[day], d = cleanDay({ ...draft, at: Math.max(at, (was?.at ?? 0) + 1) });
+  if (d.by === "auto") d.items = d.items.filter(i => !i.skill || state.skills[i.skill]?.status === "seen");
   if (!d.items.length && !d.play) return "Ajoutez au moins un exercice.";
-  // Mettre une notion au programme indique qu'elle a été vue en classe.
-  for (const i of d.items) if (i.skill) state.skills[i.skill].status = "seen";
+  const reserved = new Set(Object.keys(state.program?.marks?.[day] ?? {}));
+  for (const e of entriesOf(state,day)) reserved.add(readMission(e.mission)?.item);
+  const current = readMission(state.session?.id);
+  if (current?.day===day) reserved.add(current.item);
+  for (const i of d.items) {
+    const prev = was?.items?.find(x => x.id===i.id);
+    // Garder les réponses en cas de réordonnancement ou de changement de note.
+    if ((prev && (!sameWork(prev,i) || prev.n!==i.n)) || (!prev && reserved.has(i.id))) {
+      i.id = freshId([...d.items,...Array.from(reserved,id=>({id}))], "m"+d.at.toString(36));
+    }
+    if (i.skill && d.by==="parent") state.skills[i.skill].status="seen";
+  }
   if (!was?.open) delete d.open;
   (program(state).days ??= {})[day] = d;
   return "";
@@ -211,8 +225,10 @@ export function missions(state, day = keyOf()) {
     .filter((i) => (i.kind === "skill" ? state.skills[i.skill]?.status !== "not_seen" : i.kind !== "task" || taskOf(state, i.task)))
     .map((i) => ({ ...i, ...progressOf(state, day, i) }));
 }
-export const required = (list) => (list.some((i) => !i.extra) ? list.filter((i) => !i.extra) : list);
-export const complete = (state, day = keyOf()) => { const l = missions(state, day); return l.length > 0 && required(l).every((i) => i.done); };
+export const required = list => list.filter(i=>!i.extra);
+// Pour une journée entièrement facultative, compter les activités pour le coffre uniquement.
+export const targets = list => list.some(i=>!i.extra) ? required(list) : list;
+export const complete = (state, day = keyOf()) => { const l = missions(state, day); return l.length > 0 && targets(l).every((i) => i.done); };
 // À chaque enregistrement : les missions tout juste finies sont notées. Rend leurs identifiants.
 export function settleProgram(state, now = Date.now()) {
   const day = keyOf(now), out = [];

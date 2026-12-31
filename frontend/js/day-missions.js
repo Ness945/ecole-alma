@@ -58,9 +58,15 @@ const OVER = { clock: "clock", clock_quarter: "clock", duration: "clock", money:
 export const themeFor = (i, task) => (i.kind === "errors" ? "errors" : i.kind === "words" ? "words5" : i.kind === "task" ? (task?.kind === "poem" ? "poem" : "book") : OVER[i.skill] ?? THEMES.find((t) => t.skills.includes(i.skill))?.id ?? "words");
 const sum = (t) => [...t].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 7);
 // Le même jour garde la même histoire ; le lendemain, un autre habitant peut avoir besoin d'elle. Pas deux fois la même mission le même jour.
+import { ports, stationFor } from "./workshops.js";
 export function stories(day, items, taskOf = () => null) {
   const used = new Set();
   return new Map(items.map((i) => {
+    const station=stationFor(i);
+    if(station){
+      const {who,name}=ports[station.place];
+      return [i.id,{...station,who,ask:`${name} · ${i.table?"Table de "+i.table:"À toi de jouer !"}`,thanks:"Merci pour ton aide à l’atelier !"}];
+    }
     const list = S[themeFor(i, taskOf(i))], from = sum(day + i.id) % list.length, pick = Array.from({ length: list.length }, (_, k) => list[(from + k) % list.length]).find((x) => !used.has(x[2])) ?? list[from];
     used.add(pick[2]);
     return [i.id, { who: pick[0], art: pick[1], title: pick[2], ask: pick[3], thanks: pick[4] }];

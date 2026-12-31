@@ -4,7 +4,7 @@ import { difficulty } from "./revision.js";
 
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const solo=e=>e.correct&&!e.skip&&!e.assisted;
-const ways={input:"Écrire",choice:"Choisir",sortword:"Trier",blocks:"Construire",order:"Ordonner",exchange:"Regrouper"};
+const ways={field:"En atelier",input:"Écrire",choice:"Choisir",sortword:"Trier",blocks:"Construire",order:"Ordonner",exchange:"Regrouper"};
 const ratio=list=>list.filter(solo).length+" / "+list.length;
 export function varietyStats(state,now=Date.now()){
   const days=n=>{const d=new Date(now);d.setHours(0,0,0,0);return d.setDate(d.getDate()-n)};

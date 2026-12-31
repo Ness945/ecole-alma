@@ -1,4 +1,5 @@
 // Le bandeau de la démonstration du programme du jour : une enfant inventée, trois semaines de réponses, une journée déjà préparée.
+const ateliers=new URL(import.meta.url).searchParams.has("ateliers");
 const KEY = "academie.save.v2", DAY = 864e5;
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 // L'application enregistre en se fermant : on retient ses écritures pendant qu'on change la partie.
@@ -18,7 +19,12 @@ async function restart() {
   T.saveTask(s, { kind: "dictation", title: "Mots de la semaine", words: "maison, jardin, forêt, école, toujours", due: P.shift(P.keyOf(now), 2) }, now);
   P.saveExam(s, { title: "Évaluation de maths", date: P.shift(P.keyOf(now), 4), skills: ["add_carry", "tables"] }, now);
   const day = P.keyOf(now), items = C.compose(s, { day, minutes: 15, now });
-  P.saveDay(s, day, { ...P.defaults, minutes: 15, items, by: "parent", note: "Bonne journée Zoé ! Ce soir, on lit une histoire ensemble." }, now);
+  if(ateliers){
+    const tour=["tables","sharing","plural","clock_quarter","sentence"].map(skill=>({
+      id:skill,kind:"skill",skill,n:2,forms:["hands"],...(skill==="tables"?{table:3}:{})
+    }));
+    P.saveDay(s,day,{...P.defaults,minutes:15,access:"libre",items:tour,by:"parent",note:"Cinq ateliers à découvrir ! Choisis ton premier arrêt."},now);
+  }else P.saveDay(s, day, { ...P.defaults, minutes: 15, items, by: "parent", note: "Bonne journée Zoé ! Ce soir, on lit une histoire ensemble." }, now);
   const text = JSON.stringify(c.validate(JSON.parse(JSON.stringify(s))));
   indexedDB.deleteDatabase("academie-secours");
   swap(() => { localStorage.clear(); localStorage.setItem("demo.ready", "1"); localStorage.setItem(KEY, text); });
