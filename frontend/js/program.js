@@ -2,7 +2,7 @@
 // Rien n'est compté à part : une mission porte son nom (« prog:jour:exercice:… ») et tout se relit dans l'historique,
 // déjà réuni entre les appareils.
 import { skills } from "./content.js";
-import { maxTier, TIERED, tierLabel } from "./progression.js";
+import { ladder, rank, TIERED, tierLabel } from "./progression.js";
 import { isDate, taskOf } from "./tasks.js";
 import { defaultWords, tidy } from "./dictation.js";
 import { textKey } from "./poetry.js";
@@ -39,8 +39,7 @@ export function cleanItem(i) {
   if (i.kind === "skill") {
     if (!skillOf(i.skill)) return null;
     out.skill = i.skill;
-    const top = TIERED.has(i.skill) ? maxTier(i.skill) : 1;
-    if (Number.isInteger(i.level) && i.level >= 0 && i.level <= top) out.level = i.level;
+    if (TIERED.has(i.skill) ? rank(i.skill, i.level) >= 0 : [0, 1].includes(i.level)) out.level = i.level;
     if (["tables", "multiplication"].includes(i.skill) && TABLES.includes(i.table)) out.table = i.table;
     const forms = Object.keys(FORMS).filter((f) => Array.isArray(i.forms) && i.forms.includes(f));
     if (forms.length && forms.length < 3) out.forms = forms;
@@ -267,7 +266,7 @@ export function wishOf(state, s) {
   if (!i || i.kind !== "skill" || s.queue[s.index] !== i.skill) return null;
   const wish = {};
   if (i.level !== undefined) {
-    if (TIERED.has(i.skill)) Object.assign(wish, { tier: Math.min(maxTier(i.skill), i.level), ease: false });
+    if (TIERED.has(i.skill)) Object.assign(wish, { tier: i.level, ease: false });
     else wish.ease = i.level === 0;
   }
   if (i.table) wish.table = i.table;
@@ -276,9 +275,9 @@ export function wishOf(state, s) {
   if (i.forms) wish.forms = i.forms;
   return Object.keys(wish).length ? wish : null;
 }
-const LEVELS = ["Facile", "Normal", "Difficile", "Très difficile", "Le plus difficile"];
+const LEVELS = ["Facile", "Normal", "Difficile", "Très difficile", "Le plus difficile", "Assez facile", "Un peu difficile"];
 export const levelsOf = (id) => (TIERED.has(id)
-  ? Array.from({ length: maxTier(id) + 1 }, (_, n) => { const t = tierLabel(id, n); return [n, ["Pas à pas", "Normal", "Défi"].includes(t) ? LEVELS[n] : `${LEVELS[n]} : ${t.toLowerCase()}`]; })
+  ? ladder(id).map((n) => { const t = tierLabel(id, n); return [n, ["Pas à pas", "Normal", "Défi"].includes(t) ? LEVELS[n] : `${LEVELS[n]} : ${t.toLowerCase()}`]; })
   : [[0, "Facile, avec un coup de pouce"], [1, "Normal"]]);
 export const levelName = (i) => (i.kind === "errors" ? "Adaptée" : i.level === undefined ? "Automatique" : LEVELS[i.level]);
 

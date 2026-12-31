@@ -73,10 +73,10 @@ try {
   assert.equal(st.session.queue.length, 6);
   assert.ok(new Set(st.session.queue).size <= 3);
   // Le palier est figé pendant la question (même énoncé après réponse)
-  const before = await page.locator("h2").first().innerText();
+  const before = await page.locator("h2").first().innerText(), tier = (await state()).session.questionTier;
   await page.locator('[data-action="skip"]').click();
   assert.equal(await page.locator("h2").first().innerText(), before);
-  assert.equal((await state()).session.questionTier, 1);
+  assert.equal((await state()).session.questionTier, tier);
   await page.reload();
   await page.locator('[data-action="resume"]').first().click();
   await page.locator(".exercise").waitFor();

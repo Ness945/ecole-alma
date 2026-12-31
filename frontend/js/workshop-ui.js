@@ -1,4 +1,4 @@
-import { ports, stations, stationFor, portOf, cargoOf, moveCargo, cargoValue, workshopQuestion } from "./workshops.js";
+import { FREE_HANDS, situation, ports, stations, stationFor, portOf, cargoOf, moveCargo, cargoValue, workshopQuestion } from "./workshops.js";
 import { ATLAS } from "./extra-atlas.js";
 import { produce } from "./outings.js";
 import { art } from "./day-ui.js";
@@ -25,6 +25,7 @@ export function sceneHeader(q){
 export function delivered(q){
   const s=stations[q.skill];
   const msg={
+    ten:q.board.minus?"La commande est partie !":"Les gâteaux sont rangés !".replace("gâteaux",{pain:"pains",pomme:"fruits"}[q.board.icon]??"gâteaux"),
     share:"Les bateaux peuvent quitter le port !",clock:"Le train peut partir !",
     post:"Le courrier est arrivé à bon port !",line:q.board.spell?"La lettre est prête !":q.board.icon==="sled"?"Les luges sont prêtes !":"Les fanions sont en place !",
     stock:q.board.hiddenTotal?"La fusée décolle !":q.board.unit?"La caisse est juste !":s.place==="lagoon"?"Le panier est prêt !":"La commande est prête !",
@@ -58,7 +59,37 @@ function stock(b,c,value,tap){
   }).join("");
   return `${view}<div class="atelier-line">${packs}</div><div class="atelier-sum" role="status">${b.hiddenTotal?"Compte les étoiles de tes capsules":(b.unit?"À rendre":"Ta préparation")+" · "+value+" "+(b.unit||"")}</div>`;
 }
-export function fieldBoard(q,raw,disabled=false){
+// La boîte de dix : ce qui entre la remplit d'abord, ce qui part se prend d'abord à côté.
+function tenBox(b,c,tap,disabled){
+  const good=object(b.icon), n=b.minus?b.from-c.length:b.from+c.length, waiting=b.by-c.length;
+  const cells=times(10,i=>`<i class="${i<n?(!b.minus&&i>=b.from?"new":""):"empty"}">${i<n?good:""}</i>`);
+  const beside=Math.max(0,n-10), full=n>=10;
+  const say=b.minus?(waiting?`Encore ${waiting} à enlever`:"C’est fait ! Compte ce qui reste."):
+    waiting?(full?`La boîte est pleine : 10. Encore ${waiting} à poser à côté`:`Il manque ${10-n} pour remplir la boîte`):"Tout est rangé ! Une boîte de 10, et ce qui est à côté.";
+  return `<div class="atelier-price">${good}${b.receipt.join(" ")}</div>
+    <div class="ten-scene"><div class="ten-box${full?" full":""}" role="img" aria-label="Boîte de dix : ${Math.min(10,n)} sur 10">${cells}</div>
+    <div class="ten-beside" role="img" aria-label="À côté : ${beside}">${times(beside,()=>`<i>${good}</i>`)||"<small>À côté</small>"}</div></div>
+    ${disabled?"":`<div class="atelier-line">${tap(0,`${good}<b>${b.minus?"J’en enlève 1":"J’en range 1"}</b><small>× ${waiting}</small>`,"atelier-pack",waiting?"":"disabled")}</div>`}
+    <div class="atelier-sum" role="status">${say}</div>`;
+}
+// Avant de toucher aux objets : une réponse de tête, ou le choix de découvrir d'abord.
+export function thinkBoard(q,draft="",touch=false){
+  const color=ports[stations[q.skill].place].color, b=q.board;
+  const pad=touch?`<div class="number-pad" role="group" aria-label="Clavier numérique">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button type="button" data-action="digit" data-key="${n}">${n}</button>`).join("")}<button type="button" data-action="digit" data-key="erase">⌫ Effacer</button></div>`:"";
+  return `<div class="atelier-board atelier-think" style="--accent:${color}">
+    ${b.receipt?`<div class="atelier-price">${object(b.icon)}${b.receipt.join(" ")}</div>`:""}
+    <p><strong>Dans ta tête d’abord : combien ?</strong><br><small>Tu vérifieras ensuite avec les objets.</small></p>
+    <form class="answer" id="answer-form"><label class="sr-only" for="answer-input">Ton idée</label>
+      <input id="answer-input" autocomplete="off" maxlength="3" inputmode="${touch?"none":"numeric"}" value="${esc(draft)}"><button class="primary">Je vérifie →</button></form>${pad}
+    <div class="atelier-line atelier-foot"><button type="button" data-action="field-free">🖐️ Je préfère manipuler d’abord</button></div></div>`;
+}
+// Ce que l'on dit après la réussite dépend du moment où elle a trouvé.
+export function situationText(q,guess){
+  return {verification:"Tu avais trouvé dans ta tête, avant de toucher aux objets !",
+    entrainement:`Tu pensais à ${guess}. En manipulant, tu as trouvé ${q.answer}. On réessaiera avec un autre nombre.`,
+    decouverte:"Tu as trouvé avec les objets. La prochaine fois, essaie d’abord dans ta tête."}[situation(q,guess)]??"";
+}
+export function fieldBoard(q,raw,disabled=false,guess){
   const b=q.board, c=cargoOf(q,raw), value=cargoValue(q,c), color=ports[stations[q.skill].place].color;
   const tap=(k,text,cls="",attrs="")=>`<button type="button" class="${cls}" data-action="field-move" data-k="${k}" ${attrs} ${disabled?"disabled":""}>${text}</button>`;
   let body="",send="Valider";
@@ -66,6 +97,10 @@ export function fieldBoard(q,raw,disabled=false){
     case "stock":
       body=stock(b,c,value,tap);
       send=b.unit?"Rendre":b.hiddenTotal?"Décoller":b.trays?"Servir":"Valider";
+      break;
+    case "ten":
+      body=tenBox(b,c,tap,disabled);
+      send="Valider";
       break;
     case "share":
       body=`<div class="atelier-line atelier-boats">${times(b.baskets,i=>{
@@ -87,14 +122,14 @@ export function fieldBoard(q,raw,disabled=false){
       send=b.spell||b.mode==="post"?"Envoyer":line?"Accrocher":"Valider";
     }
   }
-  return `<div class="atelier-board" style="--accent:${color}">${body}
+  return `<div class="atelier-board" style="--accent:${color}">${guess&&guess!==FREE_HANDS&&!disabled?`<div class="atelier-idea">Ton idée : <b>${esc(guess)}</b>. Vérifie avec les objets.</div>`:""}${body}
     ${disabled?"":`<div class="atelier-line atelier-foot">${tap(-1,"↶ Annuler","",!c.length?"disabled":"")}${tap(-2,"Effacer","",!c.length?"disabled":"")}
       <button class="primary" data-action="field-check" ${!value||b.mode==="share"&&c.length!==b.total?"disabled":""}>${send} ✓</button></div>
       ${c.length===60?"Plateau plein. Annule un geste ou efface pour recommencer.":""}`}</div>`;
 }
-export function updateBoard(root,q,c,button){
+export function updateBoard(root,q,c,button,guess){
   const focus=document.activeElement===button;
-  root.querySelector(".atelier-board").outerHTML=fieldBoard(q,c);
+  root.querySelector(".atelier-board").outerHTML=fieldBoard(q,c,false,guess);
   if(focus)root.querySelector(`.atelier-board [data-k="${Number(button.dataset.k)}"]`)?.focus({preventScroll:true});
 }
 

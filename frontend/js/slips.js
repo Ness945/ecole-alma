@@ -25,6 +25,10 @@ export function slipOf({ skill, prompt, answer, expected, format }) {
         const [p, q] = n,
           noCarry = (Math.floor(p / 10) + Math.floor(q / 10)) * 10 + ((p % 10) + (q % 10)) % 10;
         if (p+q!==Number(x)||na===Math.abs(p-q))return null;
+        const small = p < 10 && q < 10;
+        if (small && p + q > 10 && a === `${p}${q}`) return slip("glue", "Colle les deux nombres au lieu de les ajouter", "Ajouter, c’est réunir les deux paquets. Commence par remplir une boîte de 10.");
+        if (small && p + q > 10 && na === noCarry) return slip("bridge", "Oublie la dizaine en passant 10", "Une fois la boîte de 10 pleine, compte-la aussi : 10, et ce qui reste à côté.");
+        if (q < 10 && p % 10 + q > 10 && Math.abs(na - p - q) === 1) return slip("count1", "Se trompe de 1 en passant la dizaine", "Au lieu de compter un par un, avance d’abord jusqu’à la dizaine, puis ajoute ce qui reste.");
         if (na === noCarry && p%10+q%10>=10) return slip("carry", "Oublie la retenue", "Quand les unités font 10 ou plus, on fait un paquet de dix et on l’ajoute aux dizaines : c’est la retenue.");
         if (na === p + q - 10 || na === p + q + 10) return slip("off10", "Se trompe d’une dizaine", "Regroupe les unités par dix, puis vérifie le chiffre des dizaines.");
       }
@@ -37,6 +41,7 @@ export function slipOf({ skill, prompt, answer, expected, format }) {
           wrong = (Math.floor(p / 10) - Math.floor(q / 10)) * 10 + Math.abs((p % 10) - (q % 10));
         const kept = p - q + 10;
         if(p-q!==Number(x)||skill==="subtract"&&na===p+q)return null;
+        if (q < 10 && p > 10 && p % 10 && p % 10 < q && Math.abs(na - p + q) === 1) return slip("count1", "Se trompe de 1 en passant la dizaine", "Au lieu de reculer un par un, recule d’abord jusqu’à la dizaine, puis enlève ce qui reste.");
         if(p%10>=q%10)return na===p+q?slip("op","Addition au lieu de la soustraction","Le signe − veut dire qu’on enlève."):null;
         // « 53 − 28 = 35 » : unités inversées ou dizaine non retirée ? On ne tranche pas.
         if (na === wrong && na === kept) return slip("borrow_any", "Se trompe dans l’échange", "On casse une dizaine pour avoir dix unités de plus, puis on n’oublie pas qu’il y a une dizaine de moins.");

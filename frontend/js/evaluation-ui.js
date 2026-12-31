@@ -5,6 +5,8 @@ import {
   assessmentBatches,
   assessmentProgress,
   mapStatus,
+  sureness,
+  SURENESS,
   MAP_LABELS,
   weakScores,
   weakQueue,
@@ -15,7 +17,7 @@ import {
   weeklyReport,
   skillName,
 } from "./evaluation.js";
-import { generalQueue, personalizedQueue, conjugationQueue, tierLabel, PERSONS, PRESENT } from "./progression.js";
+import { generalQueue, personalizedQueue, conjugationQueue, levelOf, tierLabel, PERSONS, PRESENT } from "./progression.js";
 
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const btn = (label, action, cls = "", extra = "") => `<button data-action="${action}" class="${cls}" ${extra}>${label}</button>`;
@@ -121,7 +123,7 @@ export function bilanFinish(state, session) {
       return `<li class="map-${st}">${ic} <strong>${esc(skillName(id))}</strong> — ${label}${st === "low" || st === "mid" ? ` ${btn("Voir la leçon", "lesson", "small quiet", `data-id="${id}"`)}` : ""}</li>`;
     })
     .join("");
-  return `<section class="panel celebration"><div class="emoji">🗺️</div><h2>Ta carte est prête</h2><p>Luna a dessiné ta carte. Les pouvoirs « à découvrir » ne sont pas des échecs : ce sont tes prochaines aventures.</p><ul class="bilan-result">${rows}</ul><p>⭐ ${session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p><p>${btn("Retour au bilan", "bilan-back", "primary")} ${btn("Retour au menu principal", "finish-home", "secondary")} ${btn("Planter mes graines", "finish", "quiet")}</p></section>`;
+  return `<section class="panel celebration"><div class="emoji">🗺️</div><h2>Ta carte est prête</h2><p>Luna a dessiné ta carte. « À confirmer » : une seule question ne suffit pas, elle t’en reposera une autre un autre jour. Les pouvoirs « à découvrir » ne sont pas des échecs : ce sont tes prochaines aventures.</p><ul class="bilan-result">${rows}</ul><p>⭐ ${session.queue.length} étoiles d’aventure · 🌱 2 graines · 🪙 10 pièces</p><p>${btn("Retour au bilan", "bilan-back", "primary")} ${btn("Retour au menu principal", "finish-home", "secondary")} ${btn("Planter mes graines", "finish", "quiet")}</p></section>`;
 }
 // Petite carte d'invitation sur la page des missions.
 export function bilanTeaser(state) {
@@ -149,15 +151,16 @@ export function weeklyReportView(state, now = Date.now()) {
 export function mapParentView(state) {
   const prog = assessmentProgress(state);
   const subjects = [...new Set(skills.map((s) => s.subject))];
-  return `<section class="panel map-report"><p class="eyebrow">Carte des petits pouvoirs</p><h2>${prog.done ? `${prog.done} pouvoirs explorés au bilan sur ${prog.total}` : "Les bilans par matière restent à faire"}</h2><p>🌷 acquis · 🌿 à consolider · 🌱 à découvrir ou revoir · ◻︎ pas encore vu. « À découvrir » ne veut pas dire « raté » : la notion n’est simplement pas encore acquise.</p>${subjects
+  return `<section class="panel map-report"><p class="eyebrow">Carte des petits pouvoirs</p><h2>${prog.done ? `${prog.done} pouvoirs explorés au bilan sur ${prog.total}` : "Les bilans par matière restent à faire"}</h2><p>🌷 acquis · 🌿 à consolider · 🔎 à confirmer · 🌱 à découvrir ou revoir · ◻︎ pas encore vu.</p><p><strong>Acquis</strong> demande des réussites sans aide sur des exemples différents, trois jours au moins, avec un rappel réussi trois jours plus tard. Une seule bonne réponse, ou une seule erreur, reste <strong>à confirmer</strong>.</p><p class="sub">Les points indiquent la confiance dans nos observations, pas le niveau : ●○○○ très faible (1 ou 2 essais), ●●○○ faible, ●●●○ moyenne, ●●●● forte (7 essais variés ou plus, sur trois jours).</p>${subjects
     .map(
       (sub) =>
         `<h3>${esc(sub)}</h3><div class="bilan-chips">${skills
           .filter((s) => s.subject === sub)
           .map((s) => {
             const st = mapStatus(state, s.id),
-              [ic, label] = MAP_LABELS[st];
-            return `<span class="bilan-chip map-${st}" title="${esc(label)}">${ic} ${esc(s.name)}</span>`;
+              [ic, label] = MAP_LABELS[st],
+              sure = sureness(state, s.id);
+            return `<span class="bilan-chip map-${st}" title="${esc(`${label} · confiance ${SURENESS[sure.level].toLowerCase()}`)}">${ic} ${esc(s.name)}${sure.level ? `<span class="sr-only"> : ${esc(label)}, confiance ${SURENESS[sure.level].toLowerCase()}</span><span class="sure" aria-hidden="true">${"●".repeat(sure.level)}${"○".repeat(4 - sure.level)}</span>` : ""}</span>`;
           })
           .join("")}</div>`,
     )
@@ -168,10 +171,10 @@ export function fluencyView(state) {
     .map((s) => ({ s, f: fluency(state, s.id), tier: TIERED.has(s.id) ? tierFor(state, s.id) : null }))
     .filter((x) => x.f || (x.tier !== null && state.history.some((e) => e.skill === x.s.id)));
   if (!rows.length) return "";
-  return `<section class="panel fluency-report"><p class="eyebrow">Rapidité et difficulté</p><h2>Ce qui devient automatique</h2><p class="sub">Le temps est mesuré sans que l’enfant voie de chrono. Une réponse juste mais lente signale une notion pas encore automatique, pas une erreur. En entraînement, la difficulté monte après 3 réussites consécutives sans aide et diminue après 2 erreurs de suite.</p><div class="follow-table">${rows
+  return `<section class="panel fluency-report"><p class="eyebrow">Rapidité et difficulté</p><h2>Ce qui devient automatique</h2><p class="sub">Le temps est mesuré sans que l’enfant voie de chrono. Une réponse juste mais lente signale une notion pas encore automatique, pas une erreur. Quatre réussites sans aide sur cinq ouvrent un essai au palier supérieur. Deux réussites sur trois, un autre jour, le confirment. Le palier ne redescend qu’après trois erreurs sur quatre, réparties sur deux jours. Après deux erreurs de suite, l’exercice suivant est seulement allégé.</p><div class="follow-table">${rows
     .map(({ s, f, tier }) => {
       const [ic, label] = f ? FLUENCY_LABELS[f.level] : ["…", "Peu de données"];
-      return `<div class="follow-row"><span class="follow-name">${esc(s.name)}</span><span class="chip ${f?.level === "slow" ? "warn" : f?.level === "auto" ? "good" : "mid"}">${ic} ${label}</span><small>${f ? `${f.median.toFixed(1).replace(".", ",")} s en médiane` : ""}${tier !== null ? `${f ? " · " : ""}palier ${tierLabel(s.id, tier)}` : ""}</small></div>`;
+      return `<div class="follow-row"><span class="follow-name">${esc(s.name)}</span><span class="chip ${f?.level === "slow" ? "warn" : f?.level === "auto" ? "good" : "mid"}">${ic} ${label}</span><small>${f ? `${f.median.toFixed(1).replace(".", ",")} s en médiane` : ""}${tier !== null ? `${f ? " · " : ""}palier ${tierLabel(s.id, tier)}${levelOf(state, s.id).trial ? ` · essai ouvert : ${tierLabel(s.id, levelOf(state, s.id).trial.tier)}` : ""}` : ""}</small></div>`;
     })
     .join("")}</div></section>`;
 }

@@ -46,6 +46,9 @@ export function proposals(state, now = Date.now()) {
 // ───────── Numéro de version : graine, notions et paliers, contrôle ─────────
 const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export const SEEDS = 32 ** 3;
+// Les paliers 5 et 6 sont arrivés après : ils ont leur propre plage, les anciens numéros gardent leur sens.
+const EXTRA = 512;
+const codeOf = ({ id, tier }) => { const n = skills.findIndex((s) => s.id === id); return tier > 4 ? EXTRA + n * 2 + tier - 5 : n * 5 + tier; };
 const pack = (n, size) => Array.from({ length: size }, (_, i) => ABC[Math.floor(n / 32 ** (size - 1 - i)) % 32]).join("");
 const unpack = (t) => [...t].reduce((n, c) => n * 32 + ABC.indexOf(c), 0);
 function hash(text) {
@@ -72,7 +75,7 @@ const seal = (questions) => pack(hash(questions.map((q) => `${q.passage}|${q.pro
 export function findSheet(code) {
   const raw = String(code).toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "");
   if (![7, 9, 11, 13].includes(raw.length) || [...raw].some((c) => !ABC.includes(c))) return { problem: "Ce numéro est incomplet. Recopiez-le en entier, par exemple 7K2-0A4F-9C." };
-  const plan = raw.slice(3, -2).match(/../g).map(unpack).map((n) => ({ id: skills[Math.floor(n / 5)]?.id, tier: n % 5 }));
+  const plan = raw.slice(3, -2).match(/../g).map(unpack).map((n) => (n >= EXTRA ? { id: skills[(n - EXTRA) >> 1]?.id, tier: 5 + ((n - EXTRA) & 1) } : { id: skills[Math.floor(n / 5)]?.id, tier: n % 5 }));
   if (plan.some((p) => !printable(p.id)) || new Set(plan.map((p) => p.id)).size !== plan.length) return { problem: "Ce numéro ne correspond à aucune fiche. Vérifiez-le sur la feuille." };
   const sheet = makeSheet(plan, unpack(raw.slice(0, 3)));
   return sheet.code.replaceAll("-", "") === raw ? { sheet } : { problem: "Ces questions ne peuvent pas être retrouvées à l’identique : vérifiez le numéro. Il vient peut-être d’un autre appareil ou d’une version plus ancienne de l’application." };
@@ -173,7 +176,7 @@ export function makeSheet(plan, seed) {
       got++;
     }
   }
-  const body = plan.map((p) => pack(skills.findIndex((s) => s.id === p.id) * 5 + p.tier, 2)).join("").match(/.{1,4}/g).join("-");
+  const body = plan.map((p) => pack(codeOf(p), 2)).join("").match(/.{1,4}/g).join("-");
   return { seed, plan, questions, code: `${pack(seed, 3)}-${body}-${seal(questions)}` };
 }
 

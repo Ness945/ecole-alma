@@ -2,7 +2,7 @@
 // mini-bilan de chapitre et rapport de la semaine. Logique pure calculée à partir de la sauvegarde.
 // Ce sont des observations prudentes, jamais une note ni un diagnostic.
 import { skills } from "./content.js";
-import { DAY } from "./core.js";
+import { DAY, dayKey, mastered, ready } from "./core.js";
 import { trendOf, recurringErrors, tipFor } from "./followup.js";
 import { chapters } from "./story-data.js";
 export { tierFor, TIERED, TIER_LABELS } from "./progression.js";
@@ -47,15 +47,28 @@ export function recordAssessment(state, skill, runId, result) {
 }
 // auto = réussi seule · helped = réussi avec aide · wrong = à revoir
 export const outcomeOf = (correct, assisted, skip) => (skip ? "wrong" : correct ? (assisted ? "helped" : "auto") : "wrong");
+// Une seule définition de « Acquis » dans toute l'application : celle du moteur (core.js, mastered).
+// Les rappels réussis sont notés deux fois dans les preuves (dimension « memory ») : on ne les compte qu'une fois.
+const attempts = (state, id) => (state.skills[id]?.evidence ?? []).filter((e) => e.dimension !== "memory");
 export function mapStatus(state, id) {
-  const a = state.assessment?.[id];
-  const later = state.history.filter((e) => e.skill === id && !e.probe && solo(e) && (!a || e.at > a.at)).length;
-  if (!a) return later >= 2 ? "good" : "none";
-  if (a.result === "auto") return "good";
-  if (later >= 2) return "good";
-  return a.result === "helped" ? "mid" : "low";
+  const list = attempts(state, id), a = state.assessment?.[id];
+  if (!list.length) return a ? "check" : "none";
+  if (mastered(state.skills[id], id)) return "good";
+  if (ready(state.skills[id], id)) return "mid";
+  const last = list.slice(-5), wins = last.filter(solo).length, bad = last.filter((e) => !e.correct || e.skip).length;
+  // « Je ne sais pas » se lit tout de suite ; une seule erreur peut être une étourderie.
+  if (!wins && (last.at(-1).skip || bad > 1)) return "low";
+  if (last.length < 3) return "check";
+  return bad > wins ? "low" : wins > 2 ? "mid" : "check";
 }
-export const MAP_LABELS = { good: ["🌷", "Acquis"], mid: ["🌿", "À consolider"], low: ["🌱", "À découvrir ou revoir"], none: ["◻︎", "Pas encore vu"] };
+export const MAP_LABELS = { good: ["🌷", "Acquis"], mid: ["🌿", "À consolider"], check: ["🔎", "À confirmer"], low: ["🌱", "À découvrir ou revoir"], none: ["◻︎", "Pas encore vu"] };
+// Ce que valent nos observations, sans rien dire du niveau : combien d'essais seule, sur combien de jours.
+export const SURENESS = ["Non évaluée", "Très faible", "Faible", "Moyenne", "Forte"];
+export function sureness(state, id) {
+  const list = attempts(state, id).filter((e) => !e.assisted || e.skip), n = list.length, days = new Set(list.map((e) => dayKey(e.at))).size, varied = new Set(list.map((e) => e.fingerprint)).size;
+  const level = !n ? 0 : n < 3 ? 1 : n < 5 || days < 2 ? 2 : n < 7 || days < 3 || varied < 5 ? 3 : 4;
+  return { level, label: SURENESS[level], n, days };
+}
 export function assessmentProgress(state) {
   const asked = skills.filter((s) => !s.optional),
     total = asked.length,
@@ -77,7 +90,9 @@ export function weakScores(state, now = Date.now()) {
       score += (1 - t.recent) * 3;
       if (t.status === "down") (score += 1.5), reasons.push(`${Math.round(t.recent * 100)} % de réussites sans aide récemment`);
     }
-    const ms = mapStatus(state, s.id);
+    // Un bilan raté ou aidé reste une piste tant que deux réussites seule ne l'ont pas contredit.
+    const a = state.assessment?.[s.id], open = a && state.history.filter((e) => e.skill === s.id && !e.probe && solo(e) && e.at > a.at).length < 2;
+    const ms = open && a.result === "wrong" ? "low" : open && a.result === "helped" ? "mid" : "";
     if (ms === "low") (score += 3), reasons.push("à revoir au bilan");
     if (ms === "mid") (score += 1.2), reasons.push("réussi avec aide au bilan");
     const f = fluency(state, s.id);

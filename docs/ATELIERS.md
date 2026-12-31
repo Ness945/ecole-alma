@@ -8,6 +8,20 @@ Dans l’espace parent, ouvrir le programme du jour et ajouter une notion. Quand
 
 La carte d’Alma indique le lieu, l’activité et l’objectif. Elle peut entrer dans l’atelier depuis la carte même si les jeux attendent encore la fin des révisions. Avec les formats par défaut, « Sur fiche » permet de choisir une série classique avant de commencer. Une série en cours reprend avec la question et les gestes déjà effectués.
 
+## Répondre avant de manipuler (0.39)
+
+Sur certains plateaux, les gestes finissent par donner la réponse : bateaux égaux, plateaux pleins, boîte de dix. Dans une mission, ces ateliers demandent d'abord un nombre.
+
+| Situation | Ce qu'elle fait | Ce qui est enregistré |
+| --- | --- | --- |
+| Vérification | Son nombre est juste avant le premier geste | Réussite sans aide |
+| Entraînement | Son nombre est faux, elle le corrige en manipulant | Réussite avec aide, et l'erreur est gardée pour choisir la suite |
+| Découverte | « Je préfère manipuler d'abord » | Réussite avec aide |
+
+Les essais libres restent sans question préalable et ne sont pas enregistrés.
+
+**La boîte de dix** (addition et soustraction, palier « Passer la dizaine ») : elle remplit la boîte de Mila, puis pose le reste à côté. 8 + 7 devient 10 + 5.
+
 ## Trouver les ateliers en se promenant
 
 Le journal du village, le bouton « Ateliers » et les objets qui apparaissent après la découverte des trésors donnent accès aux activités. Une île propose ses propres défis. Les ateliers sont aussi disponibles avant d’avoir trouvé les trésors.

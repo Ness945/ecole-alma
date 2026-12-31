@@ -19,11 +19,12 @@ export function varietyStats(state,now=Date.now()){
     return {id,name,slip,samples,prior:prior.filter(e=>e.skill===id),last:last?.at,
       due:sk.due||0,mastered:mastered(sk,id),longAgo:last&&last.at<before};
   });
+  const hands=week.filter(e=>["verification","entrainement","decouverte"].includes(e.scaffold));
   const letters=(state.world?.letters||[]).filter(e=>e.at>=since&&e.at<=now+60000);
-  return {week,prior,gestures,tracked,rows,letters,days:new Set(week.map(e=>dayKey(e.at))).size};
+  return {week,prior,gestures,tracked,rows,letters,hands,days:new Set(week.map(e=>dayKey(e.at))).size};
 }
 export function varietyReport(state,cases,now=Date.now(),village=""){
-  const {week,prior,gestures,tracked,rows,letters,days}=varietyStats(state,now);
+  const {week,prior,gestures,tracked,rows,letters,hands,days}=varietyStats(state,now);
   const worked=rows.filter(r=>r.samples.length).sort((a,b)=>b.samples.length-a.samples.length);
   const needs=rows.filter(r=>r.slip||r.due&&r.due<=now||r.longAgo)
     .sort((a,b)=>Number(!!b.slip)-Number(!!a.slip)||a.due-b.due).slice(0,3);
@@ -36,6 +37,7 @@ export function varietyReport(state,cases,now=Date.now(),village=""){
     <p>${prior.length?"Sept jours précédents · "+ratio(prior)+" sans aide. Les notions et la difficulté peuvent changer.":"Pas encore de semaine de comparaison."}</p>`:"<p>Les réponses aux missions apparaîtront ici. Les bilans et les leçons au compagnon restent à part.</p>"}
     ${tracked.length?`<h3>Façons de répondre</h3><div class="rv-bars">${gestures.map(g=>`<div><span>${g.label}</span><meter min="0" max="${tracked.length}" value="${g.n}"></meter><b>${g.n}</b></div>`).join("")}</div>
     <p>Questions différentes · ${new Set(tracked.map(e=>e.fingerprint)).size} sur ${tracked.length}. Seuls les essais avec un format connu sont comptés.</p>`:""}
+    ${hands.length?`<h3>Dans les ateliers</h3><p>Trouvés de tête avant de manipuler : ${hands.filter(e=>e.scaffold==="verification"&&solo(e)).length} · Corrigés en manipulant : ${hands.filter(e=>e.scaffold==="entrainement").length} · Découverts avec les objets : ${hands.filter(e=>e.scaffold==="decouverte").length}. Seules les réponses trouvées de tête comptent comme des réussites sans aide.</p>`:""}
     ${needs.length?`<h3>À essayer ensemble</h3>${needs.map(r=>`<div class="rv-tip"><b>${esc(r.name)}</b><p>${note(r)}</p><button class="small" data-action="digest-homework" data-id="${r.id}">Ajouter aux devoirs</button></div>`).join("")}`:""}
     ${worked.length?`<details><summary>Détail par notion</summary><p>Réussites sans aide sur le nombre d’essais, puis prochain rappel.</p>${worked.map(r=>`<div class="rv-line"><b>${esc(r.name)}</b><span>${ratio(r.samples)}${r.prior.length?" · avant "+ratio(r.prior):""}</span><small>${r.mastered?"Acquis · ":""}${next(r)}</small></div>`).join("")}</details>`:""}
     <h3>En explorant</h3><p>${esc(cases)}.</p>${village?`<p>Au village, les commandes font revoir en ce moment · ${esc(village)}.</p>`:""}

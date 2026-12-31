@@ -154,9 +154,10 @@ export function puzzle(i, seed, tier = 0) {
     why,
   });
   if (i === 0) {
-    const scale = tier >= 3 ? 100 : tier ? 10 : 1;
-    const a = scale + r(4 * scale),
-      b = 1 + r(4 * scale);
+    const scale = tier === 3 || tier === 4 ? 100 : tier && tier !== 5 ? 10 : 1;
+    // Palier 5 : passer 10 avec deux petits nombres.
+    const a = tier === 5 ? 6 + r(4) : scale + r(4 * scale),
+      b = tier === 5 ? 11 - a + r(a - 1) : 1 + r(4 * scale);
     return amount(
       `J’ai ${a} croissants. J’en cuis ${b} de plus. Combien en tout ?`,
       a + b,

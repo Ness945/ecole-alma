@@ -1,6 +1,6 @@
 // Une compétence, plusieurs moyens de montrer ce qu'on a compris.
 // Le premier format de chaque famille sert aussi de reprise guidée.
-import { between, pick, plural, rng } from "./curriculum-core.js";
+import { between, bridgePair, bridges, bridgeSteps, pick, plural, rng } from "./curriculum-core.js";
 
 const sums = ["steps", "check", "reverse", "journey"];
 export const mathsFormats = {
@@ -27,6 +27,7 @@ export const mathsFormats = {
 // En construisant les deux termes colonne par colonne, on garde le même
 // nombre de retenues quand on lit l'opération à l'envers.
 function terms(r, tier, focused) {
+  if (tier > 4) return bridgePair(r, tier);
   const places = tier >= 3 ? 3 : tier || focused ? 2 : 1;
   const units = focused || tier === 2 || (tier === 4 && r() < .7);
   const tens = tier === 4 && (focused || !units || r() < .5);
@@ -74,7 +75,8 @@ function calculation(ctx, id, v) {
   const x = minus ? a + b : a, y = b, answer = minus ? a : a + b;
   const sign = minus ? "−" : "+", op = `${x} ${sign} ${y}`;
   if (!story) q.coachingPrompt = `Combien font ${op} ?`;
-  const why = `${columns(x, y, minus)} ${op} = ${answer}.`;
+  const bridge = tier > 4 ? bridgeSteps(x, y, minus) : null;
+  const why = `${bridge ? bridge.text : columns(x, y, minus)} ${op} = ${answer}.`;
   let prompt, hint, scope = "transfer";
   if (story) {
     q.quantities = { a, b };
@@ -99,9 +101,9 @@ function calculation(ctx, id, v) {
     scope = "production";
     prompt = `Avance par étapes. Calcule ${op}.`;
     const rest = y % 10;
-    q.visual = y < 10 ? "●".repeat(x) + " " + sign + " " + "●".repeat(y)
+    q.visual = bridge ? `${bridge.from} → ${bridge.ten} → ?` : y < 10 ? "●".repeat(x) + " " + sign + " " + "●".repeat(y)
       : [x, y - rest ? sign + " " + (y - rest) : "", rest ? sign + " " + rest : "", "?"].filter(Boolean).join(" → ");
-    hint = y < 10 ? (minus ? "Barre les points à retirer dans le premier groupe." : "Compte les deux groupes de points.")
+    hint = bridge ? (minus ? `Recule d’abord jusqu’à ${bridge.ten}.` : `Pars de ${bridge.from} et avance d’abord jusqu’à ${bridge.ten}.`) : y < 10 ? (minus ? "Barre les points à retirer dans le premier groupe." : "Compte les deux groupes de points.")
       : `Commence par ${minus ? "retirer" : "ajouter"} les dizaines entières, puis les unités.`;
   } else if (v === "reverse") {
     scope = "production";
@@ -119,7 +121,7 @@ function calculation(ctx, id, v) {
     hint = minus ? "Reculer, c’est soustraire." : "Avancer, c’est additionner.";
   }
   q.firstHint = hint;
-  const second = x < 10 ? "Tu peux utiliser tes doigts." :
+  const second = bridge ? `${bridge.first} pour aller à ${bridge.ten}, et il reste ${bridge.rest} à ${minus ? "enlever" : "ajouter"}.` : x < 10 ? "Tu peux utiliser tes doigts." :
     minus && x % 10 < y % 10 ? "Échange une dizaine contre dix unités." :
     !minus && x % 10 + y % 10 >= 10 ? "Avec dix unités, tu obtiens une dizaine à reporter." :
       "Au brouillon, aligne les chiffres des unités.";

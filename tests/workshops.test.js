@@ -22,6 +22,8 @@ function solve(q){
     }
   }else if(b.mode==="share"){
     for(let i=0;i<b.total;i++)actions.push(i%b.baskets);
+  }else if(b.mode==="ten"){
+    actions.push(...Array(b.by).fill(0));
   }else if(b.mode==="clock"){
     const [h,m]=q.answer.split(" h ").map(Number);
     actions.push(...Array(h).fill(1),...Array(m/b.step).fill(3));

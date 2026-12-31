@@ -43,6 +43,16 @@ const calculations = {
     add: "4 + 3 font 7 unités. 2 dizaines et 1 dizaine font 3 dizaines.",
     subtract: "J’enlève 3 unités sur 7, il en reste 4. J’enlève 1 dizaine sur 3, il en reste 2.",
   },
+  5: {
+    parts: [8, 7],
+    add: "Je prends 2 dans le 7 pour arriver à 10. Il reste 5 à ajouter. 10 + 5 = 15.",
+    subtract: "J’enlève 5 pour arriver à 10. Il reste 2 à enlever. 10 − 2 = 8.",
+  },
+  6: {
+    parts: [27, 6],
+    add: "Je prends 3 dans le 6 pour arriver à 30. Il reste 3 à ajouter. 30 + 3 = 33.",
+    subtract: "J’enlève 3 pour arriver à 30. Il reste 3 à enlever. 30 − 3 = 27.",
+  },
   2: {
     parts: [38, 24],
     add: "8 + 4 font 12 unités. Je garde 2 unités et je reporte 1 dizaine. Avec la retenue, j’ai 3 + 2 + 1 = 6 dizaines.",
@@ -65,6 +75,10 @@ export function lessonIntro(id, tier = 0) {
   if (id === "problem")
     return "Imagine la scène. Luna réunit deux groupes de graines ou elle en donne une partie ? Choisis ton calcul avant de regarder la réponse.";
   if (id !== "addition" && id !== "subtract") return "";
+  if (tier > 4)
+    return id === "addition"
+      ? "Avance d’abord jusqu’à la dizaine, puis ajoute ce qui reste."
+      : "Recule d’abord jusqu’à la dizaine, puis enlève ce qui reste.";
   const start = tier < 3
     ? "Commence par les unités, puis passe aux dizaines."
     : "Commence par les unités, puis passe aux dizaines et enfin aux centaines.";

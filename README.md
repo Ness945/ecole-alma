@@ -28,6 +28,8 @@ Une mission terminée apporte des étoiles de participation, deux graines et dix
 
 ## Fonctionnalités présentes
 
+**Des niveaux plus justes (0.39)** : deux paliers de calcul en plus (8 + 7, puis 27 + 6), des changements de niveau confirmés un autre jour, « Acquis » réservé aux réussites répétées, des séances qui alternent facile, adapté et difficile, et des ateliers où l'on répond avant de manipuler. Voir [les niveaux](docs/NIVEAUX.md).
+
 **Le programme du jour (0.38)** : le parent choisit une durée, Luna propose les exercices, l'enfant découvre ses missions. Calendrier, quatre façons d'ouvrir les jeux, bilan du soir, modèles et répétitions. Voir [les règles](docs/PROGRAMME.md). Démonstration à profil inventé : `node tools/essai.mjs programme`.
 
 **La grande penderie (0.37)** : 14 tenues, 14 chapeaux, 10 accessoires qui se cumulent, 5 coiffures, 8 couleurs par vêtement, 8 parures pour le compagnon, 29 meubles et objets qui servent tous à quelque chose, 4 papiers peints. Voir [les règles](docs/PENDERIE.md).

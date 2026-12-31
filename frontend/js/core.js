@@ -15,7 +15,7 @@ import { validMarket } from "./market.js";
 import { validWordGame } from './word-workshop.js';
 import { validDiscovery } from "./discovery-model.js";
 import { validChapterSession } from "./story-data.js";
-import { maxTier, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
+import { cleanLevels, rank, personalizedQueue, validPlacement, inGeneral } from "./progression.js";
 import { cleanPal } from "./luna-memory.js";
 import { adoptTasks } from "./tasks.js";
 import { cleanProgram } from "./program.js";
@@ -234,7 +234,7 @@ function validSession(raw, s) {
   if (!s || typeof s !== "object" || typeof s.id !== "string") return false;
   if (s?.contentRevision !== undefined && s.contentRevision !== 2) return false;
   if (s?.questionPerson !== undefined && (!integer(s.questionPerson) || s.questionPerson > 3)) return false;
-  if (s?.questionTier !== undefined && (!integer(s.questionTier) || s.questionTier > maxTier(s.queue?.[s.index]))) return false;
+  if (s?.questionTier !== undefined && rank(s.queue?.[s.index], s.questionTier) < 0) return false;
   if (s?.progressive !== undefined && typeof s.progressive !== "boolean") return false;
   if (
     s?.questionSeed !== undefined &&
@@ -276,9 +276,11 @@ function validSession(raw, s) {
     s.order.some((x) => !integer(x) || x > 20)
   )
     return false;
-  for(const k of ["workshop","mixedPlan","changed","questionGuided"])if(typeof s[k]!=="boolean")delete s[k];
+  for(const k of ["workshop","mixedPlan","changed","questionGuided","stretch"])if(typeof s[k]!=="boolean")delete s[k];
   for(const k of ["questionVariant","priority","questionHelp"])if(typeof s[k]!=="string"||!/^[a-z][a-z0-9_-]{0,40}$/i.test(s[k]))delete s[k];
   if(![2,3,4,5,10].includes(s.questionTable))delete s.questionTable;
+  // La réponse donnée avant de manipuler : un nombre, ou « - » pour découvrir d'abord avec les objets.
+  if(typeof s.guess!=="string"||!/^(-|\d{1,4})$/.test(s.guess))delete s.guess;
   if(Array.isArray(s.cargo))s.cargo=s.cargo.slice(0,60).filter(k=>integer(k)&&k<60);
   else delete s.cargo;
   if(!integer(s.questionTurn)||s.questionTurn>40)delete s.questionTurn;
@@ -361,6 +363,9 @@ export function validate(raw) {
   delete raw.newRoomGift;
   if (!validDiscovery(raw.discovery)) fail();
   if (!validPlacement(raw.placement)) fail();
+  const levels = cleanLevels(raw.levels);
+  if (levels) raw.levels = levels;
+  else delete raw.levels;
   if (
     raw.marketDecor !== undefined &&
     !["rose", "sage", "gold"].includes(raw.marketDecor)
@@ -389,7 +394,7 @@ export function validate(raw) {
       else if ("ms" in e) e.ms = Math.min(e.ms, 600000);
       for (const k of ["hints", "pos"]) if (k in e && !(Number.isInteger(e[k]) && e[k] >= 0 && e[k] < 100)) delete e[k];
       if ("ease" in e && typeof e.ease !== "boolean") delete e.ease;
-      if ("tier" in e && (!integer(e.tier) || e.tier > maxTier(e.skill))) delete e.tier;
+      if ("tier" in e && rank(e.skill, e.tier) < 0) delete e.tier;
       if ("person" in e && (!integer(e.person) || e.person > 3)) delete e.person;
       if(e.assessment!==true)delete e.assessment;
       if ("teach" in e && !validTeach(e.teach)) delete e.teach;

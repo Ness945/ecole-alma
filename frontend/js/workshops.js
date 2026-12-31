@@ -70,12 +70,12 @@ export function workshopQuestion(id,seed,{tier=1,table,person,ease=false}={}) {
       const icon=pick(["muffin","pain","pomme"],r),name={muffin:"gâteaux",pain:"pains",pomme:"pommes"}[icon];
       const prompt=pick([
         `Prépare ${trays} plateaux de ${each} ${name}. Combien en faut-il en tout ?`,
-        `Mila attend ${trays} amis. Prépare un plateau de ${each} ${name} pour chacun.`,
-        `Garnis ${trays} plateaux pour la fête avec ${each} ${name} par plateau.`
+        `Mila attend ${trays} amis. Prépare un plateau de ${each} ${name} pour chacun. Combien en tout ?`,
+        `Garnis ${trays} plateaux pour la fête avec ${each} ${name} par plateau. Combien en faut-il ?`
       ],r);
       return stock(prompt,total,
         `Compte de ${each} en ${each}. Une boîte contient dix pièces.`,
-        `${trays} × ${each} = ${total}. Les ${trays} plateaux sont prêts.`,icon,{trays,each,units:[10,1]});
+        `${trays} × ${each} = ${total}. Les ${trays} plateaux sont prêts.`,icon,{trays,each,units:[10,1],guided:true});
     }
     case "sharing":case "halves":{
       const [baskets,each]=id==="halves"?[2,int(2,tier===0?6:12)]:math("groups").diagram.lots;
@@ -83,7 +83,7 @@ export function workshopQuestion(id,seed,{tier=1,table,person,ease=false}={}) {
       q.diagram={lots:[baskets,each]};
       return ticket(`Partage ${total} perles entre ${baskets} bateaux. Chaque bateau doit en avoir autant. Combien par bateau ?`,
         each,"Mets une perle sur chaque bateau, puis recommence le tour.",
-        `${baskets} bateaux de ${each} perles font ${total} perles.`,{mode:"share",baskets,total});
+        `${baskets} bateaux de ${each} perles font ${total} perles.`,{mode:"share",baskets,total,guided:true});
     }
     case "money": case "cents":{
       const cents=id==="cents", bill=cents?100:pick([10,20],r), price=cents?int(1,19)*5:int(2,bill-1);
@@ -97,10 +97,20 @@ export function workshopQuestion(id,seed,{tier=1,table,person,ease=false}={}) {
         {units:cents?[50,20,10,5,2,1]:[10,5,2,1],unit,tag,paid});
     }
     case "addition":case "subtract":case "add_carry":case "sub_borrow":{
-      const base=math("steps"), [a,b]=base.coachingPrompt.match(/\d+/g).map(Number);
+      const base=math("steps"); let [a,b]=base.coachingPrompt.match(/\d+/g).map(Number);
       const minus=["subtract","sub_borrow"].includes(id);
       q.coachingPrompt=base.coachingPrompt;
       const [icon,goods]=pick([["pain","pains"],["muffin","gâteaux"],["pomme","pommes"]],r);
+      // Autour de 10 : la boîte de dix alvéoles rend le passage visible.
+      if(tier===5){
+        // On remplit la boîte la plus pleine : 9 + 4 plutôt que 4 + 9.
+        if(!minus&&a<b){[a,b]=[b,a];q.coachingPrompt=`Combien font ${a} + ${b} ?`;}
+        const why=base.why, left=a%10;
+        return ticket(minus?`Mila a ${a} ${goods}. Elle en vend ${b}. Combien lui en reste-t-il ?`:
+          `Mila a ${a} ${goods}. Elle en reçoit ${b}. Combien en a-t-elle en tout ?`,
+          base.answer,minus?`Enlève d’abord les ${left} qui sont à côté, puis ouvre la boîte.`:"Remplis d’abord la boîte de 10, puis compte ce qui reste.",why,
+          {mode:"ten",icon,from:a,by:b,minus,receipt:[a,minus?"−":"+",b],guided:true});
+      }
       return stock(`Mila a ${a} ${goods}. Elle en ${minus?"vend":"reçoit"} ${b}. Place le nouveau stock dans sa vitrine.`,base.answer,base.hint,base.why,icon,{units:numberTokens(Math.max(a,b,+base.answer)),receipt:[a,minus?"−":"+",b]});
     }
     case "problem":case "problem2":case "doubles":case "complements":{
@@ -194,13 +204,22 @@ export function workshopQuestion(id,seed,{tier=1,table,person,ease=false}={}) {
   }
 }
 
+// Certains plateaux donnent la réponse à force de gestes (bateaux égaux, plateaux pleins, boîte de dix).
+// Là, l'enfant propose d'abord un nombre. Trois situations :
+//  - découverte : elle manipule tout de suite, la réussite est accompagnée ;
+//  - entraînement : son nombre était faux, elle le corrige en manipulant, la réussite est accompagnée ;
+//  - vérification : son nombre était juste avant le premier geste, la réussite est la sienne.
+export const FREE_HANDS="-";
+export const thinksFirst=(q,s)=>q.type==="field"&&!!q.board.guided&&s.guess===undefined;
+export const situation=(q,guess)=>q.type!=="field"||!q.board.guided?"":guess===FREE_HANDS?"decouverte":guess===q.answer?"verification":"entrainement";
+
 // Le contenu du plateau est borné et rejouable, y compris après un rechargement.
 export function cargoOf(q,raw){
-  const b=q.board, max=b.mode==="stock"?b.units.length:b.mode==="share"?b.baskets:b.mode==="clock"?4:b.tiles.length;
+  const b=q.board, max=b.mode==="stock"?b.units.length:b.mode==="share"?b.baskets:b.mode==="ten"?1:b.mode==="clock"?4:b.tiles.length;
   const out=[];
   if(Array.isArray(raw))for(const k of raw.slice(0,60)){
     if(!Number.isInteger(k)||k<0||k>=max)continue;
-    if(b.mode==="share"&&out.length>=b.total)break;
+    if(b.mode==="share"&&out.length>=b.total||b.mode==="ten"&&out.length>=b.by)break;
     if(b.tiles&&out.includes(k))continue;
     if(b.tiles&&b.mode!=="line"&&out.length)break;
     out.push(k);
@@ -214,6 +233,8 @@ export function cargoValue(q,cargo){
     const sizes=Array.from({length:b.baskets},(_,i)=>cargo.filter(k=>k===i).length);
     return sizes.every(n=>n===sizes[0])?String(sizes[0]):"";
   }
+  // Tous les objets ont bougé : on lit le résultat sur la boîte.
+  if(b.mode==="ten")return cargo.length===b.by?String(b.minus?b.from-b.by:b.from+b.by):"";
   if(b.mode==="clock")return clockText(cargo.reduce((t,k)=>(t+[660,60,720-b.step,b.step][k])%720,720)%720||720).replace(/^0 h/,"12 h");
   if(b.mode==="line"&&cargo.length!==b.tiles.length)return "";
   return cargo.map(k=>b.tiles[k]).join(b.spell?"":" ");

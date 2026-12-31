@@ -22,18 +22,6 @@ function add(s, id, n, ok, t, extra = {}) {
     record(s, id, { correct: ok, assisted: false, skip: false, dimension: "production", fingerprint: `${id}${t}${i}${Math.random()}`, ...extra }, t + i * 1000);
 }
 
-test("échelle de difficulté : monte après 3 réussites seule, descend après 2 échecs", () => {
-  const s = seen(["addition", "noun"]);
-  assert.equal(tierFor(s, "addition"), 1);
-  add(s, "addition", 3, true, NOW);
-  assert.equal(tierFor(s, "addition"), 2);
-  add(s, "addition", 2, false, NOW + 1e5);
-  assert.equal(tierFor(s, "addition"), 1);
-  add(s, "addition", 2, false, NOW + 2e5);
-  assert.equal(tierFor(s, "addition"), 0);
-  add(s, "noun", 6, true, NOW);
-  assert.equal(tierFor(s, "noun"), 1, "notion sans échelle : palier normal");
-});
 test("les trois paliers produisent des exercices valides et de plus en plus difficiles", () => {
   for (const id of TIERED)
     for (const tier of [0, 1, 2])
@@ -91,19 +79,15 @@ test("bilan : chaque petit pouvoir dans une et une seule série de 8 au plus", (
   assert.ok(batchById(batches[0].id));
   assert.equal(batchById("999"), null);
 });
-test("bilan : un résultat par série, carte vert / orange / rouge, rattrapage par des réussites ensuite", () => {
+test("bilan : un résultat par série, et rien de plus qu’« À confirmer »", () => {
   const s = seen(["number", "addition", "subtract"]);
   recordAssessment(s, "number", "run1", "auto");
   recordAssessment(s, "number", "run1", "wrong"); // même série : ignoré
   recordAssessment(s, "addition", "run1", "helped");
   recordAssessment(s, "subtract", "run1", "wrong");
-  assert.equal(mapStatus(s, "number"), "good");
-  assert.equal(mapStatus(s, "addition"), "mid");
-  assert.equal(mapStatus(s, "subtract"), "low");
+  assert.equal(s.assessment.number.result, "auto");
+  assert.equal(mapStatus(s, "number"), "check", "un seul bilan ne donne plus « Acquis »");
   assert.equal(mapStatus(fresh(), "number"), "none");
-  s.assessment.subtract.at = NOW - 1e6;
-  add(s, "subtract", 2, true, NOW);
-  assert.equal(mapStatus(s, "subtract"), "good");
   assert.equal(outcomeOf(true, false, false), "auto");
   assert.equal(outcomeOf(true, true, false), "helped");
   assert.equal(outcomeOf(false, false, true), "wrong");

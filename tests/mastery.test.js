@@ -4,13 +4,13 @@ import { skills } from "../frontend/js/content.js";
 import { DAY, fresh, mastered, missing, missionDimensions, ready, record, validate } from "../frontend/js/core.js";
 import { exercise, selectExercise } from "../frontend/js/exercises.js";
 import { mathsExercise, tensHint } from "../frontend/js/curriculum-maths.js";
-import { personFor, tierFor } from "../frontend/js/progression.js";
+import { personFor, servedTier } from "../frontend/js/progression.js";
 import { slipOf } from "../frontend/js/slips.js";
 
 // Une séance de cinq défis de la même notion, comme dans une vraie mission.
 function mission(state, id, day, correct = true) {
   for (let turn = 0; turn < 5; turn++) {
-    const tier = tierFor(state, id),
+    const tier = servedTier(state, { id: `m${day}`, mode: "normal", index: turn, queue: Array(5).fill(id) }, id, false, (1000 + day) * DAY),
       person = personFor(state, { id: `m${day}` }, id);
     const { q } = selectExercise(id, day * 7919 + turn * 104729 + 1, state.skills[id].level, turn, state.history, false, tier, { person });
     record(
@@ -31,7 +31,7 @@ test("les types de preuves demandés sont exactement ceux que les missions propo
   for (const { id } of skills) {
     const offered = new Set();
     for (let turn = 0; turn < 6; turn++)
-      for (let tier = 0; tier < 5; tier++)
+      for (let tier = 0; tier < 7; tier++)
         for (const level of [0, 2, 4])
           for (let i = 0; i < 6; i++) offered.add(exercise(id, i * 7919 + turn, level, turn, false, tier).dimension);
     assert.deepEqual([...offered].sort(), [...missionDimensions(id)].sort(), id);
