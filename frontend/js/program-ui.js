@@ -8,7 +8,7 @@ import { longDay as plainDay } from "./tasks-ui.js";
 import { compose, dayFrom, estimate, fieldOf, FIELDS, fillWeek, formsOf, total } from "./composer.js";
 import { dayView } from "./day-ui.js";
 import { adviceText, report } from "./program-report.js";
-import { ACCESS, cleanItems, dayOf, defaults, DURATIONS, exams, FIRST, FORMS, FREE, freshId, hasDay, keyOf, labelOf, levelName, levelsOf, lunaOnly, MAX_ITEMS, MAX_N, missionId, missions, nameOf, openGames, removeDay, removeExam, removeTemplate, routine, saveDay, saveExam, saveTemplate, setRoutine, shift, TABLES, templateOf, templates, weekday, wishOf } from "./program.js";
+import { ACCESS, sameWork, cleanItems, dayOf, defaults, DURATIONS, exams, FIRST, FORMS, FREE, freshId, hasDay, keyOf, labelOf, levelName, levelsOf, lunaOnly, MAX_ITEMS, MAX_N, missionId, missions, nameOf, openGames, removeDay, removeExam, removeTemplate, routine, saveDay, saveExam, saveTemplate, setRoutine, shift, TABLES, templateOf, templates, weekday, wishOf } from "./program.js";
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const b = (t, action, cls = "", attr = "") => `<button type="button" class="${cls}" data-action="prog-${action}" ${attr}>${t}</button>`;
 const n = (k, one, many = one + "s") => `${k} ${k > 1 ? many : one}`;
@@ -108,7 +108,7 @@ export function dayReport(state, day, now = Date.now(), { edit = true } = {}) {
   const today = day === keyOf(now), past = day < keyOf(now), line = (t, v) => `<tr><th scope="row">${t}</th><td>${v}</td></tr>`;
   const list = `<ul class="prog-status">${r.all.map((i) => { const [dot, t] = STATUS(i); return `<li><span aria-hidden="true">${dot}</span> <span>${esc(titleOf(i, state))}<small>${t}${i.extra ? ", facultatif" : ""}</small></span></li>`; }).join("")}</ul>`;
   if (d.play && !r.all.length) return `<section class="panel prog-report"><p class="eyebrow">${past ? "Le bilan" : "Le programme"}</p><h2>${words(day, now)}</h2><p>Journée de jeu : aucune mission, tout est ouvert.</p>${edit && !past ? b("Modifier", "edit") : ""}</section>`;
-  const locked = today && d.access !== "libre" && !d.open && r.left.length, later = r.left.length && (past || (today && r.started));
+  const locked = today && d.access !== "libre" && !d.open && r.left.some(i=>!i.extra), later = r.left.length && (past || (today && r.started));
   return `<section class="panel prog-report"><p class="eyebrow">Programme du jour</p><h2>${words(day, now)}</h2>${d.by === "auto" ? `<p class="sub">Préparée toute seule${d.from && templateOf(state, d.from) ? `, avec « ${esc(templateOf(state, d.from).name)} »` : ""}.</p>` : ""}<progress max="100" value="${r.pct}" aria-label="Progression du programme : ${r.pct} %"></progress>${list}${
     r.started
       ? `<table class="prog-table"><caption class="sr-only">Bilan de la journée</caption><tbody>${line("Missions terminées", `${r.done} / ${r.must.length}${r.extra ? ` et ${r.extra} en plus` : ""}`)}${line("Temps de travail actif", `environ ${Math.max(1, r.minutes)} min`)}${line("Bonnes réponses toute seule", `${r.alone} / ${r.tries}`)}${line("Réussites avec aide", r.aided)}${line("Erreurs restantes", r.open.length + r.lost.length ? `${r.open.length + r.lost.length} <small>${esc([...r.open.map(nameOf), ...r.lost.map((w) => `« ${w} »`)].join(", "))}</small>` : "aucune")}${line("Progression du programme", `${r.pct} %`)}</tbody></table>`
@@ -164,10 +164,19 @@ function putLater(state, day, items, now) {
   // Une journée répétée se compose d'abord, puis reçoit l'exercice : rien n'est remplacé.
   const was = dayOf(state, day), t = !was && !hasDay(state, day) ? templateOf(state, routine(state, weekday(day))) : null;
   const base = was ? structuredClone(was) : t ? dayFrom(state, t, { day, now }) : { ...lastRules(state), minutes: lastMinutes(state), items: [] };
-  const add = items.filter((i) => !base.items.some((x) => (x.skill && x.skill === i.skill) || (x.kind === i.kind && !i.skill && x.task === i.task)));
-  base.items = [...base.items, ...add.map((i) => ({ ...i, id: freshId(base.items, i.skill ?? i.kind) }))].slice(0, MAX_ITEMS);
+  // Chaque ligne déjà présente couvre au plus une demande identique.
+  const available = [...base.items];
+  let added = 0, missing = 0;
+  for (const i of items) {
+    const match = available.findIndex(x=>sameWork(x,i) && x.n>=i.n && !x.extra);
+    if (match>=0) { available.splice(match,1); continue; }
+    if (base.items.length>=MAX_ITEMS) { missing++; continue; }
+    base.items.push({...i,id:freshId(base.items,i.skill ?? i.kind)});
+    added++;
+  }
+  if (!added) return {added,problem:missing?"Journée complète. Libérez une place avant de réessayer.":""};
   delete base.play;
-  return { problem: saveDay(state, day, { ...base, by: "parent" }, now), added: add.length };
+  return {problem:saveDay(state,day,{...base,by:"parent"},now),added,missing};
 }
 // ctx : { state, persist, render, toast, tab(id), focus(selecteur) }
 export function programAct(ctx, what, data) {
@@ -205,6 +214,8 @@ export function programAct(ctx, what, data) {
   if (what === "preview") { ui.preview = !ui.preview; again(); return ui.preview && ctx.show("#prog-preview"); }
   if (what === "keep") { ui.keep = true; return again('#prog-keep [name="name"]'); }
   if (what === "save") {
+    const unseen = [...new Set(d.items.filter(x=>x.skill && state.skills[x.skill]?.status!=="seen").map(x=>nameOf(x.skill)))];
+    if (unseen.length && !confirm("Confirmez-vous que ces notions ont été vues en classe ?\n"+unseen.join(", "))) return;
     const problem = saveDay(state, ui.day, { ...d, by: "parent" }, now);
     if (problem) return say(problem);
     Object.assign(ui, { draft: null, preview: false, open: "", keep: false });
@@ -228,16 +239,17 @@ export function programAct(ctx, what, data) {
   }
   if (what === "postpone") {
     const day = data.day < keyOf(now) ? keyOf(now) : shift(keyOf(now), 1), left = report(state, data.day, now).left.map(({ id, kind, skill, task, n: k, count, level, table, forms, goal }) => ({ id, kind, skill, task, n: Math.max(1, k - (kind === "skill" || kind === "errors" ? count : 0)), level, table, forms, goal, why: "Reporté, sans se presser." }));
-    const { problem, added } = putLater(state, day, left, now);
+    const { problem, added, missing } = putLater(state, day, left, now);
     if (problem) return say(problem);
     ctx.persist();
+    if (missing) return say(added+" ajout(s). Il manque "+missing+" place(s). Libérez de la place et relancez le report.");
     say(added ? `Ajouté au programme ${day === keyOf(now) ? "d’aujourd’hui" : "de demain"}.` : "Tout y est déjà.");
     return again();
   }
   if (what === "fill") {
     const days = Array.from({ length: 7 }, (_, k) => shift(ui.week, k)), minutes = ui.minutes || lastMinutes(state), rules = lastRules(state);
     const done = fillWeek(state, days, { ...lunaOnly(minutes), ...rules, id: undefined, mix: { fields: ui.control === "semi" ? ui.fields : [], focus: [] } }, now);
-    if (!done.length) return say("Luna ne trouve pas encore assez d’exercices.");
+    if (!done.length) return say("Vérifiez les jours disponibles et les notions vues en classe.");
     ctx.persist();
     say(`${n(done.length, "journée préparée", "journées préparées")}, ${minutes} minutes chacune. Touchez un jour pour l’ajuster.`);
     return again();

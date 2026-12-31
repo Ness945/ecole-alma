@@ -1,12 +1,12 @@
 // Le bilan d'une journée, pour le parent : uniquement des faits comptés dans ses réponses.
 import { mastered } from "./core.js";
 import { difficulty } from "./revision.js";
-import { dayOf, entriesOf, missions, nameOf, required, wordEntries } from "./program.js";
+import { dayOf, entriesOf, missions, nameOf, targets, wordEntries } from "./program.js";
 const solo = (e) => e.correct && !e.assisted && !e.skip;
 export function report(state, day, now = Date.now()) {
   const d = dayOf(state, day);
   if (!d) return null;
-  const all = missions(state, day), must = required(all), es = entriesOf(state, day), words = all.filter((i) => i.kind === "words").flatMap((i) => wordEntries(state, day, i));
+  const all = missions(state, day), must = targets(all), es = entriesOf(state, day), words = all.filter((i) => i.kind === "words").flatMap((i) => wordEntries(state, day, i));
   const alone = es.filter(solo).length + words.filter((w) => w.ok).length, aided = es.filter((e) => e.correct && !solo(e)).length + words.filter((w) => !w.ok && !w.skip).length, tries = es.length + words.length;
   // Dictée : un mot écrit après une aide ou une correction compte « avec aide » ; seul un mot passé reste à revoir.
   // Une erreur « restante » : le dernier essai du jour sur cette notion n'est pas réussi.

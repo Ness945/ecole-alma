@@ -175,6 +175,7 @@ export function fillWeek(state, days, recipe, now = Date.now()) {
     const d = dayOf(state, day) ?? (hasDay(state, day) || routine(state, weekday(day)) ? { items: [] } : null);
     if (!d) {
       const next = dayFrom(state, recipe, { day, now, avoid: avoid.slice(-8) });
+      next.items = next.items.filter(i => !i.skill || state.skills[i.skill]?.status==="seen");
       if (!saveDay(state, day, { ...next, by: "parent" }, now)) done.push(day);
     }
     avoid.push(...(dayOf(state, day)?.items ?? []).map((i) => i.skill ?? i.kind));
