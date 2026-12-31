@@ -175,6 +175,7 @@ try {
     await other.locator("#prog-add").selectOption("skill:tables");
     await act(other, "prog-open").click();
     await other.locator('[data-prog="form"][value="choice"]').uncheck();
+    await other.locator('[data-prog="form"][value="hands"]').uncheck();
     for (let i = 0; i < 3; i++) await act(other, "prog-less").click();
     await act(other, "prog-save").click();
     await act(other, "parent-tab", '[data-tab="today"]').click();

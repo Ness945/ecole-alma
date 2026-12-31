@@ -13,7 +13,9 @@ export function variedPlan(state, pool, focus, priority, count, now) {
     const latest=attempts.at(-1), age=latest?(now-latest.at)/day:30;
     // Faire revenir aussi les erreurs arrivées à échéance, sans noyer les autres notions.
     const due=s.due && s.due<=now, fragile=latest&&(!latest.correct||latest.assisted);
-    need.set(id,(due?9:0)+(fragile?5:0)+(s.level<2?3:0)+Math.min(5,Math.max(0,age))+
+    // Une ou deux réponses ne disent presque rien : la notion revient vite pour confirmer.
+    const thin=(s.evidence?.length||0)>0&&s.evidence.length<3&&age>=1;
+    need.set(id,(due?9:0)+(thin?3:0)+(fragile?5:0)+(s.level<2?3:0)+Math.min(5,Math.max(0,age))+
       (focus.includes(id)?5:0)-(age<1&&!fragile?6:0));
   }
   for (let i=0;i<count;i++) {

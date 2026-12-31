@@ -1,5 +1,11 @@
 # Vérification de la version initiale
 
+## Version 0.39
+
+516 tests unitaires et 45 parcours navigateur. Nouveau : `levels.test.js` (paliers ajoutés, montée et descente, mise à jour sans changement de palier, « Acquis », confiance, erreurs autour de 10, séance de six, ateliers). `workshops-browser` joue les trois situations de la boîte de dix. `imposed-browser` échouait déjà en 0.38 : il attendait une question à l'écran là où un atelier s'ouvre désormais.
+
+Non vérifiés : vraie tablette, voix réelles, vrai NAS, effet réel des seuils sur trois semaines.
+
 ## Version 0.38
 
 493 tests unitaires et 45 parcours navigateur. Nouveaux : `program.test.js` (sauvegarde, avancement, quatre modes d'accès, réglages d'un exercice, propositions de Luna, semaine et répétitions, deux appareils, bilan) et `programme-browser` (journée préparée sur un téléphone, missions jouées en paysage et en portrait, fin d'un moment de jeu, sortie d'une mission trop dure, thème imposé qui passe devant). `imposed-browser` vérifie aussi un programme préparé sur un téléphone, reçu et joué sur la tablette, puis relu sur le téléphone, avec le service du NAS lancé en local.

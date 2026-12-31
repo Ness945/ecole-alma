@@ -1,7 +1,7 @@
 // Ce qu'il est utile de faire revoir maintenant, calculé en silence à partir des réponses déjà enregistrées.
 // Le village s'en sert pour choisir la prochaine commande. Rien n'est stocké ici, rien n'est montré à l'enfant. Règles : docs/VILLAGE.md.
 import { difficulty } from "./revision.js";
-import { maxTier, tierFor } from "./progression.js";
+import { ladder, rank, tierFor } from "./progression.js";
 const DAY = 864e5, WINDOW = 45 * DAY;
 export const solo = (e) => e.correct && !e.assisted && !e.skip;
 // Une famille de commandes par stratégie, et les notions qu'elle fait travailler, de la plus précise à la plus simple.
@@ -27,7 +27,7 @@ const median = (list) => { const s = [...list].sort((a, b) => a - b); return s[s
 export function look(state, id, now = Date.now()) {
   const list = state.history.filter((e) => e.skill === id && !e.probe && !e.teach && !e.assessment && e.at >= now - WINDOW && e.at <= now + 6e4).slice(-8), last = list.slice(-4);
   const slip = difficulty(state.history, id, now), s = state.skills[id], good = list.filter(solo), out = { id, tries: list.length, slip };
-  const top = maxTier(id), tier = Math.min(tierFor(state, id), top), high = Math.max(0, Math.round((tier / top) * 2));
+  const high = Math.max(0, Math.round((rank(id, tierFor(state, id)) / (ladder(id).length - 1)) * 2));
   // Hésiter, c'est réussir en doutant, avec un indice, ou très lentement. Une seule fois ne veut rien dire.
   const unsure = last.filter((e) => e.correct && (e.confidence === "unsure" || e.assisted || e.hints > 0)).length, slow = good.length >= 4 && median(good.map((e) => e.ms ?? 0)) > 45000;
   if (slip) return { ...out, why: "piege", level: 0 };

@@ -73,7 +73,7 @@ test("adaptation : trois échecs → on revoit d'abord un prérequis déjà abor
 });
 test("suivi : les erreurs sont décrites d'après la réponse donnée", () => {
   const base = { correct: false, skip: false, skill: "addition", prompt: "Combien font 7 + 5 ?", expected: "12" };
-  assert.equal(errorOf({ ...base, answer: "11" }).code, "off1");
+  assert.equal(errorOf({ ...base, answer: "11" }).code, "count1");
   assert.equal(errorOf({ ...base, answer: "22" }).code, "off10");
   assert.equal(errorOf({ ...base, answer: "7" }).code, "copy");
   assert.equal(errorOf({ ...base, answer: "2" }).code, "op");
@@ -97,7 +97,7 @@ test("suivi : tendance, erreurs récurrentes, missions, temps, idées et page", 
   assert.equal(trends(s, NOW)[0].id, "addition");
   assert.equal(trendOf(s, "subtract", NOW).status, "few");
   const errs = recurringErrors(s, NOW);
-  assert.equal(errs[0].code, "off1");
+  assert.equal(errs[0].code, "count1");
   assert.equal(errs[0].count, 4);
   const ms = missionsList(s);
   assert.equal(ms[0].id, "m1");

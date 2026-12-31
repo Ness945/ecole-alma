@@ -176,6 +176,10 @@ export function mergeStates(local, remote, base = null) {
   out.history = hist.sort((x, y) => x.at - y.at).slice(-1000);
   if (older.placement && (!newer.placement || older.placement.at > newer.placement.at))
     out.placement = structuredClone(older.placement);
+  // La photo des paliers la plus ancienne : les réponses des deux appareils sont rejouées depuis là.
+  // Un appareil neuf (photo vide, datée de 0) ne fait jamais oublier celle d'un appareil déjà utilisé.
+  const photos = [newer.levels, older.levels].filter(Boolean).sort((x, y) => (x.at || Infinity) - (y.at || Infinity));
+  if (photos.length) out.levels = structuredClone(photos[0]);
   if (newer.assessment || older.assessment) {
     out.assessment = { ...(older.assessment || {}) };
     for (const [id, v] of Object.entries(newer.assessment || {})) if (!out.assessment[id] || v.at >= out.assessment[id].at) out.assessment[id] = v;

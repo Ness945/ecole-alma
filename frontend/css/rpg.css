@@ -1342,6 +1342,29 @@ body {
 .bilan-chip.map-mid {
   background: #fbf0d6;
 }
+.fluency-report .follow-row {
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.6fr);
+}
+.fluency-report .follow-row .chip {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .fluency-report .follow-row {
+    grid-template-columns: 1fr auto;
+  }
+  .fluency-report .follow-row small {
+    grid-column: 1 / -1;
+  }
+}
+.bilan-chip.map-check {
+  background: #e4ecf9;
+}
+.bilan-chip .sure {
+  margin-left: 4px;
+  letter-spacing: 1px;
+  font-size: 10px;
+  color: #6b5a86;
+}
 .bilan-chip.map-low {
   background: #f6e1e6;
 }

@@ -8,6 +8,14 @@ import { formOf, wishOf } from "./program.js";
 
 const formats = {...mathsFormats,...frenchFormats};
 const recentWindow=30*86400000;
+// Erreurs qui se reprennent autour de 10, avec deux petits nombres.
+const BRIDGE=["count1","bridge","glue"];
+// Une retenue qui résiste vient souvent de plus bas : 8 + 7 n'est pas encore sûr.
+// Deux réussites sans aide autour de 10 dans le mois suffisent pour travailler la retenue elle-même.
+export function repairTier(history,id,signal,now=Date.now()){
+  if(BRIDGE.includes(signal.code))return 5;
+  return history.filter(e=>e.skill===id&&e.tier===5&&solo(e)&&!e.teach&&e.at>=now-recentWindow).length>1?2:5;
+}
 export const variedSession=s=>s.adventure===undefined && s.chapter===undefined && !["general","bilan"].includes(s.mode);
 export const canChange=(s,id)=>variedSession(s)&&!s.workshop&&!!formats[id]?.length&&!s.changed&&!s.answered&&!s.assisted&&!s.draft&&!s.order?.length&&!s.questionGuided&&s.questionVariant!==undefined;
 const solo=e=>e.correct&&!e.assisted&&!e.skip;
@@ -19,7 +27,8 @@ export function difficulty(history,id,now=Date.now()){
   const seen=new Map();
   for(const e of relevant.reverse()){
     if(solo(e))break;
-    if(e.correct||e.skip||e.assisted)continue;
+    // Dans un atelier, le nombre donné de tête puis corrigé en manipulant reste une erreur à comprendre.
+    if(e.scaffold!=="entrainement"&&(e.correct||e.skip||e.assisted))continue;
     const slip=slipOf(e);
     if(!slip)continue;
     const key=fact(e.prompt)||e.prompt||e.fingerprint;
@@ -101,7 +110,7 @@ export function chooseQuestion(state,s,seed,now=Date.now(),avoid=null){
   const last=state.history.slice(-3), wanted=missionDimensions(id);
   const signal=!fixed&&difficulty(recent,id,now);
   const focused=signal&&recent.at(-1)?.scaffold!==signal.code;
-  const exchange=focused&&(signal.code==="carry"||signal.code.startsWith("borrow"));
+  const exchange=focused&&(signal.code==="carry"||signal.code.startsWith("borrow")||BRIDGE.includes(signal.code));
   if(s.workshop && Object.hasOwn(stations,id)){
     const table=wishOf(state,s)?.table;
     const seen=new Set(recent.map(e=>e.fingerprint));
@@ -122,7 +131,7 @@ export function chooseQuestion(state,s,seed,now=Date.now(),avoid=null){
     }
     return;
   }
-  if(exchange&&["addition","subtract"].includes(id))opts.tier=2;
+  if(exchange&&["addition","subtract"].includes(id))opts.tier=repairTier(state.history,id,signal,now);
   const classic=()=>selectExercise(id,seed,level,s.index,state.history,opts.ease,opts.tier,opts);
   if(fixed){
     s.questionSeed=classic().seed;

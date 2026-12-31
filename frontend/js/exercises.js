@@ -1,7 +1,7 @@
 import { slipOf } from "./slips.js";
 import { confusion } from "./luna-shows.js";
 import { extraExercise, stories, sentences } from "./expansion.js";
-import { between, plural, readTime } from "./curriculum-core.js";
+import { between, bridgePair, bridges, bridgeSteps, plural, readTime } from "./curriculum-core.js";
 const nouns = [
   ["renard", "renards", "m"],
   ["livre", "livres", "m"],
@@ -56,6 +56,7 @@ export const normalize = (s) =>
 // Construire a + b colonne par colonne permet de maîtriser les retenues.
 // La soustraction inverse (a + b) − b demande exactement les mêmes échanges.
 function calculationPair(r, tier, focused) {
+  if (tier > 4) return bridgePair(r, tier);
   const places = tier === 0 ? 1 : tier <= 2 ? 2 : 3;
   const carryUnits = focused || tier === 2 || (tier === 4 && r() < 2 / 3);
   const carryTens = tier === 4 && (focused || !carryUnits || r() < 0.5);
@@ -187,7 +188,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       q.prompt = minus ? `Combien font ${a + b} − ${b} ?` : `Combien font ${a} + ${b} ?`;
       q.answer = String(minus ? a : a + b);
       q.hint = minus ? `Dessine ${plural(a + b, "point")} et barre ${b > 1 ? `${b} points` : "1 point"}.` : `Pars de ${a}, puis avance de ${b}.`;
-      if (!minus && level < 3 && a + b <= 20) q.visual = "🍎".repeat(a) + " + " + "🍎".repeat(b);
+      if (!minus && level < 3 && a + b <= 20 && (tier !== 5 || ease)) q.visual = "🍎".repeat(a) + " + " + "🍎".repeat(b);
       break;
     }
     case "problem": {
@@ -218,7 +219,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
           large ? "Cherche la différence entre les deux collections." : "Associe leurs billes une à une. Compte celles qui restent à Nora.",
         ],
         [
-          `Le jardin contient ${b} fleurs rouges et ${a} fleurs jaunes. Combien de fleurs y a-t-il en tout ?`,
+          `Le jardin contient ${tier > 4 ? a : b} fleurs rouges et ${tier > 4 ? b : a} fleurs jaunes. Combien de fleurs y a-t-il en tout ?`,
           a + b,
           "Réunis les fleurs rouges et les fleurs jaunes.",
         ],
@@ -387,7 +388,7 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
     q.numeric = true;
     if (q.type === "choice" && !q.options.length) {
       const n = Number(q.answer);
-      const offsets = tier >= 3 ? [1, 10, 100] : n >= 10 ? [1, 10] : [1, 2];
+      const offsets = tier === 3 || tier === 4 ? [1, 10, 100] : n >= 10 ? [1, 10] : [1, 2];
       q.options = [q.answer, ...offsets.map((d) => String(n < d || (n + d <= 999 && r() < 0.5) ? n + d : n - d))];
     }
     if (focused || a + b >= 10) {
@@ -398,6 +399,11 @@ export function exercise(id, seed, level = 2, turn = 0, ease = false, tier = 1, 
       if (!regroup) q.hint = "Commence par les unités, puis passe à la colonne de gauche.";
       else if (!minus) q.hint = "Dès que tu as un groupe de 10, ajoute une retenue dans la colonne de gauche.";
       else q.hint = tier < 3 ? "Échange une dizaine contre 10 unités." : "Tu peux échanger une dizaine contre 10 unités ou une centaine contre 10 dizaines.";
+      if (tier > 4) {
+        const b1 = bridgeSteps(minus ? a + b : a, b, minus);
+        if (id !== "problem") q.firstHint = minus ? "Recule d’abord jusqu’à la dizaine." : "Avance d’abord jusqu’à la dizaine.";
+        q.hint = minus ? `Enlève ${b1.first} pour arriver à ${b1.ten}. Il reste ${b1.rest} à enlever.` : `Pars de ${b1.from}. Prends ${b1.first} dans le ${b1.by} pour arriver à ${b1.ten}. Il reste ${b1.rest} à ajouter.`;
+      }
       if (id === "problem") q.hint = `${first} ${q.hint}`;
       if (ease) q.support = true;
     }
@@ -485,14 +491,14 @@ function explainRaw(q, value) {
     case "add_carry":
     case "addition": {
       const [x, y] = nums;
-      const steps = x >= 10 ? calculationSteps(x, y, false) : `On part de ${x} et on avance de ${y}.`;
+      const steps = bridges(x, y, false) ? bridgeSteps(x, y, false).text : x >= 10 ? calculationSteps(x, y, false) : `On part de ${x} et on avance de ${y}.`;
       return out(`Additionner, c’est réunir. ${steps} ${x} + ${y} = ${ans}.`,
         num === x - y || num === y - x ? "Tu as retiré au lieu d’ajouter : le signe + veut dire qu’on réunit." : near);
     }
     case "sub_borrow":
     case "subtract": {
       const [x, y] = nums;
-      const steps = x >= 10 ? calculationSteps(x, y, true) : `On part de ${x} et on recule de ${y}.`;
+      const steps = bridges(x, y, true) ? bridgeSteps(x, y, true).text : x >= 10 ? calculationSteps(x, y, true) : `On part de ${x} et on recule de ${y}.`;
       return out(`Soustraire, c’est enlever. ${steps} ${x} − ${y} = ${ans}. Vérifie en calculant ${ans} + ${y} = ${x}.`,
         num === x + y ? "Tu as ajouté au lieu de retirer : le signe − veut dire qu’on enlève." : near);
     }
@@ -535,9 +541,9 @@ function explainRaw(q, value) {
         : out(`On rend la différence entre ce qu’on donne et le prix : ${nums[1]} − ${nums[0]} = ${ans} euros.`, num === nums[1] ? "Tu as écrit la somme donnée. On rend seulement ce qui dépasse le prix." : near);
     case "problem": {
       const [x, y] = nums;
-      if (x < 10 || q.problemKind === undefined) return out(`${q.hint} La réponse est ${ans}.`, near);
       const minus = ![0, 4].includes(q.problemKind);
-      return out(`${q.hint} ${calculationSteps(x, y, minus)} ${x} ${minus ? "−" : "+"} ${y} = ${ans}.`, near);
+      if (q.problemKind === undefined || (x < 10 && !bridges(x, y, minus))) return out(`${q.hint} La réponse est ${ans}.`, near);
+      return out(`${q.hint} ${bridges(x, y, minus) ? bridgeSteps(x, y, minus).text : calculationSteps(x, y, minus)} ${x} ${minus ? "−" : "+"} ${y} = ${ans}.`, near);
     }
     case "clock":
       return out("La petite aiguille donne l’heure ; la grande donne les minutes (sur 12 : heure pile, sur 6 : et demie). Ici, c’est " + ans + ".");

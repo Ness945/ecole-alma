@@ -34,6 +34,19 @@ export function grow(bank, lines) {
   bank.push(...parseBank(lines));
   return bank;
 }
+// Passer la dizaine de tête. Palier 5 : 8 + 7 et 15 − 7. Palier 6 : 27 + 6 et 33 − 6.
+// Les unités dépassent toujours 10 : tomber juste sur la dizaine, c'est le travail des compléments.
+export function bridgePair(r, tier) {
+  const sum = between(r, 11, 18), a = between(r, sum - 9, 9), b = sum - a;
+  return [a + (tier === 6 ? 10 * between(r, 1, 8) : 0), b];
+}
+export const bridges = (x, y, minus) => y < 10 && (minus ? x > 10 && x % 10 > 0 && x % 10 < y : x % 10 + y > 10);
+export function bridgeSteps(x, y, minus) {
+  // 4 + 9 se calcule en partant du 9 : il est tout près de 10.
+  if (!minus && x < y) [x, y] = [y, x];
+  const ten = minus ? x - (x % 10) : x - (x % 10) + 10, first = Math.abs(ten - x), rest = y - first, sign = minus ? "−" : "+";
+  return { from: x, by: y, ten, first, rest, text: `${x} ${sign} ${first} = ${ten}. Il reste ${rest} à ${minus ? "enlever" : "ajouter"}. ${ten} ${sign} ${rest} = ${minus ? x - y : x + y}.` };
+}
 export const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 // Unités : l'enfant peut écrire « cm », « centimètre » ou « centimètres ».
 const UNITS = { cm: "centimètre", m: "mètre", km: "kilomètre", g: "gramme", kg: "kilogramme", L: "litre", min: "minute", h: "heure" };

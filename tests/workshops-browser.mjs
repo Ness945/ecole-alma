@@ -23,7 +23,7 @@ try{
   const s=fresh();
   s.settings.motion=s.settings.sound=false;
   world(s).walked=world(s).told=true;
-  const items=[{kind:"skill",skill:"tables",id:"mila",n:1,table:3,forms:["hands"]},{kind:"skill",skill:"clock",id:"train",n:2}];
+  const items=[{kind:"skill",skill:"tables",id:"mila",n:1,table:3,forms:["hands"]},{kind:"skill",skill:"clock",id:"train",n:2},{kind:"skill",skill:"addition",id:"dix",n:3,level:5,forms:["hands"]}];
   assert.equal(saveDay(s,keyOf(),{access:"libre",items}),"");
   await page.goto(process.argv[3]||"http://localhost:4173/");
   await page.evaluate(s=>localStorage.setItem("academie.save.v2",JSON.stringify(s)),s);
@@ -75,6 +75,12 @@ try{
   const q=await currentQuestion(page);
   assert.equal(q.board.each,3);
   const move=k=>click(`.atelier-board [data-k="${k}"]`);
+  // Le nombre d'abord : aucun plateau tant qu'elle n'a rien proposé.
+  assert.equal(await page.locator(".atelier-tray").count(),0);
+  await flat();await shot("idee");
+  await page.fill("#answer-input",q.answer);
+  await click("#answer-form .primary");
+  await page.locator(".atelier-idea").waitFor();
   await move(1);
   await page.reload();
   if(!await page.locator(".field-mission").count()){
@@ -118,6 +124,41 @@ try{
   await click("[data-action=field-check]");
   await page.locator(".atelier-win").waitFor();
   assert.ok((await state()).history.at(-1).assisted);
+  // La boîte de dix : une idée fausse corrigée en manipulant, puis une découverte, puis une vérification.
+  await click("[data-action=next]");
+  await page.setViewportSize({width:1024,height:768});
+  await click('[data-action="day"]');
+  await click("[data-action=day-start][data-id=dix]");
+  for(const [i,moment] of ["entrainement","decouverte","verification"].entries()){
+    await page.locator(".atelier-think").waitFor();
+    const ten=await currentQuestion(page);
+    assert.equal(ten.board.mode,"ten");
+    await flat();
+    if(!i)await shot("dix-idee");
+    if(moment==="decouverte")await click("[data-action=field-free]");
+    else{
+      await page.fill("#answer-input",moment==="verification"?ten.answer:String(+ten.answer-1));
+      await click("#answer-form .primary");
+    }
+    for(let k=0;k<ten.board.by;k++){
+      await move(0);
+      if(!i&&k===10-ten.board.from)await shot("dix-boite");
+    }
+    assert.ok(await page.locator(".atelier-pack").isDisabled());
+    await flat();
+    if(i===2){
+      await page.setViewportSize({width:360,height:800});await flat();await shot("dix-mobile");
+      await page.setViewportSize({width:1024,height:768});
+    }
+    await click("[data-action=field-check]");
+    await page.locator(".atelier-win").waitFor();
+    const e=(await state()).history.at(-1);
+    assert.equal(e.scaffold,moment);
+    assert.ok(e.correct);
+    assert.equal(e.assisted,moment!=="verification");
+    if(i!==1)await shot("dix-"+moment);
+    if(i<2)await click("[data-action=next]");
+  }
   assert.deepEqual(errors,[]);
   console.log("ok mission du village, reprise, validation unique");
 } catch(e){

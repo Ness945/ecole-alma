@@ -13,8 +13,8 @@ import { claimTask, listTasks, markTask, openTask, openTasks, removeTask, saveTa
 import { draftOf, schoolPanel, taskPage, todayPanel } from "./tasks-ui.js";
 import { cap, dayOf, gate, isMission, keyOf, missionId, missions, readMission, readPlayed, setAside, settleProgram, wishOf, writePlayed } from "./program.js";
 import { ensureDay, errorsQueue } from "./composer.js";
-import { stationFor, moveCargo, cargoValue, cargoOf } from "./workshops.js";
-import { delivered, fieldBoard, sceneHeader, updateBoard } from "./workshop-ui.js";
+import { FREE_HANDS, situation, stationFor, moveCargo, cargoValue, cargoOf, thinksFirst } from "./workshops.js";
+import { delivered, fieldBoard, sceneHeader, situationText, thinkBoard, updateBoard } from "./workshop-ui.js";
 import { art, dayView, missionEnd, openGift, ribbon as dayRibbon, storyOf, wayOut } from "./day-ui.js";
 import { editing, programAct, programInput, programPanel, programSubmit, resetProgramUi, todayProgram } from "./program-ui.js";
 import { weekBoard } from "./week-proof.js";
@@ -98,7 +98,7 @@ import {
 import { followupView } from "./followup.js";
 import { bilanView, bilanFinish, bilanTeaser, evaluationParentView, generalFinish, conjugationTeaser } from "./evaluation-ui.js";
 import { tierFor, batchById, recordAssessment, outcomeOf, weakQueue, mixQueue } from "./evaluation.js";
-import { generalQueue, conjugationQueue, personalizedQueue, probeTier, personFor, completePlacement, tierLabel, TIERED } from "./progression.js";
+import { balance, generalQueue, conjugationQueue, personalizedQueue, probeTier, personFor, completePlacement, rank, servedTier, tierLabel, TIERED, upgradeLevels } from "./progression.js";
 import { syncOnce, readConfig, writeConfig, newCode, codeValid, normalizeCode, serviceUrl, isHome, linkFor, readLink } from "./sync.js";
 import { subjects, lessonActivity, lessonIntro } from "./lessons.js";
 import {
@@ -158,7 +158,8 @@ let selectedSubject = "Mathématiques",
   chapterId = null;
 try {
   state = load(localStorage);
-  if (upgradeDiscovery(state)) save(localStorage, state);
+  // Les deux mises à jour se font toujours, avant un seul enregistrement.
+  if ([upgradeDiscovery(state), upgradeLevels(state)].some(Boolean)) save(localStorage, state);
 } catch (e) {
   fatal = e.message;
   state = fresh();
@@ -200,6 +201,7 @@ async function runSync(manual = false) {
     r.settle(apply || !r.changed);
     if (apply) {
       upgradeDiscovery(state);
+      upgradeLevels(state);
       save(localStorage, state);
       prepareDay();
       const d = dayOf(state);
@@ -455,6 +457,7 @@ function replaceState(imported) {
   // La sauvegarde importée ne descend pas du dernier échange.
   localStorage.removeItem(MEMO_KEY);
   upgradeDiscovery(state);
+  upgradeLevels(state);
   resetDiscoveryScreen();
   poemGame = teacher = dictation = play = activityGame = taskDraft = null;
   persist();
@@ -557,13 +560,14 @@ function current() {
     // On ne change de génération qu’à la question suivante, même pour une ancienne sauvegarde.
     s.progressive = true;
     s.questionEase = s.mode !== "general" && s.mode !== "bilan" && easeFor(state, id);
-    s.questionTier = s.mode === "general" ? probeTier(state, id, s.id) : s.mode === "bilan" ? 1 : tierFor(state, id);
+    s.questionTier = s.mode === "general" ? probeTier(state, id, s.id) : s.mode === "bilan" ? 1 : servedTier(state, s, id, s.questionEase);
     // Le programme du parent peut fixer la difficulté de cet exercice.
     const wish = wishOf(state, s);
     if (wish) {
       s.questionEase = wish.ease ?? s.questionEase;
       s.questionTier = wish.tier ?? Math.max(wish.minTier ?? 0, s.questionTier);
     }
+    s.stretch = !wish && s.mode !== "general" && s.mode !== "bilan" && TIERED.has(id) && rank(id, s.questionTier) > rank(id, tierFor(state, id));
     s.questionPerson = personFor(state, s, id);
     // Une question déjà posée avant la mise à jour garde son énoncé ; les suivantes viennent des nouvelles listes.
     s.questionBank = 28;
@@ -610,6 +614,7 @@ function start(mode = "normal", id = null, count = 5, forced = null, imposed = f
           : mode === "mix"
             ? mixQueue(state)
         : plan(state, mode === "mini" ? 5 : (state.settings.length ?? 12));
+  const evened = !imposed && !themed() && !id && ["normal", "mini", "weak", "mix", "personal"].includes(mode) ? balance(state, queue) : queue;
   if (!queue.length) {
     route = "discover";
     render();
@@ -619,7 +624,7 @@ function start(mode = "normal", id = null, count = 5, forced = null, imposed = f
     contentRevision: 2,
     progressive: true,
     id: crypto.randomUUID(),
-    queue,
+    queue: evened,
     index: 0,
     seed: crypto.getRandomValues(new Uint32Array(1))[0],
     started: Date.now(),
@@ -772,7 +777,7 @@ function mission() {
     : s.mode === "personal" ? "Ma mission personnalisée" : "";
   const daily = isMission(s), exit = daily ? wayOut(state, s) : "";
   const levelLabel = s.progressive && TIERED.has(q.skill) && s.mode !== "general" && !q.eased
-    ? ` · ${tierLabel(q.skill, s.questionTier)}` : "";
+    ? ` · ${tierLabel(q.skill, s.questionTier)}${s.stretch && !s.questionGuided ? " · ✨ petit défi" : ""}` : "";
   let input = "";
   if (q.type === "exchange") {
     const exchanged = s.draft === "1,3";
@@ -815,7 +820,7 @@ function mission() {
   if (q.type === "order")
     input = `<div class="word-zone" aria-label="Ta phrase">${s.order.map((n, i) => button(esc(q.words[n]), "word-remove", "", `data-index="${i}" ${s.answered ? "disabled" : ""}`)).join("") || '<span class="muted">Touche les mots dans le bon ordre.</span>'}</div><div class="word-bank">${q.words.map((w, i) => button(esc(w), "word", "", `data-index="${i}" ${s.order.includes(i) || s.answered ? "disabled" : ""}`)).join("")}</div><p>${button("Valider ma phrase", "order-check", "primary", s.answered ? "disabled" : "")}</p>`;
   const field = q.type === "field";
-  if(field) input = fieldBoard(q,s.cargo,s.answered);
+  if(field) input = !s.answered && thinksFirst(q,s) ? thinkBoard(q,s.draft,navigator.maxTouchPoints > 0) : fieldBoard(q,s.cargo,s.answered,s.guess);
   const fatigue =
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
@@ -852,7 +857,7 @@ function feedbackHtml(s, q) {
   const wrong = s.answered && s.adventure === undefined && last?.skill === q.skill && !last.correct;
   if (!wrong){
     const success=q.type==="field"&&s.answered&&last?.mission===s.id&&last?.pos===s.index&&last.correct;
-    return success ? delivered(q)+esc(q.why)+(last.assisted?"<br>"+lines.join("<br>"):"") : lines.join("<br>");
+    return success ? delivered(q)+esc(q.why)+(last.assisted||situation(q,s.guess)?"<br>"+lines.join("<br>"):"") : lines.join("<br>");
   }
   const show = lunaShows(q),
     at = lines.findIndex((l) => l.startsWith("Il fallait répondre")),
@@ -887,6 +892,16 @@ function wantsCertainty(s, q) {
   return s.index % 3 === 2 && !s.assisted && s.adventure === undefined && !["bilan", "general"].includes(s.mode) &&
     ["input", "choice"].includes(q.type) && state.history.filter((e) => e.skill === q.skill).length >= 3;
 }
+// La réponse de tête est gardée telle quelle : elle ne se change plus une fois les objets en main.
+function openBoard(s, guess) {
+  if (guess !== FREE_HANDS && !/^\d{1,3}$/.test(guess)) return toast("Écris un nombre, ou touche « Je préfère manipuler d’abord ».");
+  s.guess = guess === FREE_HANDS ? guess : String(Number(guess));
+  s.draft = "";
+  persist();
+  render();
+  reveal(app.querySelector(".atelier-board"));
+  app.querySelector(".atelier-board button:not(:disabled)")?.focus({ preventScroll: true });
+}
 const askingNow = (s) => (!s.answered && asking?.key === `${s.id}:${s.index}` ? asking : null);
 function certainty(s) {
   return `<fieldset class="confidence certainty"><legend>Tu as répondu « ${esc(askingNow(s).value.slice(0, 60))} ». Tu es sûre ?</legend>${[
@@ -903,6 +918,8 @@ function answer(value, skip = false) {
     toast("Écris une réponse ou choisis « Je ne sais pas ».");
     return;
   }
+  // Dans un atelier où les objets donnent la réponse, le premier nombre ouvre le plateau : il compte, mais ne termine rien.
+  if (!skip && thinksFirst(q, s)) return openBoard(s, String(value).trim());
   if (!skip && !s.confidence && wantsCertainty(s, q)) {
     asking = { key: `${s.id}:${s.index}`, value: String(value) };
     if (q.type !== "blocks") s.draft = String(value);
@@ -913,22 +930,23 @@ function answer(value, skip = false) {
   asking = null;
   const near = !skip && nearCheck(q, value);
   const correct = !skip && (near || check(q, value));
-  const d = diagnostic(q, value);
+  const d = diagnostic(q, value), moment = situation(q, s.guess), helped = Boolean(moment) && moment !== "verification";
   record(
     state,
     q.skill,
     {
       correct,
       skip,
-      assisted: s.assisted || skip || Boolean(q.guided) || Boolean(q.support),
+      assisted: s.assisted || skip || Boolean(q.guided) || Boolean(q.support) || helped,
       dimension: q.dimension,
       fingerprint: q.fingerprint,
       ...trace(q),
+      ...(moment && !skip ? { scaffold: moment } : {}),
       confidence: s.confidence,
       error: correct ? "" : skip ? "dont_know" : d.code,
       // Détails pour le suivi parent (jamais envoyés nulle part, restent dans la sauvegarde locale)
       prompt: String(q.prompt).replace(/<[^>]*>/g, "").slice(0, 140),
-      answer: skip ? "" : String(value).slice(0, 80),
+      answer: skip ? "" : String(moment === "entrainement" ? s.guess : value).slice(0, 80),
       expected: String(q.displayAnswer || q.answer).slice(0, 80),
       ...(s.qStart && Date.now() - s.qStart <= 180000 ? { ms: Date.now() - s.qStart } : {}),
       hints: s.hints || 0,
@@ -949,7 +967,9 @@ function answer(value, skip = false) {
   s.feedback = near
     ? `Bien vu, tu as la bonne idée ! Ça s’écrit : ${q.displayAnswer || q.answer}. Regarde les lettres et on le réécrira ensemble.`
     : correct
-    ? s.assisted || q.guided || q.support
+    ? moment && !(s.assisted || q.guided || q.support)
+      ? situationText(q, s.guess)
+      : s.assisted || q.guided || q.support
       ? "Tu as utilisé l’aide pour avancer. Nous réessaierons avec un nouvel exemple."
       : s.adventure !== undefined
         ? stages[s.adventure].strategy
@@ -977,7 +997,7 @@ function next() {
   const s = state.session;
   if (!s?.answered) return;
   s.index++;
-  for(const key of ["cargo","questionTable","questionTurn","questionVariant","questionGuided","questionHelp","questionLevel","changed"]) delete s[key];
+  for(const key of ["cargo","questionTable","questionTurn","questionVariant","questionGuided","questionHelp","questionLevel","changed","guess","stretch"]) delete s[key];
   delete s.questionSeed;
   delete s.questionEase;
   delete s.questionTier;
@@ -1465,17 +1485,22 @@ app.addEventListener("click", (e) => {
     speak([...lines].map(el=>el.textContent).join(" "));
     return;
   }
+  if(a==="field-free"){
+    const s=state.session;
+    if(route==="mission"&&s&&!s.answered&&s.index<s.queue.length&&thinksFirst(current(),s))openBoard(s,FREE_HANDS);
+    return;
+  }
   if(a==="field-move"||a==="field-check"){
     const s=state.session;
     if(route!=="mission"||!s||s.answered||s.index>=s.queue.length)return;
     const q=current();
-    if(q.type!=="field")return;
+    if(q.type!=="field"||thinksFirst(q,s))return;
     if(a==="field-check"){
       const value=cargoValue(q,cargoOf(q,s.cargo));
       return value ? answer(value) : toast("Termine ta préparation avant de valider.");
     }
     s.cargo=moveCargo(q,s.cargo,Number(b.dataset.k));
-    updateBoard(app,q,s.cargo,b);
+    updateBoard(app,q,s.cargo,b,s.guess);
     persist();
     return;
   }

@@ -48,6 +48,28 @@
 .atelier-tray .ot-sprite,.atelier-boats i{animation:atelier-drop .25s ease-out}
 .atelier-boats button span:not(.adv-art){display:flex;justify-content:center;gap:2px;max-width:76px;flex-wrap:wrap}
 .atelier-boats i{--size:13px;background:radial-gradient(circle at 30% 25%,white 14%,#b0e8fa 46%,#4c91c4);box-shadow:0 1px 2px #305677}
+/* Répondre de tête avant de manipuler */
+.atelier-think p{margin:4px 0 10px;font-size:19px}
+.atelier-think p small{font-size:16px;font-weight:700;color:#7a573e}
+.atelier-think .answer{justify-content:center;max-width:430px;margin:0 auto}
+.atelier-think .answer input{min-width:0;text-align:center;font:800 26px Nunito,sans-serif;color:#513446;background:#fffdf6;border:2px solid #e8c999;border-radius:16px}
+.atelier-think .number-pad{margin:12px auto 4px;max-width:430px;gap:8px}
+.atelier-think .number-pad button{font-size:23px;min-height:50px}
+.atelier-think .number-pad [data-key=erase]{font-size:17px;min-height:44px}
+.atelier-idea{display:inline-block;margin:0 auto 10px;padding:5px 14px;border-radius:14px 14px 14px 4px;background:#fffcf1;box-shadow:0 2px 5px #59373630;font-size:17px}
+.atelier-idea b{color:var(--accent);font-size:20px}
+/* La boîte de dix */
+.ten-scene{--size:clamp(26px,5vw,42px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-bottom:12px}
+.ten-box{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;border-radius:14px;background:#ffedc8;border:4px solid #b97646;box-shadow:inset 0 3px #76452825,0 4px #865132}
+.ten-box i,.ten-beside i{display:grid;place-items:center;width:calc(var(--size) + 6px);height:calc(var(--size) + 6px);border-radius:10px}
+.ten-box i{background:#fff8e4}
+.ten-box i.empty{background:#c2976026;box-shadow:inset 0 2px 4px #76452833}
+.ten-box i.new{background:#e2f1e4}
+.ten-box.full{border-color:#4f8f63;box-shadow:inset 0 3px #76452825,0 4px #33664a}
+.ten-beside{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;min-width:calc(5*var(--size) + 50px);min-height:calc(2*var(--size) + 36px);align-content:center;justify-items:center;padding:8px;border-radius:14px;border:2px dashed #cf9f6a;background:#fffcf180}
+.ten-beside small{grid-column:1/-1;color:#7a573e;font-size:15px}
+.ten-beside i{background:#e2f1e4}
+.ten-box i.new>*,.ten-beside i>*{animation:atelier-drop .25s ease-out}
 .atelier-station .atelier-dial{--size:154px;margin:0}
 .atelier-station .atelier-line{margin:6px}
 .atelier-station .atelier-line b{min-width:78px;color:#285084}

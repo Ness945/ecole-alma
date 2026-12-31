@@ -57,51 +57,6 @@ function reload(state) {
   return load(storage);
 }
 
-test("La progression exige trois réussites consécutives sans aide et tient compte des difficultés persistantes", () => {
-  const s = fresh();
-  practice(s, "addition", 12, true, { prompt: "Combien font 2 + 5 ?", tier: undefined });
-  assert.equal(tierFor(s, "addition"), 1, "les anciens petits calculs ne font pas sauter les dizaines");
-  practice(s, "addition", 2, true);
-  practice(s, "addition", 1, true, { assisted: true });
-  practice(s, "addition", 2, true);
-  assert.equal(tierFor(s, "addition"), 1);
-  practice(s, "addition", 1, true);
-  assert.equal(tierFor(s, "addition"), 2);
-  assert.equal(tierFor(s, "subtract"), 1);
-  practice(s, "addition", 2, false);
-  assert.equal(tierFor(s, "addition"), 1);
-  assert.ok(easeFor(s, "addition"));
-  practice(s, "addition", 2, false, { ease: true, assisted: true });
-  assert.equal(tierFor(s, "addition"), 0);
-  practice(s, "addition", 3, true, { ease: true });
-  assert.equal(tierFor(s, "addition"), 0);
-});
-
-test("Les paliers restent bornés, jusqu’aux centaines pour les calculs", () => {
-  for (const id of TIERED) {
-    const s = fresh();
-    const max = ["addition", "subtract", "problem", "add_carry", "sub_borrow"].includes(id) ? 4 : 2;
-    assert.equal(maxTier(id), max);
-    for (let i = 0; i <= max; i++) assert.ok(tierLabel(id, i), id);
-    practice(s, id, 15, true);
-    assert.equal(tierFor(s, id), max, id);
-    practice(s, id, 12, false);
-    assert.equal(tierFor(s, id), 0, id);
-  }
-});
-
-test("Un défi écrit est nécessaire pour passer aux retenues ou au changement de sujet", () => {
-  for (const id of ["addition", "subtract", ...PRESENT]) {
-    const s = fresh();
-    practice(s, id, 6, true, { dimension: "recognition" });
-    assert.equal(tierFor(s, id), 1);
-    practice(s, id, 1, true);
-    assert.equal(tierFor(s, id), 2);
-    practice(s, id, 3, true, { tier: 1 });
-    assert.equal(tierFor(s, id), 2, "les réussites sur un palier inférieur ne font pas progresser");
-  }
-});
-
 test("Un élève déjà à l’aise conserve des occasions de reconnaissance et de production", () => {
   for (const id of ["addition", "subtract", "reading", ...PRESENT]) {
     const dims = new Set(Array.from({ length: 6 }, (_, turn) => exercise(id, 853 + turn, 2, turn, false, maxTier(id)).dimension));
@@ -151,8 +106,7 @@ test("Le bilan explore chaque notion séparément et retient le dernier niveau r
   assert.equal(easeFor(s, "subtract"), false, "les anciennes erreurs ne déclenchent plus l’aide");
   assert.equal(s.skills.addition.level, 0, "le bilan ne confère pas la maîtrise");
   assert.deepEqual(s.skills.subtract, before, "le bilan ne déplace pas les rappels ni les preuves");
-  practice(s, "addition", 3, true);
-  assert.equal(tierFor(reload(s), "addition"), 4);
+  assert.equal(tierFor(reload(s), "addition"), 3);
 });
 
 test("La reprise préserve la question et un bilan inachevé ne remplace jamais le dernier bilan complet", () => {
@@ -193,7 +147,7 @@ test("La synchronisation conserve le bilan le plus récent même si l’autre ap
     assert.ok(merged.completed.includes("autre-mission"));
   }
   const bad = structuredClone(newer);
-  bad.placement.results[0].tier = 5;
+  bad.placement.results[0].tier = 7;
   assert.throws(() => validate(bad));
   practice(newer, "number", 1000, true);
   assert.ok(!newer.history.some((e) => e.probe));
