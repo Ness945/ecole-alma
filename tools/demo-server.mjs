@@ -15,7 +15,8 @@ http.createServer(async (req, res) => {
     if (!file.startsWith(path.resolve(root) + path.sep)) return res.writeHead(403).end();
     let data = await readFile(file);
     // L'horloge doit être en place avant le premier module de l'application.
-    if (name === "index.html") data = String(data).replace(/<head[^>]*>/, '$&<script src="./demo/clock.js"></script>').replace(/<body[^>]*>/, `$&<script type="module" src="./demo/${["village", "penderie", "programme"].includes(process.env.DEMO) ? process.env.DEMO : "bar"}.js"></script>`);
+    const script = process.env.DEMO === "ateliers" ? "programme.js?ateliers" : (["village", "penderie", "programme"].includes(process.env.DEMO) ? process.env.DEMO : "bar") + ".js";
+    if (name === "index.html") data = String(data).replace(/<head[^>]*>/, '$&<script src="./demo/clock.js"></script>').replace(/<body[^>]*>/, `$&<script type="module" src="./demo/${script}"></script>`);
     res.writeHead(200, { "Content-Type": mime[file.split(".").at(-1)] || "application/octet-stream", "Cache-Control": "no-store" }).end(req.method === "HEAD" ? undefined : data);
   } catch {
     if (!res.headersSent) res.writeHead(404);

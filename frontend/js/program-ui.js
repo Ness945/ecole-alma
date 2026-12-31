@@ -5,6 +5,7 @@ import { tierFor } from "./progression.js";
 import { chooseQuestion, questionAt } from "./revision.js";
 import { listTasks, taskOf, openTasks } from "./tasks.js";
 import { longDay as plainDay } from "./tasks-ui.js";
+import { stationFor } from "./workshops.js";
 import { compose, dayFrom, estimate, fieldOf, FIELDS, fillWeek, formsOf, total } from "./composer.js";
 import { dayView } from "./day-ui.js";
 import { adviceText, report } from "./program-report.js";
@@ -50,7 +51,7 @@ function row(state, i, k, all) {
   return `<li class="prog-item ${i.extra ? "extra" : ""}" ${at}><div class="prog-line"><span class="prog-icon" aria-hidden="true">${iconOf(i, state)}</span><div class="prog-name"><strong>${esc(titleOf(i, state))}</strong><small>${esc(detail(i))}</small></div>${i.kind === "task" ? "" : `<div class="prog-step" role="group" aria-label="Quantité">${b("−", "less", "", `${at} aria-label="Moins" ${i.n <= 1 ? "disabled" : ""}`)}<output aria-label="${unit(i)}">${i.n}</output>${b("+", "more", "", `${at} aria-label="Plus" ${i.n >= MAX_N ? "disabled" : ""}`)}</div>`}</div>${i.why ? `<p class="prog-why">🦄 ${tight(esc(i.why))}</p>` : ""}${b(more ? "Fermer" : "Régler", "open", "small quiet", `${at} aria-expanded="${more}"`)}${
     more
       ? `<div class="prog-set">${i.kind === "skill" ? field("Difficulté", sel("level", [["", "Automatique, selon ses réponses"], ...levelsOf(i.skill)], i.level ?? "")) : ""}${["tables", "multiplication"].includes(i.skill) ? field("Table", sel("table", [["", "Toutes les tables vues"], ...TABLES.map((t) => [t, `Uniquement la table de ${t}`])], i.table ?? "")) : ""}${["skill", "errors"].includes(i.kind) ? field("Le nombre compte", sel("goal", [["", "Les questions posées"], ["good", "Les bonnes réponses, aide permise"]], i.goal ?? "")) : ""}${
-          forms.length > 1 ? `<fieldset><legend>Façons de répondre</legend>${forms.map((f) => `<label class="prog-check"><input type="checkbox" data-prog="form" ${at} value="${f}" ${!i.forms || i.forms.includes(f) ? "checked" : ""}> ${FORMS[f]}</label>`).join("")}</fieldset>` : ""
+          forms.length > 1 ? `<fieldset><legend>Façons de répondre</legend>${forms.map((f) => `<label class="prog-check"><input type="checkbox" data-prog="form" ${at} value="${f}" ${!i.forms || i.forms.includes(f) ? "checked" : ""}> ${FORMS[f]}${f==="hands"&&stationFor({...i,forms:null})?" en atelier":""}</label>`).join("")}</fieldset>` : ""
         }<label class="prog-check"><input type="checkbox" data-prog="extra" ${at} ${i.extra ? "checked" : ""}> Facultatif : elle le fait si elle en a envie</label><div class="row">${b("↑ Monter", "up", "small", `${at} ${k ? "" : "disabled"}`)}${b("↓ Descendre", "down", "small", `${at} ${k < all.length - 1 ? "" : "disabled"}`)}${b("Retirer", "drop", "small", at)}</div></div>`
       : ""
   }</li>`;
@@ -78,7 +79,7 @@ const weekRow = (state, tpl) => `<div class="prog-week" role="group" aria-label=
 // ───────── Prévisualiser : l'écran de l'enfant, et une vraie question par exercice ─────────
 function sample(state, day, i, seed) {
   if (i.kind !== "skill") return "";
-  const s = { id: missionId(day, i.id, "apercu"), queue: [i.skill], index: 0, seed, mode: "normal", contentRevision: 2, progressive: true, questionBank: 28 }, w = wishOf(state, s);
+  const s = { workshop: !!stationFor(i), id: missionId(day, i.id, "apercu"), queue: [i.skill], index: 0, seed, mode: "normal", contentRevision: 2, progressive: true, questionBank: 28 }, w = wishOf(state, s);
   s.questionEase = w?.ease ?? easeFor(state, i.skill);
   s.questionTier = w?.tier ?? Math.max(w?.minTier ?? 0, tierFor(state, i.skill));
   chooseQuestion(state, s, seed);
@@ -163,12 +164,13 @@ function addItem(state, value) {
 function putLater(state, day, items, now) {
   // Une journée répétée se compose d'abord, puis reçoit l'exercice : rien n'est remplacé.
   const was = dayOf(state, day), t = !was && !hasDay(state, day) ? templateOf(state, routine(state, weekday(day))) : null;
-  const base = was ? structuredClone(was) : t ? dayFrom(state, t, { day, now }) : { ...lastRules(state), minutes: lastMinutes(state), items: [] };
+  const base = was ? structuredClone(was) : t ? dayFrom(state, t, { day, now, seenOnly:true }) : { ...lastRules(state), minutes: lastMinutes(state), items: [] };
+  if(t)base.items=base.items.filter(i=>!i.skill || state.skills[i.skill]?.status==="seen");
   // Chaque ligne déjà présente couvre au plus une demande identique.
   const available = [...base.items];
   let added = 0, missing = 0;
   for (const i of items) {
-    const match = available.findIndex(x=>sameWork(x,i) && x.n>=i.n && !x.extra);
+    const match = available.findIndex(x=>sameWork(x,i) && x.n>=i.n && (!x.extra || i.extra));
     if (match>=0) { available.splice(match,1); continue; }
     if (base.items.length>=MAX_ITEMS) { missing++; continue; }
     base.items.push({...i,id:freshId(base.items,i.skill ?? i.kind)});
@@ -238,11 +240,11 @@ export function programAct(ctx, what, data) {
     return again();
   }
   if (what === "postpone") {
-    const day = data.day < keyOf(now) ? keyOf(now) : shift(keyOf(now), 1), left = report(state, data.day, now).left.map(({ id, kind, skill, task, n: k, count, level, table, forms, goal }) => ({ id, kind, skill, task, n: Math.max(1, k - (kind === "skill" || kind === "errors" ? count : 0)), level, table, forms, goal, why: "Reporté, sans se presser." }));
+    const day = data.day < keyOf(now) ? keyOf(now) : shift(keyOf(now), 1), left = report(state, data.day, now).left.map(({ id, kind, skill, task, n: k, count, level, table, forms, goal, extra }) => ({ id, kind, skill, task, extra, n: Math.max(1, k - (kind === "skill" || kind === "errors" ? count : 0)), level, table, forms, goal, why: "Reporté, sans se presser." }));
     const { problem, added, missing } = putLater(state, day, left, now);
     if (problem) return say(problem);
     ctx.persist();
-    if (missing) return say(added+" ajout(s). Il manque "+missing+" place(s). Libérez de la place et relancez le report.");
+    if (missing) return say(n(added,"exercice ajouté","exercices ajoutés")+". Il manque "+n(missing,"place")+". Libérez de la place et relancez le report.");
     say(added ? `Ajouté au programme ${day === keyOf(now) ? "d’aujourd’hui" : "de demain"}.` : "Tout y est déjà.");
     return again();
   }
@@ -278,7 +280,14 @@ export function programInput(ctx, el) {
   const { state } = ctx, name = el.dataset.prog, d = ui.draft, i = item(el.dataset.id);
   if (el.form?.id === "prog-exam" && el.name) { ui.exam[el.name] = el.value; return true; }
   if (!["prog-add", "prog-focus", "prog-exam-skill"].includes(el.id) && !name) return false;
-  if (el.id === "prog-add") addItem(state, el.value);
+  if (el.id === "prog-add"){
+    if(el.value && d.items.length>=MAX_ITEMS){
+      ctx.toast("Journée complète. Retirez un exercice pour en ajouter un autre.");
+      el.value="";
+      return true;
+    }
+    addItem(state,el.value);
+  }
   else if (el.id === "prog-focus") { if (el.value) ui.focus.push(el.value.slice(6)); }
   else if (el.id === "prog-exam-skill") { if (el.value) ui.exam.skills.push(el.value.slice(6)); }
   else if (name === "note") { d.note = el.value; return true; }

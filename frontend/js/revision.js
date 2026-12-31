@@ -3,12 +3,13 @@ import { mathsFormats, mathsVariant } from "./varied-maths.js";
 import { frenchFormats, frenchVariant } from "./varied-french.js";
 import { slipOf } from "./slips.js";
 import { missionDimensions } from "./core.js";
+import { workshopQuestion, stations } from "./workshops.js";
 import { formOf, wishOf } from "./program.js";
 
 const formats = {...mathsFormats,...frenchFormats};
 const recentWindow=30*86400000;
 export const variedSession=s=>s.adventure===undefined && s.chapter===undefined && !["general","bilan"].includes(s.mode);
-export const canChange=(s,id)=>variedSession(s)&&!!formats[id]?.length&&!s.changed&&!s.answered&&!s.assisted&&!s.draft&&!s.order?.length&&!s.questionGuided&&s.questionVariant!==undefined;
+export const canChange=(s,id)=>variedSession(s)&&!s.workshop&&!!formats[id]?.length&&!s.changed&&!s.answered&&!s.assisted&&!s.draft&&!s.order?.length&&!s.questionGuided&&s.questionVariant!==undefined;
 const solo=e=>e.correct&&!e.assisted&&!e.skip;
 
 // Deux erreurs concordantes sur des exemples différents. Une réussite autonome
@@ -43,7 +44,9 @@ export function trace(q){
 }
 export function questionAt(state,s=state.session){
   const id=s.queue[s.index];
-  const q=rebuild(id,s.questionSeed,{
+  const q=s.questionVariant==="atelier" && Object.hasOwn(stations,id)
+    ? workshopQuestion(id,s.questionSeed,{tier:s.questionTier,ease:s.questionEase,table:s.questionTable,person:s.questionPerson})
+    : rebuild(id,s.questionSeed,{
     turn:s.questionTurn??s.index,level:s.questionLevel??state.skills[id].level,
     ease:!!s.questionEase,tier:s.questionTier??1,person:s.questionPerson,
     written:s.mode==="general",oldBank:s.questionBank!==28,legacy:!s.progressive
@@ -99,6 +102,26 @@ export function chooseQuestion(state,s,seed,now=Date.now(),avoid=null){
   const signal=!fixed&&difficulty(recent,id,now);
   const focused=signal&&recent.at(-1)?.scaffold!==signal.code;
   const exchange=focused&&(signal.code==="carry"||signal.code.startsWith("borrow"));
+  if(s.workshop && Object.hasOwn(stations,id)){
+    const table=wishOf(state,s)?.table;
+    const seen=new Set(recent.map(e=>e.fingerprint));
+    // Éviter de refaire la même commande, même avec un autre fruit sur les plateaux.
+    let best;
+    for(let n=0;n<24;n++){
+      const candidate=(seed+n*7919)>>>0;
+      const q=workshopQuestion(id,candidate,{...opts,table});
+      const repeated=recent.slice(-4).reverse().findIndex(e=>e.expected===q.answer);
+      const cost=(seen.has(q.fingerprint)?10:0)+(repeated<0?0:4-repeated);
+      if(!best||cost<best.cost)best={seed:candidate,cost};
+      if(!cost)break;
+    }
+    Object.assign(s,{questionTier:opts.tier,questionLevel:level,questionSeed:best.seed,questionVariant:"atelier"});
+    if(table)s.questionTable=table;
+    if(exchange && ["add_carry","sub_borrow"].includes(id)){
+      s.questionGuided=true;s.questionHelp=signal.code;
+    }
+    return;
+  }
   if(exchange&&["addition","subtract"].includes(id))opts.tier=2;
   const classic=()=>selectExercise(id,seed,level,s.index,state.history,opts.ease,opts.tier,opts);
   if(fixed){

@@ -234,7 +234,7 @@ export function createLife(kit) {
     const list = V.news(st(), day(), dayKey), first = l().read !== day();
     if (first) { l().read = day(); V.touch(st()); save(); tone([523, 659, 784]); }
     panel({ title: "Les nouvelles du village", wide: true, text: "", body: `<div class="v-news">${list.map((n) => `<article><canvas width="120" height="120" data-face="${n.who}"></canvas><div><h4>${n.title}</h4><p>${n.text}</p></div></article>`).join("")}</div>`,
-      foot: `${btn("hear", "🔊 Écouter")}${l().parties.length ? btn("album", "Mes souvenirs") : ""}${btn("close", "C’est parti !", 'class="primary"')}`, on: { hear: () => kit.speak(list.map((n) => `${n.title}. ${n.text}`).join(" ")), album } });
+      foot: `${btn("hear", "🔊 Écouter")}${btn("workshops","Les ateliers")}${l().parties.length ? btn("album", "Mes souvenirs") : ""}${btn("close", "C’est parti !", 'class="primary"')}`, on: { workshops:()=>{finish();kit.workshops()}, hear: () => kit.speak(list.map((n) => `${n.title}. ${n.text}`).join(" ")), album } });
   }
   function album() {
     const all = [...l().parties].reverse();

@@ -13,6 +13,8 @@ import { claimTask, listTasks, markTask, openTask, openTasks, removeTask, saveTa
 import { draftOf, schoolPanel, taskPage, todayPanel } from "./tasks-ui.js";
 import { cap, dayOf, gate, isMission, keyOf, missionId, missions, readMission, readPlayed, setAside, settleProgram, wishOf, writePlayed } from "./program.js";
 import { ensureDay, errorsQueue } from "./composer.js";
+import { stationFor, moveCargo, cargoValue, cargoOf } from "./workshops.js";
+import { delivered, fieldBoard, sceneHeader, updateBoard } from "./workshop-ui.js";
 import { art, dayView, missionEnd, openGift, ribbon as dayRibbon, storyOf, wayOut } from "./day-ui.js";
 import { editing, programAct, programInput, programPanel, programSubmit, resetProgramUi, todayProgram } from "./program-ui.js";
 import { weekBoard } from "./week-proof.js";
@@ -491,7 +493,7 @@ function prepareDay() {
   }
   if (changed) persist();
 }
-function startDay(id) {
+function startDay(id, workshop = true) {
   const day = keyOf(), i = missions(state, day).find((x) => x.id === id);
   if (!i || i.done) return go("day");
   if (i.kind === "words" || i.kind === "task") {
@@ -526,7 +528,7 @@ function startDay(id) {
   }
   park();
   state.session = {
-    contentRevision: 2, progressive: true, id: missionId(day, id, crypto.randomUUID().slice(0, 8)), queue, index: 0, seed: crypto.getRandomValues(new Uint32Array(1))[0], started: Date.now(), mode: "normal",
+    contentRevision: 2, progressive: true, workshop: workshop && !!stationFor(i), id: missionId(day, id, crypto.randomUUID().slice(0, 8)), queue, index: 0, seed: crypto.getRandomValues(new Uint32Array(1))[0], started: Date.now(), mode: "normal",
     draft: "", assisted: false, feedback: "", confidence: "", answered: false, order: [],
   };
   persist();
@@ -812,11 +814,13 @@ function mission() {
   }
   if (q.type === "order")
     input = `<div class="word-zone" aria-label="Ta phrase">${s.order.map((n, i) => button(esc(q.words[n]), "word-remove", "", `data-index="${i}" ${s.answered ? "disabled" : ""}`)).join("") || '<span class="muted">Touche les mots dans le bon ordre.</span>'}</div><div class="word-bank">${q.words.map((w, i) => button(esc(w), "word", "", `data-index="${i}" ${s.order.includes(i) || s.answered ? "disabled" : ""}`)).join("")}</div><p>${button("Valider ma phrase", "order-check", "primary", s.answered ? "disabled" : "")}</p>`;
+  const field = q.type === "field";
+  if(field) input = fieldBoard(q,s.cargo,s.answered);
   const fatigue =
     (state.history.slice(-3).length === 3 &&
       state.history.slice(-3).every((e) => e.skip || !e.correct)) ||
     (!rest?.on() && Date.now() - s.started > 20 * 60000);
-  return `<main class="exercise">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : daily ? dayRibbon(state, s) : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${daily ? button("← Mes missions", "day", "quiet") : button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge"><div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
+  return `<main class="exercise${field ? " field-mission" : ""}">${ribbon ? `<div class="adventure-ribbon">${ribbon}</div>` : daily && !field ? dayRibbon(state, s) : ""}${s.adventure !== undefined ? `<div class="adventure-ribbon">🌉 ${stages[s.adventure].title} · ${bridgeCount(state)}/3 parties du pont</div>` : s.chapter !== undefined ? `<div class="adventure-ribbon">📖 Chapitre ${s.chapter} · ${esc(chapterById(s.chapter).title)}</div>` : ""}<div class="row" style="justify-content:space-between">${daily ? button("← Mes missions", "day", "quiet") : button("← Faire une pause", "home", "quiet")}<span class="muted">${s.index + 1} / ${s.queue.length} petits défis</span></div><div class="progress" role="progressbar" aria-label="Mission" aria-valuemin="0" aria-valuemax="${s.queue.length}" aria-valuenow="${s.index}"><span style="width:${pct}%"></span></div><section class="panel challenge">${field ? sceneHeader(q) : ""}<div class="task-prompt"><p class="eyebrow">${skill.icon} ${skill.name}${levelLabel}</p>${s.note && s.noteAt === s.index ? `<div class="notice recall-note">🦄 ${esc(s.note)}</div>` : ""}${q.eased && !s.answered ? `<div class="notice ease-note">🦄 ${s.questionGuided?esc(supportAdvice(state,s)):"Cet exemple est un peu plus facile pour repartir doucement."}${q.support && q.hint && !s.questionGuided ? ` Petit coup de pouce : ${esc(q.hint)}` : ""}</div>` : ""}${q.passage ? `<div class="passage">${q.passage}</div>` : ""}${q.guided ? `<div class="notice">🦄 On essaie ensemble. ${stages[s.adventure].lesson}</div>` : ""}<h2 role="heading" aria-level="1" ${scratchMark(q, `${s.id}:${s.index}`)}>${q.prompt}</h2>${button(q.audio ? "▶ Écouter le mot" : "🔊 Écouter la consigne", "read", "small")}${q.audio ? `<details><summary>Si le son ne fonctionne pas · aide adulte</summary><p>Mot à lire : <strong>${q.audio}</strong>. Utiliser cette aide ne valide pas une réussite autonome.</p>${button("Utiliser cette aide", "hint", "small")}</details>` : ""}${q.visual ? `<div class="visual">${q.visual}</div>` : ""}</div><div class="task-controls">${input}</div>${
     !s.answered
       ? `${askingNow(s) ? certainty(s) : ""}<div class="row">${button(s.hints ? "💡 Encore un indice" : "💡 Un indice", "hint", "quiet")}${button("🤷 Je ne sais pas", "skip", "quiet")}${!askingNow(s)&&canChange(s,q.skill)?button("↻ Essayer autrement","another-format","quiet small rv-switch"):""}</div>`
       : ""
@@ -846,7 +850,10 @@ function feedbackHtml(s, q) {
   const lines = s.feedback.split("\n").map(esc),
     last = state.history.at(-1);
   const wrong = s.answered && s.adventure === undefined && last?.skill === q.skill && !last.correct;
-  if (!wrong) return lines.join("<br>");
+  if (!wrong){
+    const success=q.type==="field"&&s.answered&&last?.mission===s.id&&last?.pos===s.index&&last.correct;
+    return success ? delivered(q)+esc(q.why)+(last.assisted?"<br>"+lines.join("<br>"):"") : lines.join("<br>");
+  }
   const show = lunaShows(q),
     at = lines.findIndex((l) => l.startsWith("Il fallait répondre")),
     why = at - 1;
@@ -970,7 +977,7 @@ function next() {
   const s = state.session;
   if (!s?.answered) return;
   s.index++;
-  for(const key of ["questionTurn","questionVariant","questionGuided","questionHelp","questionLevel","changed"]) delete s[key];
+  for(const key of ["cargo","questionTable","questionTurn","questionVariant","questionGuided","questionHelp","questionLevel","changed"]) delete s[key];
   delete s.questionSeed;
   delete s.questionEase;
   delete s.questionTier;
@@ -1258,7 +1265,7 @@ const FOLD_TITLES = {
   "follow-report": "Suivi détaillé, notion par notion", "disc-parent-summary": "Découvertes", "adventure-report": "Aventures", "attempts-report": "Les 60 derniers essais",
   "dictation-parent": "Dictée : mots sus et à revoir", "poem-parent": "Poésie : jeux et récitations", "offscreen-parent": "Défi à la maison, sans écran", "sheet-parent": "Fiche à imprimer", planner: "Priorités de la semaine",
 };
-const worldCtx = { investigate:id=>{
+const worldCtx = { fieldStart:id=>locked()?toWall():startDay(id), investigate:id=>{
   if(locked())return toWall();
   caseAct(state,{caseCmd:"open",caseIndex:id});persist();go("cases");
 }, state: () => state, persist: () => persist(), go: (to) => go(to), speak: (text) => speak(text, "fr-FR", { fail: () => {} }) };
@@ -1314,6 +1321,7 @@ function taskDo(what, { id, kind }) {
 function dayDo(what, id) {
   const day = keyOf();
   if (what === "start") return startDay(id);
+  if (what === "sheet") return startDay(id,false);
   if (what === "listen") {
     const t = id === "note" ? null : storyOf(state, day, id);
     return speak(t ? `${t.title}. ${t.ask}` : dayOf(state, day)?.note ?? "");
@@ -1455,6 +1463,20 @@ app.addEventListener("click", (e) => {
   if(a==="case-read" && route==="cases"){
     const lines=app.querySelectorAll(".case-page h3, .case-page p");
     speak([...lines].map(el=>el.textContent).join(" "));
+    return;
+  }
+  if(a==="field-move"||a==="field-check"){
+    const s=state.session;
+    if(route!=="mission"||!s||s.answered||s.index>=s.queue.length)return;
+    const q=current();
+    if(q.type!=="field")return;
+    if(a==="field-check"){
+      const value=cargoValue(q,cargoOf(q,s.cargo));
+      return value ? answer(value) : toast("Termine ta préparation avant de valider.");
+    }
+    s.cargo=moveCargo(q,s.cargo,Number(b.dataset.k));
+    updateBoard(app,q,s.cargo,b);
+    persist();
     return;
   }
   if(a==="cases"){

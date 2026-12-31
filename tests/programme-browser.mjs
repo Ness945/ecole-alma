@@ -74,6 +74,7 @@ try {
     await row.locator('[data-action="prog-open"]').click();
     await phone.page.selectOption(`[data-prog="table"][data-id="${id}"]`, "3");
     await phone.page.locator(`[data-prog="form"][value="choice"][data-id="${id}"]`).uncheck();
+    await phone.page.locator(`[data-prog="form"][value="hands"][data-id="${id}"]`).uncheck();
     await phone.page.selectOption(`[data-prog="goal"][data-id="${id}"]`, "good");
     await phone.page.selectOption("#prog-add", "words");
     await phone.page.locator('[data-prog="note"]').fill("Bonne journée <b>ma puce</b> !");

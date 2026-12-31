@@ -1,5 +1,6 @@
 // « Mon aventure du jour » : le programme du parent, vu par l'enfant. Elle choisit l'ordre ; rien n'est perdu si elle s'arrête.
 import { PLACE, COLS, ROWS } from "./aventure-atlas.js";
+import { ports } from "./workshops.js";
 import { stories } from "./day-missions.js";
 import { blocking, imposedList, themeOf } from "./imposed.js";
 import { taskOf, listTasks } from "./tasks.js";
@@ -8,6 +9,7 @@ const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const b = (t, action, cls = "", attr = "") => `<button class="${cls}" data-action="${action}" ${attr}>${t}</button>`;
 const n = (k, one, many = one + "s") => `${k} ${k > 1 ? many : one}`;
 export const art = (name, cls = "") => { const i = PLACE[name] ?? 0; return `<span class="adv-art ${cls}" aria-hidden="true" style="--x:${((i % COLS) / (COLS - 1)) * 100}%;--y:${(Math.floor(i / COLS) / (ROWS - 1)) * 100}%"></span>`; };
+const backdrop=t=>t?.place ? ` style="background:linear-gradient(#fff5d506,#fff2ce55),url('./assets/world/${ports[t.place].scene}.webp') center 40%/cover"` : "";
 export const GIFT = { coins: 25, stars: 5, seeds: 3 };
 export const giftId = (day) => `coffre:${day}`;
 export const giftReady = (state, day = keyOf()) => complete(state, day) && !state.completed.includes(giftId(day));
@@ -48,7 +50,7 @@ export function dayView(state, { now = Date.now(), used = 0, just = "", preview 
   const card = (i) => {
     const s = tale.get(i.id), going = session?.day === day && session.item === i.id && state.session.index < state.session.queue.length;
     const state_ = i.aside ? "Gardée pour une autre fois" : i.done ? s.thanks : s.ask;
-    return `<article class="adv-card ${i.done ? "done" : ""} ${i.aside ? "aside" : ""} ${just === i.id ? "just" : ""}" data-mission="${i.id}"><div class="adv-scene">${art(s.art, "thing")}${art(s.who, "who")}${i.done && !i.aside ? '<b class="adv-check" aria-hidden="true">✓</b>' : ""}</div><div><h3>${s.title}</h3><p>${state_}</p><small>${esc(aim(state, i))}${i.extra ? " · au choix" : ""}</small>${!i.done && i.count ? `<progress max="${i.total}" value="${i.count}" aria-label="${i.count} sur ${i.total}"></progress>` : ""}</div>${i.done || preview ? "" : `<div class="row">${b(going || i.count ? "Continuer" : "C’est parti", "day-start", "primary", `data-id="${i.id}"`)}${b("🔊", "day-listen", "small", `data-id="${i.id}" aria-label="Écouter la mission"`)}</div>`}</article>`;
+    return `<article class="adv-card ${i.done ? "done" : ""} ${i.aside ? "aside" : ""} ${just === i.id ? "just" : ""}" data-mission="${i.id}"><div class="adv-scene"${backdrop(s)}>${art(s.art, "thing")}${art(s.who, "who")}${i.done && !i.aside ? '<b class="adv-check" aria-hidden="true">✓</b>' : ""}</div><div><h3>${s.title}</h3><p>${state_}</p><small>${esc(aim(state, i))}${i.extra ? " · au choix" : ""}</small>${!i.done && i.count ? `<progress max="${i.total}" value="${i.count}" aria-label="${i.count} sur ${i.total}"></progress>` : ""}</div>${i.done || preview ? "" : `<div class="row">${b(going || i.count ? "Continuer" : s.place ? "À l’atelier" : "C’est parti", "day-start", "primary", `data-id="${i.id}"`)}${s.place && !going && !i.forms ? b("Sur fiche","day-sheet","small",`data-id="${i.id}"`) : ""}${b("🔊", "day-listen", "small", `data-id="${i.id}" aria-label="Écouter la mission"`)}</div>`}</article>`;
   };
   const doneAll = must.every((i) => i.done), got = state.completed.includes(giftId(day)), did = must.filter((i) => i.done).length;
   const gift = `<section class="adv-gift ${doneAll && !got ? "ready" : ""} ${got ? "open" : ""}">${art(got ? "cadeaux" : "gift", "big")}<div><h2>${got ? "Bravo pour cette belle journée !" : doneAll ? "Ta surprise est prête !" : "La surprise du jour"}</h2><p>${got ? `Tu as gagné ${GIFT.coins} pièces, ${GIFT.stars} étoiles et ${GIFT.seeds} graines.` : doneAll ? "Tu as fini ton aventure. Ouvre vite !" : `Elle s’ouvre quand ${must.length > 1 ? "tes missions sont finies" : "ta mission est finie"}.`}</p></div>${doneAll && !got && !preview ? b("Ouvrir ma surprise", "day-gift", "primary") : ""}</section>`;
@@ -82,5 +84,5 @@ export function wayOut(state, s) {
 export function missionEnd(state, s, { now = Date.now(), used = 0 } = {}) {
   const m = readMission(s.id), t = storyOf(state, m.day, m.item), all = missions(state, m.day), left = required(all).filter((i) => !i.done), g = gate(state, now, used), gift = giftReady(state, m.day);
   const open = !g.locked && !blocking(state, now).length;
-  return `<section class="panel celebration adv-end"><div class="adv-scene big">${art(t?.art ?? "star", "thing")}${art(t?.who ?? "luna", "who")}</div><h2>${t ? "Mission accomplie !" : "Bravo !"}</h2><p>${t?.thanks ?? ""}</p><p>⭐ ${n(all.find((i) => i.id === m.item)?.n ?? 3, "étoile")} · 🌱 2 graines · 🪙 10 pièces</p>${pips(targets(all))}<p>${gift ? b("Voir ma surprise →", "day", "primary") : left.length ? b("Mes autres missions →", "day", open ? "secondary" : "primary") : b("Mon aventure du jour", "day", "secondary")} ${open && !gift ? b(g.access === "alterne" && left.length ? "C’est mon moment de jeu !" : "Aller jouer", "day-play", "primary") : ""}</p></section>`;
+  return `<section class="panel celebration adv-end"><div class="adv-scene big"${backdrop(t)}>${art(t?.art ?? "star", "thing")}${art(t?.who ?? "luna", "who")}</div><h2>${t ? "Mission accomplie !" : "Bravo !"}</h2><p>${t?.thanks ?? ""}</p><p>⭐ ${n(all.find((i) => i.id === m.item)?.n ?? 3, "étoile")} · 🌱 2 graines · 🪙 10 pièces</p>${pips(targets(all))}<p>${gift ? b("Voir ma surprise →", "day", "primary") : left.length ? b("Mes autres missions →", "day", open ? "secondary" : "primary") : b("Mon aventure du jour", "day", "secondary")} ${open && !gift ? b(g.access === "alterne" && left.length ? "C’est mon moment de jeu !" : "Aller jouer", "day-play", "primary") : ""}</p></section>`;
 }
